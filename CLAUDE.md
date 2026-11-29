@@ -130,7 +130,10 @@ Mọi file tải về/giải nén để trong thư mục riêng của scratchpad
 3. Ảnh: tải `img/*` lên asset (như C.6), ghi `pgimg/<id>` `{d: data URI}`, map tên→`/_blob/<id>` vào `blobmap.json`,
    chạy lại `build-stories.js … blobmap.json` (mọi `src` phải là `/_blob/…`).
 4. `node artifact/tools/live-data.js story <scratch>/data.json <scratch>/st.json`, rồi inline + publish như C.8–C.9.
-5. Trạng thái đọc lưu ở db `story/<môn>` (vị trí, % từng quyển, bookmark) + bản sao localStorage `pt.st.<môn>`.
+5. Trạng thái đọc lưu ở db `story/<môn>` + bản sao localStorage `pt.st.<môn>`: `pos` (đọc truyện), `posT` (Chỉ bảng),
+   `read` (% từng quyển), `marks` (bookmark), `qz` (Nhớ/Quên theo id câu), `hl` (highlight: id khối + vị trí ký tự + ghi chú).
+   Bản nào `at` mới hơn thắng cả gói. Nút "Ôn thẻ Bài N" chỉ hiện khi pack của môn (`anki` trong config) có thẻ bài đó.
+   "Tải để đọc offline" chép ảnh `pgimg` vào IndexedDB `pt-img` của máy; trang không tự mở được khi mất mạng (chạy trong claude.ai).
 
 ## Sửa code trang
 

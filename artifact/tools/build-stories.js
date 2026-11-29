@@ -72,6 +72,7 @@ for (const b of files) {
   books.push({ f: id, title: b.title, chapters: b.chapters, anki: cfg.books?.[id] || null, blocks });
 }
 const ids = books.flatMap((b) => b.blocks.map((x) => x.i)); console.assert(new Set(ids).size === ids.length, 'id khối bị trùng');
-fs.writeFileSync(outF, JSON.stringify({ code, subject: man.subject, series: man.series, anki: cfg.anki || null, books }));
+const bytes = fs.readdirSync(path.join(dir, 'img')).reduce((a, f) => a + fs.statSync(path.join(dir, 'img', f)).size, 0) * 4 / 3;   // ảnh lưu dạng base64
+fs.writeFileSync(outF, JSON.stringify({ code, subject: man.subject, series: man.series, anki: cfg.anki || null, bytes: Math.round(bytes), books }));
 console.log(`${outF}: ${(fs.statSync(outF).size / 1024).toFixed(0)} KB`);
 process.exit(bad ? 1 : 0);

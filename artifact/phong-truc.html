@@ -333,6 +333,17 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .st-tag.s { background: color-mix(in srgb, #2e9e6b 22%, transparent); color: #217a52; }
 #story[data-theme=dark] .st-tag.s { color: #6fd3a5; }
 .st-cols p.st-fl, .st-tr > div:has(> .st-tag.l), .st-tr > div:has(> span > .st-tag.l) { box-shadow: inset 3px 0 0 #e8862a; padding-left: 10px; }
+.st-cols mark.st-hl { background: #fff1a8; color: #222; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+#story[data-theme=dark] .st-cols mark.st-hl { background: #6b5a14; color: #fff6d6; }
+.st-cols mark.st-hl.note { box-shadow: inset 0 -2px 0 #e0a800; }
+.st-sel { position: absolute; z-index: 4; display: flex; gap: 6px; padding: 6px; border-radius: 10px; background: #222; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+.st-sel button { background: none; border: 0; color: #fff; font: 600 13px var(--font-body); padding: 6px 10px; border-radius: 6px; }
+.st-sel button:first-child { background: #f5d742; color: #222; }
+.st-hlq { background: #fff3a3; color: #222; padding: 8px 10px; border-radius: 6px; margin: 10px 0; }
+.st-panel textarea { width: 100%; min-height: 0; background: var(--sbg); color: var(--sfg); border: 1px solid var(--sline); border-radius: 8px; padding: 8px; font: 14px var(--font-body); }
+.st-anki { text-align: center; margin: 1.2em 0; text-indent: 0; }
+.st-anki button { font: 700 14px var(--font-body); padding: 9px 16px; border-radius: 99px; border: 0; background: var(--alarm); color: #fff; }
+.st-bk { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; }
 .st-pno { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: 0; right: 0; text-align: center; font: 12px var(--font-mono); color: var(--smut); pointer-events: none; }
 .st-bar { position: absolute; left: 0; right: 0; z-index: 2; display: grid; gap: 8px; padding: 8px max(12px, env(safe-area-inset-left, 0px)); background: color-mix(in srgb, var(--sbg) 92%, #808080); color: var(--sfg); font: 14px var(--font-body); }
 .st-bar.top { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 8px); border-bottom: 1px solid var(--sline); grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; }
@@ -447,11 +458,15 @@ const isCase = (q) => q?.kind === "case";
 const pgCache = {};
 const pgId = (u) => /^\/_blob\/([0-9a-f]{32})$/.exec(u || "")?.[1];
 const pgFill = (id, d) => { pgCache[id] = d; document.querySelectorAll(`img[data-pgid="${id}"]`).forEach((el) => { el.src = d; }); };
+/* Kho ảnh trong máy (IndexedDB) cho "Tải bộ truyện để đọc offline"; lỗi/không hỗ trợ thì coi như chưa tải. */
+const idbOpen = (() => { let p; return () => p ||= new Promise((ok, no) => { const r = indexedDB.open("pt-img", 1); r.onupgradeneeded = () => r.result.createObjectStore("img"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); })();
+const idbGet = (k) => idbOpen().then((db) => new Promise((ok) => { const q = db.transaction("img").objectStore("img").get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); })).catch(() => null);
+const idbPut = (k, v) => idbOpen().then((db) => new Promise((ok, no) => { const t = db.transaction("img", "readwrite"); t.objectStore("img").put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); }));
 function pgData(id) {
   if (pgCache[id] === undefined) {
     const file = "pg/" + id + ".webp"; // fallback when db is unavailable (local file preview)
     if (!S.db) return file; // db not connected yet: don't cache, retry via db on next render
-    { pgCache[id] = null; S.db.doc("pgimg/" + id).get().then((snap) => pgFill(id, snap.exists && snap.data().d || file)).catch(() => { pgFill(id, file); delete pgCache[id]; }); } // db hiccup: show fallback, refetch on next render ("Thử lại")
+    { pgCache[id] = null; idbGet(id).then((d) => d || S.db.doc("pgimg/" + id).get().then((snap) => snap.exists && snap.data().d)).then((d) => pgFill(id, d || file)).catch(() => { pgFill(id, file); delete pgCache[id]; }); } // db hiccup: show fallback, refetch on next render ("Thử lại")
   }
   return pgCache[id];
 }
@@ -2298,6 +2313,11 @@ document.addEventListener("click", async (ev) => {
     case "tab": go(d.id); break;
     case "st-open": stOpen(d.code, d.b, d.i ? { i: d.i, n: +d.n || 0, f: +d.f || 0, r: d.r } : d.top ? { i: stBook(d.code, d.b)?.blocks[0].i, f: 0 } : null); break;
     case "st-mode": stPref.mode = stPref.mode === "tb" ? "story" : "tb"; stPrefSave(); render(); break;
+    case "st-hl": S.stH = d.code || null; S.stHmd = false; render(); break;
+    case "st-hl-md": S.stHmd = !S.stHmd; render(); break;
+    case "st-hl-copy": { const t = $("#st-md"); t.select(); (navigator.clipboard?.writeText(t.value) || Promise.reject()).then(() => toast("Đã chép."), () => { try { document.execCommand("copy"); toast("Đã chép."); } catch { toast("Không chép được, tự chọn chữ rồi chép."); } }); break; }
+    case "st-off": if (S.db) stDownload(d.code); else toast("Chưa kết nối kho dữ liệu."); break;
+    case "st-anki": startDeck(d.code, d.l); break;
     case "st-lech": S.stL = d.code || null; render(); break;
     case "st-q": S.stQ = { code: d.code, f: "", k: 0, flip: false }; render(); break;
     case "st-q-close": S.stQ = null; render(); break;
@@ -2555,7 +2575,7 @@ const ST = { open: false };
 const ST_PREF = "pt.st.pref";
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
-const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
+const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
 /* Mọi câu trong bảng ôn tập của một bộ: id câu -> {b quyển, t id bảng, q, a (HTML)} */
 const stRowsCache = {};
 function stRows(code) {
@@ -2574,7 +2594,9 @@ function stLoad(code) {          // bản local mở ngay; bản db mới hơn (
   try { const loc = JSON.parse(localStorage.getItem("pt.st." + code) || "null"); if (loc) S.story[code] = loc; } catch {}
   S.db?.doc("story/" + code).get().then((snap) => {
     const d = snap.exists && snap.data();
-    if (d && (d.at || 0) > (stState(code).at || 0)) { S.story[code] = { ...stState(code), ...d }; if (S.tab === "read" && !ST.open) render(); }
+    // shortcut: bản mới hơn thắng cả gói (không trộn từng mục); hai máy cùng sửa lúc mất mạng thì máy ghi sau thắng
+    if (d && (d.at || 0) > (stState(code).at || 0)) { S.story[code] = { ...stState(code), ...d }; if ((S.tab === "read" || S.tab === "sread") && !ST.open) render(); }
+    else if ((stState(code).at || 0) > (d?.at || 0)) stSave(code);   // ghi lúc mất mạng: đẩy lên khi có mạng
   }).catch(() => {});
 }
 const stTimers = {};
@@ -2582,7 +2604,7 @@ function stSave(code) {
   const st = stState(code); st.at = Date.now();
   try { localStorage.setItem("pt.st." + code, JSON.stringify(st)); } catch {}
   clearTimeout(stTimers[code]);
-  stTimers[code] = setTimeout(() => { if (S.db) write("story/" + code, () => S.db.doc("story/" + code).set(st)).catch(() => {}); }, 1500);
+  stTimers[code] = setTimeout(() => { if (S.db && navigator.onLine !== false) write("story/" + code, () => S.db.doc("story/" + code).set(st)).catch(() => {}); }, 1500);
 }
 function stWhere(code, pos) {    // "Quyển 5, Chương 14"
   const b = pos && stBook(code, pos.b); if (!b) return "";
@@ -2616,15 +2638,18 @@ function viewStories(codes = Object.keys(S.stories)) {
       <div><p class="eyebrow">${esc(s.subject)}</p><h1>${esc(s.series)}</h1></div>
       <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}">${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
         <button class="btn" data-act="st-mode">${tbm ? "Chế độ: Chỉ bảng" : "Chế độ: Đọc truyện"}</button></div>
-      <div class="row">${stLechPanel(code)}</div>
+      <div class="row">${stLechPanel(code)}${stHlLib(code)}${stOffBtn(code)}</div>
+      ${S.stH === code ? stHlList(code) : ""}
       ${stForgotPanel(code)}
       <div class="st-books">${s.books.map((b) => {
         const r = st.read[b.f] || 0, done = r >= 0.98;
-        return `<button class="casecard" data-act="st-open" data-code="${code}" data-b="${b.f}" data-top="1">
+        const A = s.anki && b.anki && Object.values(S.pack[s.anki]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === b.anki);
+        return `<div class="casecard" style="cursor:default"><button class="st-bk" data-act="st-open" data-code="${code}" data-b="${b.f}" data-top="1">
           <b>${done ? "✓ " : ""}${esc(b.title)}</b>
           <span class="note">${b.chapters.length ? esc(b.chapters.map((c) => c.split(" · ")[1] || c).join(" · ")) : "Văn án · nhân vật · cách đọc · đề cương"}</span>
           <span class="st-pbar"><i style="width:${Math.round(r * 100)}%"></i></span>
-          <span class="note">${done ? "Đã đọc xong" : r ? `Đã đọc ${Math.round(r * 100)}%` : "Chưa đọc"}${(() => { const m = stRemember(code, b.f); return m.ok + m.bad ? ` · nhớ ${m.ok}/${m.n} câu` : ""; })()}</span></button>`;
+          <span class="note">${done ? "Đã đọc xong" : r ? `Đã đọc ${Math.round(r * 100)}%` : "Chưa đọc"}${(() => { const m = stRemember(code, b.f); return m.ok + m.bad ? ` · nhớ ${m.ok}/${m.n} câu` : ""; })()}</span></button>
+          ${A ? `<button class="btn small" style="justify-self:start" data-act="st-anki" data-code="${s.anki}" data-l="${b.anki}">Ôn thẻ ${esc(stShort(lessonName(s.anki, b.anki)))}</button>` : ""}</div>`;
       }).join("")}</div>
       ${st.marks.length ? `<div class="panel stack"><h3>Bookmark</h3>${st.marks.map((m, k) => `<div class="row between" style="flex-wrap:nowrap">
         <button class="btn ghost small" style="text-align:left;flex:1;min-width:0" data-act="st-open" data-code="${code}" data-b="${m.b}" data-i="${m.i}" data-n="${m.n}" data-f="${m.f}"><b>${esc(stWhere(code, m))}</b><br><span class="note">${esc(m.txt)}</span></button>
@@ -2644,6 +2669,51 @@ function stLech(code) {
     if (x.t === "tb") x.rows.forEach((r, k) => { for (const c of r.cells) if (c.f === "l") out.push({ b: b.f, i: x.i, r: k, txt: c === r.cells[0] ? stPlain(c.h) : stPlain(r.cells[0].h) + " — " + stPlain(c.h) }); });
   }
   return out;
+}
+function stHlLib(code) {
+  const n = stState(code).hl.length;
+  return n ? `<button class="btn" data-act="st-hl" data-code="${S.stH === code ? "" : code}">${S.stH === code ? "Đóng highlight" : `Highlight của tôi (${n})`}</button>` : "";
+}
+function stHlGroups(code) {   // [[quyển, [[chương, [hl]]]]] theo thứ tự truyện
+  const hl = stState(code).hl;
+  return S.stories[code].books.map((b) => {
+    const pos = Object.fromEntries(b.blocks.map((x, k) => [x.i, k]));
+    const mine = hl.filter((h) => h.b === b.f).sort((x, y) => (pos[x.i] ?? 1e9) - (pos[y.i] ?? 1e9) || x.s - y.s);
+    const by = new Map(); for (const h of mine) { const c = b.blocks[pos[h.i]]?.c ?? -1; const k = c >= 0 ? b.chapters[c] || "" : ""; by.set(k, [...(by.get(k) || []), h]); }
+    return [b, [...by]];
+  }).filter(([, g]) => g.length);
+}
+function stHlMd(code) {
+  const s = S.stories[code];
+  return `# Highlight · ${s.series}\n` + stHlGroups(code).map(([b, g]) => `\n## ${b.title}\n` + g.map(([ch, hs]) => (ch ? `\n### ${ch}\n` : "") + hs.map((h) => `\n> ${h.txt.replace(/\n+/g, " ")}` + (h.note ? `\n\nGhi chú: ${h.note}` : "")).join("\n")).join("\n")).join("\n") + "\n";
+}
+function stHlList(code) {
+  return `<section class="panel stack">
+    <div class="row between"><h3>Highlight của tôi</h3><button class="btn small" data-act="st-hl-md" data-code="${code}">Xuất markdown</button></div>
+    ${S.stHmd ? `<textarea readonly rows="8" id="st-md">${esc(stHlMd(code))}</textarea><div class="row"><button class="btn small" data-act="st-hl-copy">Chép</button></div>` : ""}
+    ${stHlGroups(code).map(([b, g]) => `<div class="stack" style="gap:6px"><p class="eyebrow">${esc(b.title)}</p>${g.map(([ch, hs]) => `${ch ? `<p class="note">${esc(ch)}</p>` : ""}${hs.map((h) =>
+      `<button class="casecard" data-act="st-open" data-code="${code}" data-b="${b.f}" data-i="${h.i}"><span style="background:#fff3a3;color:#222;border-radius:4px;padding:2px 4px">${esc(h.txt.length > 240 ? h.txt.slice(0, 240) + "…" : h.txt)}</span>${h.note ? `<span class="note">📝 ${esc(h.note)}</span>` : ""}</button>`).join("")}`).join("")}</div>`).join("")}
+  </section>`;
+}
+/* Tải bộ truyện để đọc offline: kéo mọi ảnh truyện từ kho về IndexedDB (chữ đã nằm sẵn trong trang). */
+function stOffBtn(code) {
+  const s = S.stories[code], n = s.books.reduce((a, b) => a + b.blocks.filter((x) => x.t === "img").length, 0);
+  let off = null; try { off = JSON.parse(localStorage.getItem("pt.st.off." + code) || "null"); } catch {}
+  const run = S.stOff?.code === code ? S.stOff : null;
+  return `<button class="btn" data-act="st-off" data-code="${code}" ${run ? "disabled" : ""}>${run ? `Đang tải ${run.done}/${run.total} ảnh…` : off?.n >= n ? `✓ Đã tải để đọc offline · tải lại` : `Tải bộ truyện để đọc offline (~${((s.bytes || 0) / 1048576).toFixed(1)} MB)`}</button>`;
+}
+async function stDownload(code) {
+  const ids = [...new Set(S.stories[code].books.flatMap((b) => b.blocks.filter((x) => x.t === "img").map((x) => pgId(x.src)).filter(Boolean)))];
+  S.stOff = { code, done: 0, total: ids.length }; render();
+  let ok = 0;
+  for (const id of ids) {
+    try { if (!(await idbGet(id))) { const snap = await S.db.doc("pgimg/" + id).get(); if (snap.exists) await idbPut(id, snap.data().d); } ok++; } catch {}
+    S.stOff.done++; if (S.stOff.done % 5 === 0 || S.stOff.done === ids.length) render();
+  }
+  S.stOff = null;
+  if (ok === ids.length) { try { localStorage.setItem("pt.st.off." + code, JSON.stringify({ n: ok, at: Date.now() })); } catch {} toast("Đã tải xong, đọc offline được rồi."); }
+  else toast(`Tải được ${ok}/${ids.length} ảnh. Có mạng ổn định thì bấm tải lại.`);
+  render();
 }
 function stLechPanel(code) {
   const all = stLech(code);
@@ -2677,7 +2747,8 @@ function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc 
   let el = $("#story"); if (!el) { el = document.createElement("div"); el.id = "story"; document.body.append(el); }
   el.hidden = false; document.documentElement.classList.add("st-lock");
   el.innerHTML = `<div class="st-view" id="st-view"><div class="st-cols" id="st-cols"></div></div>
-    <div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>`;
+    <div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>
+    <div class="st-sel" id="st-sel" hidden><button data-st="hl">Bôi vàng</button><button data-st="hl" data-note="1">Bôi + ghi chú</button></div>`;
   stFill(); stRelayout();
   if (at?.r != null) {   // nhảy tới đúng hàng trong bảng dài
     const row = $(`#st-cols [data-i="${at.i}"] > .st-tr[data-r="${at.r}"]`);
@@ -2690,7 +2761,63 @@ function stVisible(blocks) {
   return blocks.filter((x, k) => ["h1", "h2", "img"].includes(x.t) || (x.t === "tb" && x.rev) ||
     (x.t === "h3" && (() => { for (let j = k + 1; j < blocks.length && blocks[j].t !== "h3" && blocks[j].t !== "h2"; j++) if (blocks[j].t === "tb" && blocks[j].rev) return true; return false; })()));
 }
-function stFill() { $("#st-cols").innerHTML = stVisible(ST.book.blocks).map(stBlockHTML).join("") + `<span id="st-end"></span>`; }
+function stAnkiLesson() {   // bài Anki ứng với quyển đang mở, chỉ khi app có thẻ của bài đó
+  const code = S.stories[ST.code]?.anki, l = ST.book.anki;
+  return code && l && Object.values(S.pack[code]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === l) ? { code, l } : null;
+}
+function stFill() {
+  const vis = stVisible(ST.book.blocks), A = stAnkiLesson();
+  const btn = A ? `<p class="st-anki"><button data-st="anki">Ôn thẻ ${esc(stShort(lessonName(A.code, A.l)))}</button></p>` : "";
+  $("#st-cols").innerHTML = vis.map((x, k) => stBlockHTML(x) + (btn && x.c >= 0 && (k === vis.length - 1 || vis[k + 1].t === "h2") ? btn : "")).join("") + `<span id="st-end"></span>`;
+  stPaint();
+}
+/* Highlight lưu theo id khối + vị trí ký tự trong chữ của khối (bỏ qua nhãn, nút, hàng tiêu đề lặp — thứ thay đổi theo chế độ). */
+const ST_SKIP = ".st-qb, .st-tag, .st-tfoot, .st-tr.rep, .st-anki";
+function stTexts(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement.closest(ST_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const out = []; let n; while ((n = w.nextNode())) out.push(n); return out;
+}
+function stOffset(el, node, off) {
+  if (node.nodeType !== 3) {   // điểm nằm giữa các phần tử: quy về ký tự đầu của phần tử kế tiếp
+    const r = document.createRange(); r.setStart(el, 0); r.setEnd(node, off);
+    let t = 0; for (const n of stTexts(el)) { if (r.comparePoint(n, n.length) !== 0) break; t += n.length; } return t;
+  }
+  let t = 0; for (const n of stTexts(el)) { if (n === node) return t + off; t += n.length; } return t;
+}
+function stPaint() {
+  for (const h of stState(ST.code).hl.filter((x) => x.b === ST.book.f)) {
+    const el = $(`#st-cols [data-i="${h.i}"]`); if (!el) continue;
+    let t = 0;
+    for (const n of stTexts(el)) {
+      const L = n.length, a = Math.max(h.s, t), z = Math.min(h.e, t + L);
+      if (a < z) { const r = document.createRange(); r.setStart(n, a - t); r.setEnd(n, z - t); const m = document.createElement("mark"); m.className = "st-hl" + (h.note ? " note" : ""); m.dataset.h = h.id; r.surroundContents(m); }
+      t += L;
+    }
+  }
+}
+function stSelBar() {
+  const sel = getSelection(), bar = $("#st-sel"); if (!bar) return;
+  const r = sel.rangeCount && sel.getRangeAt(0);
+  const hide = () => { bar.hidden = true; ST.sel = null; };
+  if (!r || r.collapsed || !$("#st-cols")?.contains(r.commonAncestorContainer)) return hide();
+  const blk = (r.startContainer.nodeType === 3 ? r.startContainer.parentElement : r.startContainer).closest("[data-i]"); if (!blk) return hide();
+  const s = stOffset(blk, r.startContainer, r.startOffset);
+  // shortcut: chọn tràn qua nhiều khối thì chỉ bôi tới hết khối đầu
+  const e = blk.contains(r.endContainer) ? stOffset(blk, r.endContainer, r.endOffset) : stTexts(blk).reduce((a, n) => a + n.length, 0);
+  if (e <= s) return hide();
+  ST.sel = { i: blk.dataset.i, s, e, txt: r.toString().trim().slice(0, 400) };
+  const rc = r.getBoundingClientRect(), H = innerHeight;
+  bar.hidden = false; bar.style.top = (rc.bottom + 56 < H ? rc.bottom + 10 : Math.max(8, rc.top - 52)) + "px";
+  bar.style.left = Math.max(8, Math.min(innerWidth - bar.offsetWidth - 8, rc.left + rc.width / 2 - bar.offsetWidth / 2)) + "px";
+}
+function stHlPanel(id) {
+  const h = stState(ST.code).hl.find((x) => x.id === id); if (!h) return;
+  const panel = $("#st-panel"); panel.hidden = false;
+  panel.innerHTML = `<div class="row between"><b>Highlight</b><button class="st-x" data-st="toc-close" aria-label="Đóng">✕</button></div>
+    <p class="st-hlq">${esc(h.txt)}</p>
+    <textarea id="st-note" rows="4" placeholder="Ghi chú ngắn…" aria-label="Ghi chú">${esc(h.note || "")}</textarea>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="st-x" data-st="hl-save" data-h="${id}">Lưu ghi chú</button><button class="st-x" data-st="hl-del" data-h="${id}">Xoá highlight</button></div>`;
+}
 function stClose() { ST.open = false; $("#story").hidden = true; document.documentElement.classList.remove("st-lock"); render(); }
 /* Chia trang: mỗi cột rộng đúng một màn hình. Sau khi trình duyệt chia cột, chèn lại hàng tiêu đề ở đầu mỗi trang có bảng bị tách. */
 function stLayout() {
@@ -2770,6 +2897,15 @@ function stAct(a, d) {
     case "jump": if (d.b === ST.book.f) { $("#st-panel").hidden = true; stGo(stPageOf({ i: d.i }), false); } else stOpen(ST.code, d.b, { i: d.i, f: 0 }); break;
     case "fs": stPref.fs = Math.max(14, Math.min(30, stPref.fs + +d.d)); stPrefSave(); stRelayout(); break;
     case "theme": stPref.theme = d.t; stPrefSave(); $("#story").dataset.theme = d.t; stBars(); break;
+    case "hl": {
+      if (!ST.sel) break;
+      const st = stState(ST.code), h = { id: uid("h"), b: ST.book.f, ...ST.sel, note: "", at: Date.now() };
+      st.hl.push(h); stSave(ST.code); getSelection().removeAllRanges(); $("#st-sel").hidden = true; ST.sel = null;
+      stFill(); stRelayout(); if (d.note) stHlPanel(h.id); break;
+    }
+    case "hl-save": { const h = stState(ST.code).hl.find((x) => x.id === d.h); if (h) { h.note = $("#st-note").value.trim().slice(0, 500); stSave(ST.code); } $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
+    case "hl-del": { const st = stState(ST.code); st.hl = st.hl.filter((x) => x.id !== d.h); stSave(ST.code); $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
+    case "anki": { const A = stAnkiLesson(); if (A) { stClose(); startDeck(A.code, A.l); } break; }
     case "mode": {
       if (stPref.mode === d.m) break;
       stPref.mode = d.m; stPrefSave();
@@ -2798,7 +2934,8 @@ document.addEventListener("click", (ev) => {
   if (!ST.open || !$("#story").contains(ev.target)) return;
   const a = ev.target.closest("[data-st]"); if (a) { stAct(a.dataset.st, a.dataset); return; }
   if (ev.target.closest(".st-bar, .st-panel")) return;
-  if (ST.swiped) return;
+  if (ST.swiped || !getSelection().isCollapsed) return;
+  const hm = ev.target.closest("mark.st-hl"); if (hm) { stHlPanel(hm.dataset.h); return; }
   const ans = ev.target.closest(".st-ans:not(.show)"); if (ans) { ans.classList.add("show"); ST.shown.add(ans.parentElement.dataset.q); return; }
   const img = ev.target.closest(".st-img");
   if (img && img.src) { const o = document.createElement("div"); o.className = "zoom"; const z = document.createElement("img"); z.src = img.src; z.alt = img.alt; o.append(z); document.body.append(o); return; }
@@ -2806,6 +2943,9 @@ document.addEventListener("click", (ev) => {
   const x = ev.clientX / innerWidth;
   if (x < 0.25) stGo(ST.page - 1); else if (x > 0.75) stGo(ST.page + 1); else { ST.ui = !ST.ui; stBars(); }
 });
+document.addEventListener("selectionchange", () => { if (ST.open) { clearTimeout(ST.selT); ST.selT = setTimeout(stSelBar, 250); } });
+document.addEventListener("pointerdown", (ev) => { if (ev.target.closest?.("#st-sel")) ev.preventDefault(); });   // giữ vùng chọn khi bấm nút
+addEventListener("online", () => { for (const c in S.story) stSave(c); });
 let stTouch = null;
 document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY }; } }, { passive: true });
 document.addEventListener("touchend", (ev) => {
