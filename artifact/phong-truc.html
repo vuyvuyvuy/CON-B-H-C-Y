@@ -757,7 +757,7 @@ function liveStreak() {
 /* Thanh trên cùng chỉ có thứ dùng chung mọi môn; đề cũ, tình huống, cấp cứu, nạp đề nằm trong từng môn. */
 const TABS = [["home", "Các môn"], ["read", "Đọc truyện"], ["review", "Thắp nhang"], ["ask", "Hỏi bài"], ["graves", "Nghĩa trang"]];
 const SUBTABS = [["subject", "Bài học"], ["cases", "Tình huống"], ["exams", "Đề cũ"], ["lt", "Trắc nghiệm LT"], ["anki", "Thẻ Anki"]];
-const SUBVIEWS = ["subject", "cases", "practice", "er", "import", "reader"];
+const SUBVIEWS = ["subject", "cases", "practice", "er", "import", "reader", "sread"];
 const inSubject = () => !!S.subject && !!S.subjects[S.subject] && SUBVIEWS.includes(S.tab);
 /* Mục con nào đang sáng: Cấp cứu nằm trong Tình huống, Nạp đề nằm trong Đề cũ. */
 const curSub = () => S.tab === "practice" ? (S.practice?.kind === "exam" ? "exams" : S.practice?.kind === "lt" ? "lt" : "anki") : S.tab === "import" ? "exams" : S.tab === "er" ? "cases" : S.tab === "reader" ? "subject" : S.tab;
@@ -768,7 +768,7 @@ function subjectBar() {
   return `<div class="subbar">
     <button class="btn small ghost" data-act="tab" data-id="home">← Các môn</button>
     <div><h1>${esc(s.name)}</h1><p class="muted">${esc(s.code)}${exam ? ` · thi ${fmtDate(exam.at)} · còn ${daysUntil(exam.at)} ngày` : ""}</p></div>
-    <nav class="subtabs" aria-label="Mục của môn">${SUBTABS.map(([id, label]) => `<button data-act="sub" data-id="${id}" aria-current="${curSub() === id}">${label}</button>`).join("")}</nav>
+    <nav class="subtabs" aria-label="Mục của môn">${SUBTABS.concat(stCodesOf(S.subject).length ? [["sread", "Truyện"]] : []).map(([id, label]) => `<button data-act="sub" data-id="${id}" aria-current="${curSub() === id}">${label}</button>`).join("")}</nav>
   </div>`;
 }
 function renderNav() {
@@ -794,7 +794,7 @@ function go(tab) {
 function render() {
   renderNav();
   const app = $("#app");
-  const view = { home: viewHome, cases: viewCases, subject: viewSubject, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories }[S.tab] || viewHome;
+  const view = { home: viewHome, cases: viewCases, subject: viewSubject, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories, sread: () => viewStories(stCodesOf(S.subject)) }[S.tab] || viewHome;
   app.innerHTML = resumeBar() + (inSubject() ? subjectBar() : "") + view();
   afterRender();
   saveRun();
@@ -2559,8 +2559,8 @@ function stWhere(code, pos) {    // "Quyển 5, Chương 14"
   const ch = blk && blk.c >= 0 && b.chapters[blk.c];
   return stShort(b.title) + (ch ? ", " + stShort(ch) : "");
 }
-function viewStories() {
-  const codes = Object.keys(S.stories);
+const stCodesOf = (subj) => Object.keys(S.stories).filter((c) => S.stories[c].anki === subj);   // truyện gắn với môn (qua stories.config.json)
+function viewStories(codes = Object.keys(S.stories)) {
   if (!codes.length) return `<div class="empty"><h2>Chưa có truyện nào</h2><p class="muted">Truyện ôn của từng môn sẽ hiện ở đây.</p></div>`;
   return codes.map((code) => {
     const s = S.stories[code], st = stState(code), pos = st.pos && stBook(code, st.pos.b) ? st.pos : null;
