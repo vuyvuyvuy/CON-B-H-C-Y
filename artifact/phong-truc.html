@@ -2754,6 +2754,7 @@ function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc 
     const row = $(`#st-cols [data-i="${at.i}"] > .st-tr[data-r="${at.r}"]`);
     if (row) stGo(Math.floor((row.getBoundingClientRect().left - $("#st-cols").getBoundingClientRect().left + 2) / ST.W), false);
   }
+  if (at?.end) stGo(ST.pages - 1, false);
 }
 /* Chỉ bảng: giữ tên quyển/chương, bảng ôn tập (kèm tiêu đề mục ngay trên bảng), ảnh slide + chú thích. */
 function stVisible(blocks) {
@@ -2855,6 +2856,10 @@ function stAnchor(p) {
 }
 function stRelayout() { const at = ST.at; stLayout(); stGo(stPageOf(at), false, at); }
 function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ khi chia lại trang để đổi cỡ chữ nhiều lần không trôi
+  if (p >= ST.pages || p < 0) {   // lật quá trang cuối/đầu: sang quyển kế/trước
+    const bs = S.stories[ST.code].books, nb = bs[bs.indexOf(ST.book) + (p < 0 ? -1 : 1)];
+    if (nb) { stOpen(ST.code, nb.f, p < 0 ? { end: true } : { i: nb.blocks[0].i, n: 0, f: 0 }); return; }
+  }
   p = Math.max(0, Math.min(ST.pages - 1, p)); ST.page = p;
   const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
   ST.at = keep || stAnchor(p);
