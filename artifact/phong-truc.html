@@ -328,6 +328,11 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .st-qb button[aria-pressed=true][data-v="1"] { background: #2e9e6b; border-color: #2e9e6b; color: #fff; }
 .st-qb button[aria-pressed=true][data-v="0"] { background: #d9534f; border-color: #d9534f; color: #fff; }
 .st-tfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; break-inside: avoid; font: 600 12px var(--font-body); color: var(--smut); }
+.st-tag { display: inline-block; font: 700 .62em/1.5 var(--font-body); padding: 0 6px; border-radius: 99px; vertical-align: .15em; white-space: nowrap; text-indent: 0; }
+.st-tag.l { background: #e8862a; color: #fff; }
+.st-tag.s { background: color-mix(in srgb, #2e9e6b 22%, transparent); color: #217a52; }
+#story[data-theme=dark] .st-tag.s { color: #6fd3a5; }
+.st-cols p.st-fl, .st-tr > div:has(> .st-tag.l), .st-tr > div:has(> span > .st-tag.l) { box-shadow: inset 3px 0 0 #e8862a; padding-left: 10px; }
 .st-pno { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: 0; right: 0; text-align: center; font: 12px var(--font-mono); color: var(--smut); pointer-events: none; }
 .st-bar { position: absolute; left: 0; right: 0; z-index: 2; display: grid; gap: 8px; padding: 8px max(12px, env(safe-area-inset-left, 0px)); background: color-mix(in srgb, var(--sbg) 92%, #808080); color: var(--sfg); font: 14px var(--font-body); }
 .st-bar.top { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 8px); border-bottom: 1px solid var(--sline); grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; }
@@ -2291,8 +2296,9 @@ document.addEventListener("click", async (ev) => {
   const a = el.dataset.act, d = el.dataset;
   switch (a) {
     case "tab": go(d.id); break;
-    case "st-open": stOpen(d.code, d.b, d.i ? { i: d.i, n: +d.n || 0, f: +d.f || 0 } : d.top ? { i: stBook(d.code, d.b)?.blocks[0].i, f: 0 } : null); break;
+    case "st-open": stOpen(d.code, d.b, d.i ? { i: d.i, n: +d.n || 0, f: +d.f || 0, r: d.r } : d.top ? { i: stBook(d.code, d.b)?.blocks[0].i, f: 0 } : null); break;
     case "st-mode": stPref.mode = stPref.mode === "tb" ? "story" : "tb"; stPrefSave(); render(); break;
+    case "st-lech": S.stL = d.code || null; render(); break;
     case "st-q": S.stQ = { code: d.code, f: "", k: 0, flip: false }; render(); break;
     case "st-q-close": S.stQ = null; render(); break;
     case "st-q-flip": S.stQ.flip = true; render(); break;
@@ -2610,6 +2616,7 @@ function viewStories(codes = Object.keys(S.stories)) {
       <div><p class="eyebrow">${esc(s.subject)}</p><h1>${esc(s.series)}</h1></div>
       <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}">${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
         <button class="btn" data-act="st-mode">${tbm ? "Chế độ: Chỉ bảng" : "Chế độ: Đọc truyện"}</button></div>
+      <div class="row">${stLechPanel(code)}</div>
       ${stForgotPanel(code)}
       <div class="st-books">${s.books.map((b) => {
         const r = st.read[b.f] || 0, done = r >= 0.98;
@@ -2626,19 +2633,40 @@ function viewStories(codes = Object.keys(S.stories)) {
   }).join("");
 }
 
+/* Nhãn nguồn: l = chỗ slide lệch sách (cam), s = ý lấy từ giáo trình (xanh). */
+const stTag = (f) => f === "l" ? `<span class="st-tag l">Slide ≠ sách</span> ` : f === "s" ? `<span class="st-tag s">Sách</span> ` : "";
+const stPlain = (h) => h.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+/* Mọi chỗ lệch của một bộ: [{b, i id khối (bảng thì id bảng), txt}] */
+function stLech(code) {
+  const out = [];
+  for (const b of S.stories[code].books) for (const x of b.blocks) {
+    if (x.f === "l") out.push({ b: b.f, i: x.i, txt: stPlain(x.h) });
+    if (x.t === "tb") x.rows.forEach((r, k) => { for (const c of r.cells) if (c.f === "l") out.push({ b: b.f, i: x.i, r: k, txt: c === r.cells[0] ? stPlain(c.h) : stPlain(r.cells[0].h) + " — " + stPlain(c.h) }); });
+  }
+  return out;
+}
+function stLechPanel(code) {
+  const all = stLech(code);
+  if (S.stL !== code) return all.length ? `<button class="btn" data-act="st-lech" data-code="${code}">Chỗ lệch slide–sách (${all.length})</button>` : "";
+  return `<section class="panel stack" style="flex-basis:100%">
+    <div class="row between"><h3>Chỗ lệch slide–sách · ${all.length}</h3><button class="btn small ghost" data-act="st-lech" data-code="">Đóng</button></div>
+    ${S.stories[code].books.filter((b) => all.some((x) => x.b === b.f)).map((b) => `<div class="stack" style="gap:6px"><p class="eyebrow">${esc(b.title)}</p>${all.filter((x) => x.b === b.f).map((x) =>
+      `<button class="casecard" data-act="st-open" data-code="${code}" data-b="${b.f}" data-i="${x.i}" ${x.r != null ? `data-r="${x.r}"` : ""}><span class="note">${esc(x.txt.length > 220 ? x.txt.slice(0, 220) + "…" : x.txt)}</span></button>`).join("")}</div>`).join("")}
+  </section>`;
+}
 function stBlockHTML(x) {
   switch (x.t) {
     case "h1": case "h2": case "h3": return `<${x.t} class="st-${x.t}" data-i="${x.i}">${x.h}</${x.t}>`;
-    case "li": return `<p class="st-li" data-i="${x.i}">${x.h}</p>`;
+    case "li": return `<p class="st-li ${x.f ? "st-f" + x.f : ""}" data-i="${x.i}">${stTag(x.f)}${x.h}</p>`;
     case "img": return `<figure class="st-fig" data-i="${x.i}">${pgImg(x.src, `class="st-img" alt="${esc(x.alt)}"`)}${x.cap ? `<figcaption>${x.cap}</figcaption>` : ""}</figure>`;
     case "tb": {
       const cols = x.head.length === 2 ? "minmax(0,2fr) minmax(0,3fr)" : `repeat(${x.head.length},minmax(0,1fr))`;
       const quiz = x.rev && stPref.quiz, qz = stState(ST.code).qz;
-      const row = (cells, cls, q) => `<div class="st-tr ${cls}" style="grid-template-columns:${cols}" ${q ? `data-q="${q}"` : ""}>${cells.map((h, k) =>
+      const row = (cells, cls, q, k) => `<div class="st-tr ${cls}" style="grid-template-columns:${cols}" ${q ? `data-q="${q}"` : ""} ${k != null ? `data-r="${k}"` : ""}>${cells.map((h, k) =>
         quiz && q && k ? `<div class="st-ans ${ST.shown.has(q) ? "show" : ""}"><span>${h}</span><span class="st-qb">${[[1, "Nhớ"], [0, "Quên"]].map(([v, l]) => `<button data-st="qz" data-q="${q}" data-v="${v}" aria-pressed="${qz[q]?.v === v}">${l}</button>`).join("")}</span></div>` : `<div>${h}</div>`).join("")}</div>`;
-      return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r) => row(r.cells.map((c) => c.h), "", x.rev && r.q)).join("")}${quiz ? `<div class="st-tfoot"><button data-st="qall" data-tb="${x.i}">Hiện tất cả</button><span class="st-sum">${stTableSum(x)}</span></div>` : ""}</div>`;
+      return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r, k) => row(r.cells.map((c) => stTag(c.f) + c.h), "", x.rev && r.q, k)).join("")}${quiz ? `<div class="st-tfoot"><button data-st="qall" data-tb="${x.i}">Hiện tất cả</button><span class="st-sum">${stTableSum(x)}</span></div>` : ""}</div>`;
     }
-    default: return `<p data-i="${x.i}">${x.h}</p>`;
+    default: return `<p class="${x.f ? "st-f" + x.f : ""}" data-i="${x.i}">${stTag(x.f)}${x.h}</p>`;
   }
 }
 const stTableSum = (x) => { const qz = stState(ST.code).qz; return `Nhớ ${x.rows.filter((r) => qz[r.q]?.v === 1).length}/${x.rows.length}`; };
@@ -2651,6 +2679,10 @@ function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc 
   el.innerHTML = `<div class="st-view" id="st-view"><div class="st-cols" id="st-cols"></div></div>
     <div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>`;
   stFill(); stRelayout();
+  if (at?.r != null) {   // nhảy tới đúng hàng trong bảng dài
+    const row = $(`#st-cols [data-i="${at.i}"] > .st-tr[data-r="${at.r}"]`);
+    if (row) stGo(Math.floor((row.getBoundingClientRect().left - $("#st-cols").getBoundingClientRect().left + 2) / ST.W), false);
+  }
 }
 /* Chỉ bảng: giữ tên quyển/chương, bảng ôn tập (kèm tiêu đề mục ngay trên bảng), ảnh slide + chú thích. */
 function stVisible(blocks) {
