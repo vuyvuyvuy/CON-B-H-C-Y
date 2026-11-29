@@ -11,6 +11,8 @@
 //       bỏ môn đã thi xong khỏi trang để trang không vượt 16 MB (trạng thái ôn trong kho vẫn giữ)
 //   node live-data.js inline <phong-truc.html> <data.json> <out.html>
 //       nhúng data.json vào trang (giống inline-data.js) để publish
+//   node live-data.js story <data.json> <story.json>
+//       thay/thêm một bộ truyện (đầu ra build-stories.js) vào data.stories
 //   node live-data.js stat <data.json>
 const fs = require('fs'); const path = require('path');
 const [cmd, ...a] = process.argv.slice(2);
@@ -18,6 +20,7 @@ const rdJ = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const TAG = /<script type="application\/json" id="pt-data">([\s\S]*?)<\/script>\n?/;
 const stat = (d) => {
   for (const p of d.packs) console.log(`${p.code}: ${p.cards.length} thẻ, ${p.cases ? p.cases.lessons.reduce((s, l) => s + l.cases.length, 0) : 0} ca, bài soạn ${Object.keys(p.notes || {}).join(',') || '-'}`);
+  for (const [c, s] of Object.entries(d.stories || {})) console.log(`truyện ${c}: ${s.books.length} quyển`);
   console.log(`media ${Object.keys(d.media).length}, ${(JSON.stringify(d).length / 1048576).toFixed(2)} MB`);
 };
 if (cmd === 'extract') {
@@ -47,5 +50,8 @@ if (cmd === 'extract') {
   fs.writeFileSync(out, html.slice(0, at) + `<script type="application/json" id="pt-data">${json}</script>\n` + html.slice(at));
   const mb = fs.statSync(out).size / 1048576;
   console.log(`${out}: ${mb.toFixed(2)} MB${mb > 15.5 ? '  ⚠ sát giới hạn 16 MB: drop môn đã thi hoặc nén hình' : ''}`);
+} else if (cmd === 'story') {
+  const d = rdJ(a[0]), st = rdJ(a[1]); (d.stories ||= {})[st.code] = st;
+  fs.writeFileSync(a[0], JSON.stringify(d)); stat(d);
 } else if (cmd === 'stat') stat(rdJ(a[0]));
 else console.log('lệnh: extract | add | drop | inline | stat');

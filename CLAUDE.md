@@ -119,6 +119,19 @@ Mọi file tải về/giải nén để trong thư mục riêng của scratchpad
 9. Publish: `Artifact` publish `url` = link ở trên, `file_path` = `out.html` (+ `files` cho `pg/*.webp` mới).
    Không truyền `capabilities` (giữ nguyên). Mở trang kiểm tra môn mới hiện đủ bài, thẻ, ca.
 
+## D. Nhập truyện ôn (tab "Đọc truyện")
+
+Đầu vào: thư mục `<môn>/` gồm `manifest.json` (subject, series, books[{file, title, chapters}]), `q00.md` (giới thiệu),
+`q01.md`…, `img/`. **Không commit truyện vào repo** (Vy chọn vậy); chỉ để trong scratchpad.
+
+1. Map quyển ↔ bài Anki: sửa `artifact/stories.config.json` (`{<môn>: {anki: CODE, books: {q01: lessonId}}}`).
+2. Thử parser: `node artifact/tools/build-stories.js <thư mục môn> <scratch>/st.json` — in số bảng ôn tập / chỗ lệch /
+   chỗ "Sách" / ảnh từng quyển, thoát mã 1 nếu thiếu ảnh. Id khối = hash(quyển + loại + nội dung) nên sửa chỗ khác không làm lệch bookmark.
+3. Ảnh: tải `img/*` lên asset (như C.6), ghi `pgimg/<id>` `{d: data URI}`, map tên→`/_blob/<id>` vào `blobmap.json`,
+   chạy lại `build-stories.js … blobmap.json` (mọi `src` phải là `/_blob/…`).
+4. `node artifact/tools/live-data.js story <scratch>/data.json <scratch>/st.json`, rồi inline + publish như C.8–C.9.
+5. Trạng thái đọc lưu ở db `story/<môn>` (vị trí, % từng quyển, bookmark) + bản sao localStorage `pt.st.<môn>`.
+
 ## Sửa code trang
 
 Sửa `artifact/phong-truc.html` trong repo (đây là bản gốc, không có pt-data), rồi làm lại bước C.8–C.9 với

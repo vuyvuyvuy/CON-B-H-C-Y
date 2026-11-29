@@ -1,0 +1,9 @@
+{
+  "gmhs": {
+    "anki": "GMHS0058",
+    "books": {
+      "q01": "gmhs1", "q02": "gmhs2", "q03": "gmhs3", "q04": "gmhs4", "q05": "gmhs5", "q06": "gmhs6",
+      "q07": "gmhs7", "q08": "gmhs8", "q09": "gmhs9", "q10": "gmhs10", "q11": "gmhs11", "q12": "gmhs12"
+    }
+  }
+}

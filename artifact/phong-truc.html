@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 /* Bố cục: một "monitor phòng trực" — thanh tab dính trên cùng, nội dung 1 cột rộng tối đa 960px,
    mọi số liệu (ngày còn lại, HP, sinh hiệu) dùng font mono như màn hình theo dõi bệnh nhân.
@@ -296,6 +296,44 @@ details.covers .qlist { margin: 8px 0; }
 .pm-set label { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
 .pm-set input { width: 100%; padding: 6px; font: 600 14px var(--font-mono); }
 .pm-x { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+
+/* ---------- Đọc truyện: lật trang ngang, mỗi trang là một cột của khối nhiều cột ---------- */
+html.st-lock, html.st-lock body { overflow: hidden; }
+#story { position: fixed; inset: 0; z-index: 40; --sbg: #f4ecd8; --sfg: #3b2f25; --smut: #8a7560; --sline: #d9cbb0; background: var(--sbg); color: var(--sfg); color-scheme: light; }
+#story [hidden] { display: none !important; }
+#story[data-theme=light] { --sbg: #fff; --sfg: #1d1d1f; --smut: #6e6e73; --sline: #e3e3e3; }
+#story[data-theme=dark] { --sbg: #111314; --sfg: #d8d4cc; --smut: #8b8f92; --sline: #2a2e30; color-scheme: dark; }
+.st-view { position: absolute; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); left: 0; right: 0; overflow: hidden; touch-action: pinch-zoom; }
+.st-cols { position: absolute; column-fill: auto; transition: transform .3s ease; font-family: "Noto Serif", Georgia, serif; line-height: 1.6; }
+.st-cols p { margin: 0 0 .7em; text-align: justify; }
+.st-cols .st-li { padding-left: 1.1em; text-indent: -.8em; text-align: left; }
+.st-cols .st-li::before { content: "• "; }
+.st-h1 { font: 700 1.55em/1.25 "Noto Serif", Georgia, serif; margin: 0 0 .8em; }
+.st-h2 { font: 700 1.25em/1.3 "Noto Serif", Georgia, serif; margin: 0 0 .7em; break-before: column; -webkit-column-break-before: always; break-after: avoid; }
+.st-h3 { font: 700 1.05em/1.35 "Noto Serif", Georgia, serif; margin: 1em 0 .5em; break-after: avoid; }
+.st-fig { margin: .4em 0 1em; break-inside: avoid; }
+.st-img { display: block; width: 100%; height: var(--imgh); object-fit: contain; background: #fff; border-radius: 6px; cursor: zoom-in; }
+.st-fig figcaption { font-size: .8em; font-style: italic; color: var(--smut); margin-top: .3em; text-align: center; }
+.st-tb { margin: .3em 0 1em; font: .84em/1.45 var(--font-body); }
+.st-tr { display: grid; border-top: 1px solid var(--sline); break-inside: avoid; }
+.st-tr:last-child { border-bottom: 1px solid var(--sline); }
+.st-tr > div { padding: 6px; overflow-wrap: anywhere; }
+.st-tr > div + div { border-left: 1px solid var(--sline); }
+.st-tr.th { font-weight: 700; background: color-mix(in srgb, var(--sfg) 8%, transparent); break-after: avoid; }
+.st-pno { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: 0; right: 0; text-align: center; font: 12px var(--font-mono); color: var(--smut); pointer-events: none; }
+.st-bar { position: absolute; left: 0; right: 0; z-index: 2; display: grid; gap: 8px; padding: 8px max(12px, env(safe-area-inset-left, 0px)); background: color-mix(in srgb, var(--sbg) 92%, #808080); color: var(--sfg); font: 14px var(--font-body); }
+.st-bar.top { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 8px); border-bottom: 1px solid var(--sline); grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; }
+.st-bar.bot { bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); border-top: 1px solid var(--sline); }
+.st-bar button, .st-panel .st-x { background: none; border: 1px solid var(--sline); color: inherit; border-radius: 8px; padding: 6px 11px; font: inherit; min-height: 36px; }
+.st-bar button[aria-pressed=true] { background: var(--sfg); color: var(--sbg); }
+.st-bar input[type=range] { width: 100%; accent-color: var(--alarm); }
+.st-title { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-panel { position: absolute; top: 0; bottom: 0; right: 0; width: min(360px, 88vw); z-index: 3; overflow-y: auto; background: var(--sbg); border-left: 1px solid var(--sline); padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 24px; font: 14px var(--font-body); box-shadow: -8px 0 24px rgb(0 0 0 / .2); }
+.st-panel .st-toc { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; padding: 7px 4px; font: inherit; }
+.st-panel .st-toc.ch { padding-left: 18px; color: var(--smut); }
+.st-panel .cur { color: var(--alarm); font-weight: 700; }
+.st-books { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.st-pbar { display: block; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; } .st-pbar i { display: block; height: 100%; background: var(--ecg); }
 </style>
 
 <header>
@@ -717,7 +755,7 @@ function liveStreak() {
 /* Khung + điều hướng                                                  */
 /* ------------------------------------------------------------------ */
 /* Thanh trên cùng chỉ có thứ dùng chung mọi môn; đề cũ, tình huống, cấp cứu, nạp đề nằm trong từng môn. */
-const TABS = [["home", "Các môn"], ["review", "Thắp nhang"], ["ask", "Hỏi bài"], ["graves", "Nghĩa trang"]];
+const TABS = [["home", "Các môn"], ["read", "Đọc truyện"], ["review", "Thắp nhang"], ["ask", "Hỏi bài"], ["graves", "Nghĩa trang"]];
 const SUBTABS = [["subject", "Bài học"], ["cases", "Tình huống"], ["exams", "Đề cũ"], ["lt", "Trắc nghiệm LT"], ["anki", "Thẻ Anki"]];
 const SUBVIEWS = ["subject", "cases", "practice", "er", "import", "reader"];
 const inSubject = () => !!S.subject && !!S.subjects[S.subject] && SUBVIEWS.includes(S.tab);
@@ -756,7 +794,7 @@ function go(tab) {
 function render() {
   renderNav();
   const app = $("#app");
-  const view = { home: viewHome, cases: viewCases, subject: viewSubject, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader }[S.tab] || viewHome;
+  const view = { home: viewHome, cases: viewCases, subject: viewSubject, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories }[S.tab] || viewHome;
   app.innerHTML = resumeBar() + (inSubject() ? subjectBar() : "") + view();
   afterRender();
   saveRun();
@@ -2245,6 +2283,8 @@ document.addEventListener("click", async (ev) => {
   const a = el.dataset.act, d = el.dataset;
   switch (a) {
     case "tab": go(d.id); break;
+    case "st-open": stOpen(d.code, d.b, d.i ? { i: d.i, n: +d.n || 0, f: +d.f || 0 } : d.top ? { i: stBook(d.code, d.b)?.blocks[0].i, f: 0 } : null); break;
+    case "st-unmark": { const st = stState(d.code); st.marks.splice(+d.k, 1); stSave(d.code); render(); break; }
     case "ask-sugg": askSend(d.q); break;
     case "ask-stop": S.ask?.ctl?.abort(); break;
     case "ask-clear": if (S.ask && !S.ask.busy) { S.ask.turns = []; askSave(); render(); } break;
@@ -2441,6 +2481,7 @@ function loadInline() {
   try {
     const data = JSON.parse(el.textContent);
     S.media = data.media || {};
+    S.stories = data.stories || {}; for (const c in S.stories) stLoad(c);
     for (const p of data.packs || []) {
       const cards = {}; for (const c of p.cards || []) cards[c.id] = c;
       if (p.cases) ingestCases(p.code, p.cases, cards);
@@ -2482,6 +2523,201 @@ async function loadPacks() {
   S.packsLoaded = true;
   onData();
 }
+
+/* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* Đọc truyện: truyện ôn từng môn (nhúng sẵn ở S.stories, ảnh ở db pgimg), lật trang ngang kiểu Kindle. */
+/* Trạng thái mỗi bộ ở db story/<code> (bản sao localStorage):                                       */
+/*   pos {b quyển, i id khối, n thứ tự khối dự phòng, f phần đã qua trong khối}, read {quyển: tỉ lệ xa nhất}, marks [bookmark] */
+/* ------------------------------------------------------------------ */
+S.stories = {}; S.story = {};
+const ST = { open: false };
+const ST_PREF = "pt.st.pref";
+const stPref = Object.assign({ fs: 19, theme: "sepia" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
+const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
+const stState = (code) => S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 };
+const stBook = (code, f) => S.stories[code]?.books.find((b) => b.f === f);
+const stShort = (t) => String(t || "").split(" · ")[0];
+function stLoad(code) {          // bản local mở ngay; bản db mới hơn (máy khác) thì thay
+  try { const loc = JSON.parse(localStorage.getItem("pt.st." + code) || "null"); if (loc) S.story[code] = loc; } catch {}
+  S.db?.doc("story/" + code).get().then((snap) => {
+    const d = snap.exists && snap.data();
+    if (d && (d.at || 0) > (stState(code).at || 0)) { S.story[code] = { ...stState(code), ...d }; if (S.tab === "read" && !ST.open) render(); }
+  }).catch(() => {});
+}
+const stTimers = {};
+function stSave(code) {
+  const st = stState(code); st.at = Date.now();
+  try { localStorage.setItem("pt.st." + code, JSON.stringify(st)); } catch {}
+  clearTimeout(stTimers[code]);
+  stTimers[code] = setTimeout(() => { if (S.db) write("story/" + code, () => S.db.doc("story/" + code).set(st)).catch(() => {}); }, 1500);
+}
+function stWhere(code, pos) {    // "Quyển 5, Chương 14"
+  const b = pos && stBook(code, pos.b); if (!b) return "";
+  const blk = b.blocks.find((x) => x.i === pos.i) || b.blocks[pos.n || 0];
+  const ch = blk && blk.c >= 0 && b.chapters[blk.c];
+  return stShort(b.title) + (ch ? ", " + stShort(ch) : "");
+}
+function viewStories() {
+  const codes = Object.keys(S.stories);
+  if (!codes.length) return `<div class="empty"><h2>Chưa có truyện nào</h2><p class="muted">Truyện ôn của từng môn sẽ hiện ở đây.</p></div>`;
+  return codes.map((code) => {
+    const s = S.stories[code], st = stState(code), pos = st.pos && stBook(code, st.pos.b) ? st.pos : null;
+    return `<section class="stack">
+      <div><p class="eyebrow">${esc(s.subject)}</p><h1>${esc(s.series)}</h1></div>
+      <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}">${pos ? `Đọc tiếp: ${esc(stWhere(code, pos))}` : "Bắt đầu đọc"}</button></div>
+      <div class="st-books">${s.books.map((b) => {
+        const r = st.read[b.f] || 0, done = r >= 0.98;
+        return `<button class="casecard" data-act="st-open" data-code="${code}" data-b="${b.f}" data-top="1">
+          <b>${done ? "✓ " : ""}${esc(b.title)}</b>
+          <span class="note">${b.chapters.length ? esc(b.chapters.map((c) => c.split(" · ")[1] || c).join(" · ")) : "Văn án · nhân vật · cách đọc · đề cương"}</span>
+          <span class="st-pbar"><i style="width:${Math.round(r * 100)}%"></i></span>
+          <span class="note">${done ? "Đã đọc xong" : r ? `Đã đọc ${Math.round(r * 100)}%` : "Chưa đọc"}</span></button>`;
+      }).join("")}</div>
+      ${st.marks.length ? `<div class="panel stack"><h3>Bookmark</h3>${st.marks.map((m, k) => `<div class="row between" style="flex-wrap:nowrap">
+        <button class="btn ghost small" style="text-align:left;flex:1;min-width:0" data-act="st-open" data-code="${code}" data-b="${m.b}" data-i="${m.i}" data-n="${m.n}" data-f="${m.f}"><b>${esc(stWhere(code, m))}</b><br><span class="note">${esc(m.txt)}</span></button>
+        <button class="btn small ghost" data-act="st-unmark" data-code="${code}" data-k="${k}" aria-label="Xoá bookmark">✕</button></div>`).join("")}</div>` : ""}
+    </section>`;
+  }).join("");
+}
+
+function stBlockHTML(x) {
+  switch (x.t) {
+    case "h1": case "h2": case "h3": return `<${x.t} class="st-${x.t}" data-i="${x.i}">${x.h}</${x.t}>`;
+    case "li": return `<p class="st-li" data-i="${x.i}">${x.h}</p>`;
+    case "img": return `<figure class="st-fig" data-i="${x.i}">${pgImg(x.src, `class="st-img" alt="${esc(x.alt)}"`)}${x.cap ? `<figcaption>${x.cap}</figcaption>` : ""}</figure>`;
+    case "tb": {
+      const cols = x.head.length === 2 ? "minmax(0,2fr) minmax(0,3fr)" : `repeat(${x.head.length},minmax(0,1fr))`;
+      const row = (cells, cls) => `<div class="st-tr ${cls}" style="grid-template-columns:${cols}">${cells.map((h) => `<div>${h}</div>`).join("")}</div>`;
+      return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r) => row(r.cells.map((c) => c.h), "")).join("")}</div>`;
+    }
+    default: return `<p data-i="${x.i}">${x.h}</p>`;
+  }
+}
+function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc dở của quyển (nếu có), không thì đầu quyển
+  const book = stBook(code, f); if (!book) return;
+  const pos = stState(code).pos;
+  Object.assign(ST, { open: true, code, book, ui: false, panel: null, page: 0, at: at || (pos?.b === f ? pos : { i: book.blocks[0].i, n: 0, f: 0 }) });
+  let el = $("#story"); if (!el) { el = document.createElement("div"); el.id = "story"; document.body.append(el); }
+  el.hidden = false; document.documentElement.classList.add("st-lock");
+  el.innerHTML = `<div class="st-view" id="st-view"><div class="st-cols" id="st-cols">${book.blocks.map(stBlockHTML).join("")}<span id="st-end"></span></div></div>
+    <div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>`;
+  stRelayout();
+}
+function stClose() { ST.open = false; $("#story").hidden = true; document.documentElement.classList.remove("st-lock"); render(); }
+/* Chia trang: mỗi cột rộng đúng một màn hình. Sau khi trình duyệt chia cột, chèn lại hàng tiêu đề ở đầu mỗi trang có bảng bị tách. */
+function stLayout() {
+  const view = $("#st-view"), cols = $("#st-cols");
+  const W = view.clientWidth, H = view.clientHeight, P = Math.max(20, (W - 680) / 2), T = 40, B = 40;
+  ST.W = W;
+  Object.assign(cols.style, { left: P + "px", top: T + "px", width: W - 2 * P + "px", height: H - T - B + "px", columnWidth: W - 2 * P + "px", columnGap: 2 * P + "px", fontSize: stPref.fs + "px", transition: "none", transform: "none" });
+  cols.style.setProperty("--imgh", Math.round((H - T - B) * 0.5) + "px");
+  cols.querySelectorAll(".st-tr.rep").forEach((x) => x.remove());
+  const x0 = cols.getBoundingClientRect().left;
+  const pg = (r) => Math.floor((r.left - x0 + 2) / W);
+  for (const tb of cols.querySelectorAll(".st-tb")) {
+    const head = tb.firstElementChild; let prev = pg(head.getBoundingClientRect());
+    for (const r of [...tb.children].slice(1)) {
+      const p = pg(r.getBoundingClientRect());
+      if (p !== prev) { const c = head.cloneNode(true); c.classList.add("rep"); tb.insertBefore(c, r); }
+      prev = pg(r.getBoundingClientRect());   // shortcut: một hàng cao hơn cả trang sẽ tự tràn, không lặp tiêu đề giữa hàng đó
+    }
+  }
+  const byId = Object.fromEntries(ST.book.blocks.map((x) => [x.i, x]));
+  ST.blk = [...cols.querySelectorAll("[data-i]")].map((e) => {
+    const rs = e.getClientRects(), x = byId[e.dataset.i];
+    const s = pg(rs[0] || e.getBoundingClientRect()), en = Math.max(s, pg(rs[rs.length - 1] || e.getBoundingClientRect()));
+    return { i: x.i, t: x.t, s, e: en, w: (e.textContent.match(/\S+/g) || []).length, el: e };
+  });
+  ST.pages = pg($("#st-end").getBoundingClientRect()) + 1;
+}
+function stPageOf(at) {
+  let k = ST.blk.findIndex((b) => b.i === at?.i); if (k < 0) k = Math.min(at?.n || 0, ST.blk.length - 1);
+  const b = ST.blk[k]; return Math.min(ST.pages - 1, b.s + Math.floor((at?.f || 0) * (b.e - b.s + 1)));
+}
+function stAnchor(p) {
+  let k = ST.blk.findIndex((b) => b.s === p); if (k < 0) k = ST.blk.findIndex((b) => b.s <= p && b.e >= p); if (k < 0) k = ST.blk.findIndex((b) => b.s >= p); if (k < 0) k = ST.blk.length - 1;
+  const b = ST.blk[k]; return { b: ST.book.f, i: b.i, n: k, f: Math.max(0, (p - b.s) / (b.e - b.s + 1)) };
+}
+function stRelayout() { const at = ST.at; stLayout(); stGo(stPageOf(at), false, at); }
+function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ khi chia lại trang để đổi cỡ chữ nhiều lần không trôi
+  p = Math.max(0, Math.min(ST.pages - 1, p)); ST.page = p;
+  const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
+  ST.at = keep || stAnchor(p);
+  const st = stState(ST.code); st.pos = ST.at; st.read[ST.book.f] = Math.max(st.read[ST.book.f] || 0, (p + 1) / ST.pages); stSave(ST.code);
+  stBars();
+}
+const stMarkAt = (p) => stState(ST.code).marks.findIndex((m) => m.b === ST.book.f && stPageOf(m) === p);
+function stBars() {
+  const b = ST.book, p = ST.page, chs = ST.blk.filter((x) => x.t === "h2");
+  const cur = chs.filter((x) => x.s <= p).pop(), nxt = chs.find((x) => x.s > p);
+  const left = ST.blk.filter((x) => x.e >= p && (!nxt || x.s < nxt.s)).reduce((s, x) => s + x.w, 0);
+  $("#st-pno").textContent = `${p + 1} / ${ST.pages}`;
+  const top = $("#st-top"), bot = $("#st-bot"); top.hidden = bot.hidden = !ST.ui;
+  if (!ST.ui) return;
+  const chName = cur ? cur.el.textContent : stShort(b.title);
+  top.innerHTML = `<button data-st="close" aria-label="Về thư viện">←</button><span class="st-title"><b>${esc(stShort(b.title))}</b> · ${esc(chName)}</span>
+    <button data-st="mark" aria-pressed="${stMarkAt(p) >= 0}" aria-label="Bookmark trang này">🔖</button><button data-st="toc" aria-label="Mục lục">☰</button>`;
+  bot.innerHTML = `<input type="range" id="st-range" min="1" max="${ST.pages}" value="${p + 1}" aria-label="Tiến độ">
+    <span class="note" style="color:var(--smut)">Trang ${p + 1}/${ST.pages} · còn khoảng ${Math.max(1, Math.round(left / 230))} phút chương này</span>
+    <div class="row" style="gap:6px"><button data-st="fs" data-d="-1" aria-label="Chữ nhỏ hơn">A−</button><button data-st="fs" data-d="1" aria-label="Chữ to hơn">A+</button>
+    ${[["light", "Trắng"], ["sepia", "Sepia"], ["dark", "Tối"]].map(([t, l]) => `<button data-st="theme" data-t="${t}" aria-pressed="${stPref.theme === t}">${l}</button>`).join("")}</div>`;
+}
+function stToc() {
+  const s = S.stories[ST.code], panel = $("#st-panel"); panel.hidden = false;
+  const curCh = ST.book.blocks.find((x) => x.i === ST.at.i)?.c;
+  panel.innerHTML = `<div class="row between"><b>${esc(s.series)}</b><button class="st-x" data-st="toc-close" aria-label="Đóng mục lục">✕</button></div>` + s.books.map((b) => {
+    const h2 = b.blocks.filter((x) => x.t === "h2");
+    return `<button class="st-toc ${b === ST.book && curCh < 0 ? "cur" : ""}" data-st="jump" data-b="${b.f}" data-i="${b.blocks[0].i}"><b>${esc(b.title)}</b></button>` +
+      b.chapters.map((c, k) => h2[k] ? `<button class="st-toc ch ${b === ST.book && curCh === k ? "cur" : ""}" data-st="jump" data-b="${b.f}" data-i="${h2[k].i}">${esc(c)}</button>` : "").join("");
+  }).join("");
+}
+function stAct(a, d) {
+  switch (a) {
+    case "close": stClose(); break;
+    case "toc": stToc(); break;
+    case "toc-close": $("#st-panel").hidden = true; break;
+    case "jump": if (d.b === ST.book.f) { $("#st-panel").hidden = true; stGo(stPageOf({ i: d.i }), false); } else stOpen(ST.code, d.b, { i: d.i, f: 0 }); break;
+    case "fs": stPref.fs = Math.max(14, Math.min(30, stPref.fs + +d.d)); stPrefSave(); stRelayout(); break;
+    case "theme": stPref.theme = d.t; stPrefSave(); $("#story").dataset.theme = d.t; stBars(); break;
+    case "mark": {
+      const st = stState(ST.code), k = stMarkAt(ST.page);
+      if (k >= 0) st.marks.splice(k, 1);
+      else st.marks.push({ ...ST.at, txt: (ST.blk[ST.at.n]?.el.textContent || "").trim().slice(0, 90), at: Date.now() });
+      stSave(ST.code); stBars(); break;
+    }
+  }
+}
+document.addEventListener("click", (ev) => {
+  if (!ST.open || !$("#story").contains(ev.target)) return;
+  const a = ev.target.closest("[data-st]"); if (a) { stAct(a.dataset.st, a.dataset); return; }
+  if (ev.target.closest(".st-bar, .st-panel")) return;
+  if (ST.swiped) return;
+  const img = ev.target.closest(".st-img");
+  if (img && img.src) { const o = document.createElement("div"); o.className = "zoom"; const z = document.createElement("img"); z.src = img.src; z.alt = img.alt; o.append(z); document.body.append(o); return; }
+  if (!$("#st-panel").hidden) { $("#st-panel").hidden = true; return; }
+  const x = ev.clientX / innerWidth;
+  if (x < 0.25) stGo(ST.page - 1); else if (x > 0.75) stGo(ST.page + 1); else { ST.ui = !ST.ui; stBars(); }
+});
+let stTouch = null;
+document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY }; } }, { passive: true });
+document.addEventListener("touchend", (ev) => {
+  if (!ST.open || !stTouch || ev.target.closest?.(".st-bar, .st-panel")) return;
+  const t = ev.changedTouches[0], dx = t.clientX - stTouch.x, dy = t.clientY - stTouch.y; stTouch = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { ST.swiped = true; setTimeout(() => (ST.swiped = false), 350); stGo(ST.page + (dx < 0 ? 1 : -1)); }
+});
+document.addEventListener("keydown", (ev) => {
+  if (!ST.open || ev.target.matches?.("input, textarea")) return;
+  const k = ev.key;
+  if (k === "ArrowRight" || k === "PageDown" || k === " ") { ev.preventDefault(); ev.stopImmediatePropagation(); stGo(ST.page + 1); }
+  else if (k === "ArrowLeft" || k === "PageUp") { ev.preventDefault(); ev.stopImmediatePropagation(); stGo(ST.page - 1); }
+  else if (k === "Escape") { ev.stopImmediatePropagation(); if (document.querySelector(".zoom")) document.querySelector(".zoom").remove(); else stClose(); }
+}, true);
+document.addEventListener("input", (ev) => { if (ev.target.id === "st-range") $("#st-pno").textContent = `${ev.target.value} / ${ST.pages}`; });
+document.addEventListener("change", (ev) => { if (ev.target.id === "st-range") stGo(+ev.target.value - 1, false); });
+let stResize; addEventListener("resize", () => { if (!ST.open) return; clearTimeout(stResize); stResize = setTimeout(stRelayout, 150); });
+document.fonts?.addEventListener("loadingdone", () => { if (ST.open) stRelayout(); });   // font serif tải sau lần chia trang đầu
 
 /* ------------------------------------------------------------------ */
 /* Pomodoro + Mèo Trực: nổi ở góc dưới phải, chạy theo mốc giờ kết thúc nên đổi tab, tải lại trang vẫn đúng. */
