@@ -173,6 +173,30 @@ body.focus .rhead { display: none; }
 .mlist button { width: 100%; text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px; display: grid; gap: 4px; }
 .mlist q { font-family: var(--font-read); }
 
+/* Đọc kiểu Kindle */
+.pview { position: fixed; z-index: 15; left: 0; right: 0; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); overflow: hidden; background: var(--bg); color: var(--fg); }
+.pview.paper-light { --bg: #ffffff; --panel: #f7f7f8; --line: #e4e4e7; --fg: #1d1d1f; --muted: #6e6e73; --accent: #4f68e8; --accent-soft: #ebefff; color-scheme: light; }
+.pview.paper-sepia { --bg: #f4ecd8; --panel: #fbf5e6; --line: #dccfb4; --fg: #3b2f25; --muted: #8a7560; --accent: #a0562a; --accent-soft: #ecdcbf; --on-accent: #fff; color-scheme: light; }
+.pview.paper-dark { --bg: #121417; --panel: #1b1e23; --line: #2c3037; --fg: #d9d6cf; --muted: #8e9296; --accent: #93a5ff; --accent-soft: #283158; --on-accent: #121417; color-scheme: dark; }
+.pview article.doc { overflow: visible; }
+.pview article.doc p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.pview article.doc h1, .pview article.doc h2, .pview article.doc h3, .pview article.doc h4 { break-after: avoid; margin-top: .9em; }
+.pview article.doc .blk { break-inside: auto; }
+.pview article.doc figure, .pview article.doc .tbl, .pview .done-box, .pview .vocb { break-inside: avoid; }
+.pview article.doc img { max-height: var(--imgh); width: auto; object-fit: contain; }
+.pview .vocwrap { padding: 0 0 12px; max-width: none; }
+.pview .done-box { padding: 16px 0 0; margin: 0; }
+.pno { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
+.pbar { position: absolute; left: 0; right: 0; bottom: 0; display: none; gap: 6px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); background: var(--panel); border-top: 1px solid var(--line); color: var(--muted); }
+.pbar input { width: 100%; accent-color: var(--accent); }
+body.paged.ui .pbar { display: grid; }
+body.paged.ui .pno { display: none; }
+body.paged .rhead { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); z-index: 25; display: none; box-shadow: var(--shadow); }
+body.paged.ui .rhead { display: block; }
+body.paged:not(.ui) #tpill { display: none; }
+body.paged.ui #tpill { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+body.paged.focus.ui .rhead { display: none; }
+
 /* Nhập nội dung */
 #paste { min-height: 160px; border: 2px dashed var(--line); border-radius: var(--r); padding: 16px; background: var(--panel); outline: none; color: var(--muted); }
 #paste:focus { border-color: var(--accent); }
@@ -501,7 +525,7 @@ function route() {
   R.id = null; chatClose();
   if (!CH.length) { $("#app").innerHTML = `<p class="wrap">Trang chưa có lộ trình: build bằng artifact/m2/tools/lernplan.py.</p>`; return; }
   document.body.classList.toggle("reading", h.startsWith("read-"));
-  document.body.classList.remove("focus");
+  document.body.classList.remove("focus", "paged", "ui"); PG.active = false;
   for (const a of document.querySelectorAll("#tabs a")) if (a.dataset.v === h || (a.dataset.v === "on" && h.startsWith("duyet-"))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   if (h.startsWith("read-")) return openReader(h.slice(5).replace("-", "_"));
   if (h === "plan") return viewPlan();
@@ -791,7 +815,12 @@ async function openReader(id) {
     const bg = sheet(`<h2 style="font-size:18px">Hiển thị</h2>
       <div class="row"><button class="btn" id="fsm" aria-label="Chữ nhỏ hơn">A−</button><span class="num" id="fsv" style="min-width:48px;text-align:center">${R.fs}px</span><button class="btn" id="fsp" aria-label="Chữ lớn hơn">A+</button></div>
       <div class="row">${[["system", "Theo máy"], ["light", "Sáng"], ["dark", "Tối"]].map(([v, l]) => `<button class="btn" data-t="${v}" aria-pressed="${(store.get("m2.theme") || "system") === v}">${l}</button>`).join("")}</div>
+      <span class="eyebrow">Kiểu đọc</span>
+      <div class="row">${[["page", "Lật trang (như Kindle)"], ["scroll", "Cuộn"]].map(([v, l]) => `<button class="btn" data-pm="${v}" aria-pressed="${(PG.on ? "page" : "scroll") === v}">${l}</button>`).join("")}</div>
+      ${PG.on ? `<span class="eyebrow">Nền trang</span><div class="row">${[["light", "Trắng"], ["sepia", "Sepia"], ["dark", "Tối"]].map(([v, l]) => `<button class="btn" data-pp="${v}" aria-pressed="${PG.paper === v}">${l}</button>`).join("")}</div>` : ""}
       <button class="btn" id="fcs">Chế độ tập trung (ẩn mọi thứ trừ bài đọc)</button>`);
+    for (const b of bg.querySelectorAll("[data-pm]")) b.onclick = () => { PG.on = b.dataset.pm === "page"; store.set("m2.pager", PG.on ? "page" : "scroll"); bg.remove(); if (stopTrack) { stopTrack(); stopTrack = null; } showView(c, next); };
+    for (const b of bg.querySelectorAll("[data-pp]")) b.onclick = () => { PG.paper = b.dataset.pp; store.set("m2.paper", PG.paper); const v = $("#pview"); if (v) v.className = "pview paper-" + PG.paper; for (const x of bg.querySelectorAll("[data-pp]")) x.setAttribute("aria-pressed", x === b); };
     $("#fcs", bg).onclick = () => { bg.remove(); chatClose(); document.body.classList.add("focus"); $("#unfocus").hidden = false; };
     const fs = (d) => { setFs(R.fs + d); $("#fsv", bg).textContent = R.fs + "px"; };
     $("#fsm", bg).onclick = () => fs(-1); $("#fsp", bg).onclick = () => fs(1);
@@ -819,6 +848,9 @@ async function openReader(id) {
   showView(c, next);
 }
 function showView(c, next) {
+  // ra khỏi chế độ lật trang cũ; đưa ô Bước 1 về chỗ cũ trước khi vẽ lại thân bài
+  document.body.classList.remove("paged", "ui"); PG.active = false;
+  const vb = $("#vocbox"), rb = $("#rbody"); if (vb && rb?.contains(vb)) rb.before(vb);
   for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-selected", b.dataset.v === R.view);
   scrollTo(0, 0);
   if (!viewBlocks().length) return R.view === "e" ? showEasy(c, false) : showImport(c, false);
@@ -826,7 +858,7 @@ function showView(c, next) {
 }
 const viewBlocks = () => (R.view === "e" ? R.easy : R.blocks);
 const posKey = () => (R.view === "e" ? "epos" : "pos");
-function setFs(v) { R.fs = Math.min(28, Math.max(14, v)); store.set("m2.fs", R.fs); document.documentElement.style.setProperty("--fs", R.fs + "px"); }
+function setFs(v) { R.fs = Math.min(28, Math.max(14, v)); store.set("m2.fs", R.fs); document.documentElement.style.setProperty("--fs", R.fs + "px"); pagerRelayout(); }
 
 function renderDoc(c, next) {
   const k = kap(c.id);
@@ -855,10 +887,84 @@ function renderDoc(c, next) {
   const jump = JUMP?.ch === c.id && JUMP.v === R.view ? JUMP.b : null; JUMP = null;
   const pk = jump ?? k[posKey()] ?? 0;
   const target = doc.querySelector(`.blk[data-b="${Math.min(pk, blocks.length - 1)}"]`);
-  if (pk > 0 && target) requestAnimationFrame(() => target.scrollIntoView({ block: jump != null ? "center" : "start" }));
   if (jump != null && target) target.classList.add("flash");
+  if (PG.on) { pagerSetup(); trackReading(c.id); pagerGo(PG.blk[Math.min(pk, blocks.length - 1)] ?? 0, false); return; }
+  if (pk > 0 && target) requestAnimationFrame(() => target.scrollIntoView({ block: jump != null ? "center" : "start" }));
   trackReading(c.id);
 }
+
+/* ---------- Đọc kiểu Kindle: lật trang ngang (như phần Đọc truyện của Phòng Trực: mỗi trang là một cột rộng bằng màn hình) ----------
+   Chạm mép trái/phải hoặc vuốt để lật, chạm giữa để hiện/ẩn thanh công cụ. Mọi tính năng của trang đọc giữ nguyên
+   (tra từ chạm đúp, bôi đen, gạch chân từ vựng, lưu vị trí theo đoạn). Chế độ cuộn vẫn chọn được trong nút Aa. */
+const PG = { on: store.get("m2.pager") !== "scroll", paper: store.get("m2.paper") || "sepia", p: 0, n: 1, W: 0, blk: [], pend: null, active: false };
+function pagerSetup() {
+  const doc = $("#doc"), rb = $("#rbody"); if (!doc || !rb) return;
+  doc.lang = R.view === "e" ? "vi" : "de";   // để trình duyệt ngắt âm tiết tiếng Đức khi căn đều
+  PG.active = true; document.body.classList.add("paged"); document.body.classList.remove("ui");
+  const view = document.createElement("div"); view.id = "pview"; view.className = "pview paper-" + PG.paper;
+  const voc = $("#vocbox"); if (voc) doc.prepend(voc);           // ô Bước 1 thành trang đầu
+  const box = $("#donebox"); if (box) doc.append(box);           // nút "Đọc xong chương" ở trang cuối
+  view.append(doc); rb.append(view);
+  view.insertAdjacentHTML("beforeend", `<div class="pno num" id="pno"></div><div class="pbar" id="pbar"><input type="range" id="prange" min="1" value="1" aria-label="Tới trang"><span class="small" id="pinfo"></span></div>`);
+  $("#prange").oninput = (e) => pagerGo(+e.target.value - 1, false);
+  view.addEventListener("click", (e) => {
+    if (e.target.closest("button, a, input, select, textarea, summary, details, label, .pbar")) return;
+    if (PG.swiped) { PG.swiped = false; return; }
+    const x = e.clientX / innerWidth, edge = x < 0.2 || x > 0.8;
+    if (!edge && e.target.closest(".gl, mark.hl, figure[data-miss], .tbl")) return;
+    if (edge && e.detail > 1) getSelection().removeAllRanges();   // chạm nhanh ở mép làm trình duyệt bôi chữ: bỏ, vẫn lật
+    if (!getSelection().isCollapsed) return;
+    // mép: lật ngay (chạm nhanh liên tục vẫn lật đủ); giữa: chờ xem có phải nháy đúp tra từ không
+    if (edge) { if (PG.pend) { clearTimeout(PG.pend); PG.pend = null; } PG.turn = Date.now(); pagerGo(PG.p + (x < 0.2 ? -1 : 1)); return; }
+    if (PG.pend) { clearTimeout(PG.pend); PG.pend = null; return; }
+    PG.pend = setTimeout(() => { PG.pend = null; document.body.classList.toggle("ui"); }, 260);
+  });
+  let t0 = null;
+  view.addEventListener("touchstart", (e) => { const t = e.touches[0]; t0 = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  view.addEventListener("touchmove", (e) => { if (t0 && getSelection().isCollapsed && !e.target.closest(".tbl, .pbar")) e.preventDefault(); }, { passive: false });
+  view.addEventListener("touchend", (e) => {
+    if (!t0 || !getSelection().isCollapsed) return;
+    const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y; t0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && !e.target.closest(".tbl, .pbar")) { PG.swiped = true; setTimeout(() => (PG.swiped = false), 400); pagerGo(PG.p + (dx < 0 ? 1 : -1)); }
+  });
+  for (const im of doc.querySelectorAll("img")) if (!im.complete) im.addEventListener("load", pagerRelayout, { once: true });
+  pagerLayout();
+}
+function pagerLayout() {
+  const view = $("#pview"), doc = $("#doc"); if (!view || !doc) return;
+  const W = view.clientWidth, H = view.clientHeight, P = Math.max(22, (W - 700) / 2), T = 40, B = 44;
+  PG.W = W;
+  Object.assign(doc.style, { position: "absolute", left: P + "px", top: T + "px", width: W - 2 * P + "px", height: H - T - B + "px", columnWidth: W - 2 * P + "px", columnGap: 2 * P + "px", columnFill: "auto", margin: "0", padding: "0", maxWidth: "none", transition: "none", transform: "none" });
+  doc.style.setProperty("--imgh", Math.round((H - T - B) * 0.55) + "px");
+  let end = $("#pend"); if (!end) { end = document.createElement("span"); end.id = "pend"; doc.append(end); }
+  const x0 = doc.getBoundingClientRect().left, pg = (el) => Math.floor(((el.getClientRects()[0] || el.getBoundingClientRect()).left - x0 + 2) / W);
+  PG.blk = [...doc.querySelectorAll(".blk")].map(pg);
+  PG.n = pg(end) + 1;
+  $("#prange").max = PG.n;
+}
+let pgT = null;
+function pagerRelayout() { if (!PG.active) return; clearTimeout(pgT); pgT = setTimeout(() => { const i = R.pos || 0; pagerLayout(); pagerGo(PG.blk[i] ?? 0, false); }, 60); }
+function pagerGo(p, anim = true) {
+  if (!PG.active) return;
+  p = Math.max(0, Math.min(PG.n - 1, p)); PG.p = p;
+  const doc = $("#doc"); doc.style.transition = anim && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "transform .28s ease" : "none"; doc.style.transform = `translateX(${-p * PG.W}px)`;
+  $("#pview").scrollLeft = 0;
+  let i = -1; PG.blk.forEach((s, k) => { if (s <= p) i = k; });   // đoạn đang ở đầu trang này = vị trí đọc
+  R.onPage?.(Math.max(0, i), (p + 1) / PG.n);
+  pagerBars();
+}
+function pagerBars() {
+  const left = PG.n - PG.p - 1, perPage = (estMin(R.id) || 30) / Math.max(1, PG.n);
+  $("#pno").textContent = `${PG.p + 1} / ${PG.n}`;
+  $("#prange").value = PG.p + 1;
+  $("#pinfo").textContent = `Trang ${PG.p + 1}/${PG.n} · ${left ? `còn khoảng ${Math.max(1, Math.round(left * perPage))} phút chương này` : "trang cuối"}`;
+}
+addEventListener("resize", pagerRelayout);
+addEventListener("keydown", (e) => {
+  if (!PG.active || e.target.closest?.("input, textarea, select") || $(".sheet-bg")) return;
+  if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) { e.preventDefault(); pagerGo(PG.p + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) { e.preventDefault(); pagerGo(PG.p - 1); }
+});
 
 function trackReading(id) {
   if (stopTrack) stopTrack();
@@ -867,9 +973,11 @@ function trackReading(id) {
   // thời gian đọc của lần mở chương này, hiện trên đầu trang (chỉ tính lúc trang đang mở và có thao tác trong 2 phút)
   const active = () => document.visibilityState === "visible" && Date.now() - last < 2 * MIN;
   R.sessShow = () => ({ ms: sess + (active() ? Date.now() - tick : 0), idle: !active() });
+  R.onPage = (i, p) => { last = Date.now(); if (i !== pos || p > pct) { pos = i; pct = Math.max(pct, p); prog(); dirty(); } R.pos = i; };
   const blks = [...document.querySelectorAll("#doc .blk")];
   const prog = () => { $("#rp").style.width = (pct * 100).toFixed(1) + "%"; };
   const onScroll = () => {
+    if (PG.active) return;
     last = Date.now();
     const top = 80; let i = blks.findIndex((b) => b.getBoundingClientRect().bottom > top); if (i < 0) i = blks.length - 1;
     const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
@@ -909,6 +1017,7 @@ function finishChapter(c, next) {
     <div id="genbox" class="row" style="justify-content:center"></div>
     ${next ? `<a class="btn primary" href="${readHref(next.id)}">Chương sau: ${esc(next.t)}</a>` : ""}<a class="btn" href="#today">Về Hôm nay</a>`;
   if (!kap(c.id).gen && !NOCARD(c)) runGen(c); else genBox(c);
+  if (PG.active) { pagerLayout(); pagerGo(PG.n - 1, false); }
 }
 /* thẻ kiến thức của chương: soạn từ bài AMBOSS (hoặc bài dễ hiểu nếu chưa dán) */
 // bài giới thiệu (Handbuch, Kreuztipps): không soạn thẻ — câu ví dụ trong bài không phải kiến thức cần học
@@ -964,6 +1073,8 @@ function vocBox(c) {
     <div class="vchips">${V.list.map((w) => `<span class="vchip${w.hard ? " hard" : ""}" title="${esc(w.vi)}">${artHTML(w.de)}</span>`).join("")}</div>
     <div class="row"><button class="btn primary" id="vocgo">${done ? "Ôn lại các từ" : `Học ${V.list.length} từ`}</button>${done ? "" : `<button class="btn" id="vocskip">Bỏ qua, đọc luôn</button>`}</div></details>`;
   $("#vocgo").onclick = () => vocDrill(c);
+  for (const d of el.querySelectorAll("details")) d.addEventListener("toggle", pagerRelayout);
+  pagerRelayout();
   if ($("#vocskip")) $("#vocskip").onclick = () => { el.querySelector("details").open = false; };
 }
 async function genVoc(c) {
@@ -1029,7 +1140,7 @@ function vocDrill(c) {
       <b>Xong ${V.list.length} từ${wrong.size ? ` · ${wrong.size} từ phải học lại` : ""}</b><span class="small muted">${V.done ? "Đã cập nhật lịch ôn của các từ." : `Các từ đã thành thẻ ở tab Ôn thẻ: từ nhớ ngay → ôn lại sau 3 ngày${wrong.size ? `, ${wrong.size} từ chưa nhớ → gặp lại sau ~10 phút` : ""}.`}</span>
       <button class="btn primary" id="vread">Bước 2: Đọc bài</button></div>`;
     $("#vdbar", bg).style.width = "100%"; $("#vdn", bg).textContent = `${V.list.length}/${V.list.length}`;
-    $("#vread", bg).onclick = () => { bg.remove(); vocBox(c); glossify(); $("#doc")?.scrollIntoView({ block: "start" }); };
+    $("#vread", bg).onclick = () => { bg.remove(); vocBox(c); glossify(); if (PG.active) pagerRelayout(); else $("#doc")?.scrollIntoView({ block: "start" }); };
   };
   draw();
 }
@@ -1648,6 +1759,8 @@ function dblTap(el, fn) {
 }
 /* ctx: {ch, v} chương và bản (AMBOSS/dễ hiểu) chứa từ; thẻ từ vựng tạo ra được gắn vào chương đó */
 async function lookupAt(x, y, ctx = { ch: R.id, v: R.view }) {
+  if (PG.active && Date.now() - (PG.turn || 0) < 450) return;   // nháy ở mép là lật trang, không tra
+  if (PG.pend) { clearTimeout(PG.pend); PG.pend = null; }
   if (Date.now() - lastLookup < 500) return; lastLookup = Date.now();
   const hit = wordAt(x, y); if (!hit) return;
   getSelection().removeAllRanges(); $("#seltb")?.remove();
