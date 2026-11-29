@@ -115,7 +115,7 @@ ul.chs a:hover .tt { color: var(--accent); }
 .dot.s2 { border-color: var(--ok); background: var(--ok); }
 .pct { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 ul.chs li.no .tt { color: var(--muted); }
-.has { font-size: 11px; font-weight: 700; color: var(--ok); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+ul.chs li.yes .tt { font-weight: 700; }
 .aud { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 6px; }
 #q { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; }
 
@@ -632,7 +632,7 @@ function viewPlan() {
     <p class="small muted">${CH.length} chương AMBOSS chia theo 85 Lerntage; ngày dự kiến tính theo ${hm(workload().c.perDay)}/ngày Vy chọn ở Hôm nay.</p>
     <input id="q" type="search" placeholder="Tìm chương…" value="${esc(q)}" aria-label="Tìm chương">
     <div class="seg" style="padding:0;margin:0" role="tablist" aria-label="Lọc theo bài đã nhập">${[["all", "Tất cả"], ["no", "Chưa nhập bài"], ["yes", "Đã nhập bài"]].map(([v, l]) => `<button role="tab" data-qh="${v}" aria-selected="${only === v}">${l}</button>`).join("")}</div>
-    <p class="small muted" style="margin:0">Chương <span class="has">có bài</span> là đã nhập bài AMBOSS; tên nhạt là chưa nhập. Số <b>📄</b> ở mỗi Tag = số chương đã nhập.</p>
+    <p class="small muted" style="margin:0">Tên đậm là đã nhập bài AMBOSS, tên nhạt là chưa nhập. Số <b>📄</b> ở mỗi Tag = số chương đã nhập.</p>
     <div id="plist" style="display:grid;gap:10px"></div>
     <p class="small muted">Tag 86–100 của AMBOSS là Wiederholungsexamen và Generalprobe (chỉ kreuzen), đã nằm trong mục tiêu số câu kreuzen.</p>
   </div>`;
@@ -644,7 +644,7 @@ function viewPlan() {
         const list = d.ch.filter((c) => (!ql || c.t.toLowerCase().includes(ql)) && (only === "all" || has(c.id) === (only === "yes"))); if (!list.length) return "";
         const dd = d.ch.filter((c) => kap(c.id).st === 2).length, nh = d.ch.filter((c) => has(c.id)).length;
         return `<div class="tag${d.tag === cur ? " cur" : ""}" id="tag-${d.tag}"><h3>Tag ${d.tag} <span class="muted">${esc(d.sub)} · ${dd}/${d.ch.length}${dd < d.ch.length ? ` · dự kiến xong ${tagDate(d.tag)}` : ""}</span> <span class="small num" style="color:${nh === d.ch.length ? "var(--ok)" : "var(--muted)"}" title="Số chương đã nhập bài">📄 ${nh}/${d.ch.length}</span></h3>
-          <ul class="chs">${list.map((c) => { const k = kap(c.id); return `<li class="${has(c.id) ? "yes" : "no"}"><a href="${readHref(c.id)}"><span class="dot s${k.st}" style="--p:${Math.round((k.pct || 0) * 100)}%"></span><span class="tt">${esc(c.t)}${has(c.id) ? `<span class="has">có bài</span>` : ""}${c.a ? `<span class="aud" title="Có bản AMBOSS Audio">audio</span>` : ""}</span><span class="pct">${k.st === 2 ? "xong" : k.st === 1 ? Math.round(k.pct * 100) + "%" : ""}</span></a></li>`; }).join("")}</ul></div>`;
+          <ul class="chs">${list.map((c) => { const k = kap(c.id); return `<li class="${has(c.id) ? "yes" : "no"}"><a href="${readHref(c.id)}"><span class="dot s${k.st}" style="--p:${Math.round((k.pct || 0) * 100)}%"></span><span class="tt">${esc(c.t)}${c.a ? `<span class="aud" title="Có bản AMBOSS Audio">audio</span>` : ""}</span><span class="pct">${k.st === 2 ? "xong" : k.st === 1 ? Math.round(k.pct * 100) + "%" : ""}</span></a></li>`; }).join("")}</ul></div>`;
       }).join("");
       if (!days) return "";
       return `<details class="fach" ${ql || only === "yes" || g.days.some((d) => d.tag === cur) ? "open" : ""}><summary><b>${esc(g.fach)}</b><span class="small muted num">${dn}/${chs.length} xong · 📄 ${gh}</span><div class="bar ok"><i style="width:${(dn / chs.length * 100).toFixed(1)}%"></i></div></summary>${days}</details>`;
