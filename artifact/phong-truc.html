@@ -303,13 +303,14 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 #story [hidden] { display: none !important; }
 #story[data-theme=light] { --sbg: #fff; --sfg: #1d1d1f; --smut: #6e6e73; --sline: #e3e3e3; }
 #story[data-theme=dark] { --sbg: #111314; --sfg: #d8d4cc; --smut: #8b8f92; --sline: #2a2e30; color-scheme: dark; }
-.st-view { position: absolute; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); left: 0; right: 0; overflow: hidden; touch-action: pinch-zoom; }
+.st-view { position: absolute; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); left: 0; right: 0; overflow: hidden; touch-action: none; }
 .st-cols { position: absolute; column-fill: auto; transition: transform .3s ease; font-family: "Noto Serif", Georgia, serif; line-height: 1.6; }
 .st-cols p { margin: 0 0 .7em; text-align: justify; }
 .st-cols .st-li { padding-left: 1.1em; text-indent: -.8em; text-align: left; }
 .st-cols .st-li::before { content: "• "; }
 .st-h1 { font: 700 1.55em/1.25 "Noto Serif", Georgia, serif; margin: 0 0 .8em; }
 .st-h2 { font: 700 1.25em/1.3 "Noto Serif", Georgia, serif; margin: 0 0 .7em; break-before: column; -webkit-column-break-before: always; break-after: avoid; }
+.st-h1 + .st-h2 { break-before: auto; -webkit-column-break-before: auto; }
 .st-h3 { font: 700 1.05em/1.35 "Noto Serif", Georgia, serif; margin: 1em 0 .5em; break-after: avoid; }
 .st-fig { margin: .4em 0 1em; break-inside: avoid; }
 .st-img { display: block; width: 100%; height: var(--imgh); object-fit: contain; background: #fff; border-radius: 6px; cursor: zoom-in; }
@@ -2861,6 +2862,7 @@ function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ 
     if (nb) { stOpen(ST.code, nb.f, p < 0 ? { end: true } : { i: nb.blocks[0].i, n: 0, f: 0 }); return; }
   }
   p = Math.max(0, Math.min(ST.pages - 1, p)); ST.page = p;
+  const view = $("#st-view"); view.scrollLeft = view.scrollTop = 0;   // iOS có thể tự cuộn khung; trang chỉ đổi bằng transform
   const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
   ST.at = keep || stAnchor(p);
   const st = stState(ST.code); st[stPosKey()] = ST.at;
@@ -2877,7 +2879,7 @@ function stBars() {
   const top = $("#st-top"), bot = $("#st-bot"); top.hidden = bot.hidden = !ST.ui;
   if (!ST.ui) return;
   const chName = cur ? cur.el.textContent : stShort(b.title);
-  top.innerHTML = `<button data-st="close" aria-label="Về thư viện">←</button><span class="st-title"><b>${esc(stShort(b.title))}</b> · ${esc(chName)}</span>
+  top.innerHTML = `<button data-st="close" aria-label="Về thư viện">←</button><span class="st-title"><b>${esc(stShort(b.title))}</b>${cur ? ` · ${esc(chName)}` : ""}</span>
     <button data-st="mark" aria-pressed="${stMarkAt(p) >= 0}" aria-label="Bookmark trang này">🔖</button><button data-st="toc" aria-label="Mục lục">☰</button>`;
   bot.innerHTML = `<input type="range" id="st-range" min="1" max="${ST.pages}" value="${p + 1}" aria-label="Tiến độ">
     <span class="note" style="color:var(--smut)">Trang ${p + 1}/${ST.pages} · còn khoảng ${Math.max(1, Math.round(left / 230))} phút chương này</span>
@@ -2952,6 +2954,8 @@ document.addEventListener("selectionchange", () => { if (ST.open) { clearTimeout
 document.addEventListener("pointerdown", (ev) => { if (ev.target.closest?.("#st-sel")) ev.preventDefault(); });   // giữ vùng chọn khi bấm nút
 addEventListener("online", () => { for (const c in S.story) stSave(c); });
 let stTouch = null;
+// iPad/iPhone: chặn cuộn gốc của trình duyệt trong vùng đọc, nếu không vuốt sẽ cuộn khung (touchcancel) thay vì lật trang
+document.addEventListener("touchmove", (ev) => { if (ST.open && ev.target.closest?.("#st-view") && ev.touches.length === 1 && getSelection().isCollapsed) ev.preventDefault(); }, { passive: false });
 document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY }; } }, { passive: true });
 document.addEventListener("touchend", (ev) => {
   if (!ST.open || !stTouch || ev.target.closest?.(".st-bar, .st-panel")) return;
