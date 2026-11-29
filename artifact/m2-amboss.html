@@ -147,7 +147,10 @@ article.doc table { border-collapse: collapse; font-size: .86em; line-height: 1.
 article.doc th, article.doc td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; min-width: 9em; }
 article.doc td + td, article.doc th + th { border-left: 1px solid var(--line); }
 article.doc th { background: var(--accent-soft); font-weight: 600; }
-article.doc img { display: block; margin: 0 auto; border-radius: 6px; }
+article.doc img { display: block; margin: 0 auto; border-radius: 6px; max-width: 100%; height: auto; cursor: zoom-in; }
+.zoom { position: fixed; inset: 0; z-index: 60; background: rgba(20, 22, 30, .92); overflow: auto; -webkit-overflow-scrolling: touch; }
+.zoom img { display: block; width: max(100vw, 900px); max-width: none; background: #fff; }
+.zoom button { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); right: 12px; z-index: 61; }
 article.doc figure { margin: 0 0 1em; }
 article.doc figcaption { font-size: .8em; color: var(--muted); text-align: center; margin-top: 4px; }
 article.doc figure[data-miss] { border: 1px dashed var(--muted); border-radius: 8px; padding: 16px; text-align: center; cursor: pointer; font-family: var(--font-ui); font-size: 14px; color: var(--muted); }
@@ -883,6 +886,7 @@ function renderDoc(c, next) {
     const gl = e.target.closest(".gl"); if (gl && getSelection().isCollapsed) return glossTip(gl);
     const mk = e.target.closest("mark.hl"); if (mk && getSelection().isCollapsed) return markSheet(R.marks.find((m) => m.id === mk.dataset.m));
     const miss = e.target.closest("figure[data-miss]"); if (miss) return replaceImg(+miss.closest(".blk").dataset.b);
+    const im = e.target.closest("img"), x = e.clientX / innerWidth; if (im && (!PG.active || (x >= .2 && x <= .8))) zoomImg(im.src);
   });
   if ($("#finish")) $("#finish").onclick = () => finishChapter(c, next);
   if ($("#genbox")) genBox(c);
@@ -917,7 +921,7 @@ function pagerSetup() {
     if (e.target.closest("button, a, input, select, textarea, summary, details, label, .pbar")) return;
     if (PG.swiped) { PG.swiped = false; return; }
     const x = e.clientX / innerWidth, edge = x < 0.2 || x > 0.8;
-    if (!edge && e.target.closest(".gl, mark.hl, figure[data-miss], .tbl")) return;
+    if (!edge && e.target.closest(".gl, mark.hl, figure[data-miss], .tbl, img")) return;
     if (edge && e.detail > 1) getSelection().removeAllRanges();   // chạm nhanh ở mép làm trình duyệt bôi chữ: bỏ, vẫn lật
     if (!getSelection().isCollapsed) return;
     // mép: lật ngay (chạm nhanh liên tục vẫn lật đủ); giữa: chờ xem có phải nháy đúp tra từ không
@@ -967,7 +971,7 @@ function pagerBars() {
 }
 addEventListener("resize", pagerRelayout);
 addEventListener("keydown", (e) => {
-  if (!PG.active || e.target.closest?.("input, textarea, select") || $(".sheet-bg")) return;
+  if (!PG.active || e.target.closest?.("input, textarea, select") || $(".sheet-bg") || $(".zoom")) return;
   if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) { e.preventDefault(); pagerGo(PG.p + 1); }
   else if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) { e.preventDefault(); pagerGo(PG.p - 1); }
 });
@@ -1753,6 +1757,13 @@ function sentenceAt(text, i, w) {
 }
 let lastLookup = 0;
 /* chạm đúp (điện thoại) / nháy đúp (máy tính) → fn(x, y); dùng cho bài đọc và mặt thẻ khi ôn */
+/* xem hình/bảng to, vuốt ngang dọc được; chạm nút Đóng hoặc Esc để thoát */
+function zoomImg(src) {
+  const z = document.createElement("div"); z.className = "zoom"; z.innerHTML = `<button class="btn">Đóng</button><img alt="">`;
+  z.querySelector("img").src = src; document.body.append(z);
+  const close = () => { z.remove(); removeEventListener("keydown", esc); }, esc = (e) => { if (e.key === "Escape") close(); };
+  z.querySelector("button").onclick = close; addEventListener("keydown", esc);
+}
 function dblTap(el, fn) {
   let lastTap = 0, lx = 0, ly = 0;
   el.addEventListener("touchend", (e) => {

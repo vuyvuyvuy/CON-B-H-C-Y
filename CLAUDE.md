@@ -129,6 +129,8 @@ Kho db riêng:
 Prompt: quy tắc soạn thẻ kiến thức ở `artifact/m2/prompts/the-kien-thuc.md` (nhúng lúc build); bài dễ hiểu `EASY_PROMPT` trong trang.
 SRS: FSRS-5 tham số mặc định (`schedule` trong trang; `cfg.ret` mức nhớ mong muốn), bước học 1′/10′; nhật ký ôn ở `rl/<YYYYMMDD>` {l:[[id, nút, ngày cách, giờ, ms]]} để sau tối ưu tham số. Thẻ "!Hammer" ra trước. Thẻ kiến thức/apkg chỉ vào hàng ôn khi chương "Đọc xong".
 
+Bài AMBOSS Vy gửi dạng ảnh chụp PDF: OCR bằng `artifact/m2/tools/ocr-amboss.py` (cách dùng ở đầu file), ghi db bằng `ArtifactData` batch.
+
 Build: `python3 -I artifact/m2/tools/lernplan.py <M2_Lernplan.pdf> artifact/m2-amboss.html <scratch>/m2-out.html`
 rồi `Artifact` publish `url` ở trên (đọc trang trước), không truyền `capabilities` nếu không đổi.
 Id chương `t<Tag>_<số>` phải giữ nguyên (tiến độ đọc nằm trong db theo id). Danh sách chương AMBOSS không commit.
