@@ -1045,7 +1045,7 @@ function genBox(c) {
 async function chapterCards(c, src, v) {
   const docs = [c.id, ...Object.keys(S.kap).filter((k) => k.startsWith(c.id + "~"))];
   let nAnki = 0; for (const d of docs) nAnki += (await getCards(d)).filter((x) => x.t === "apkg").length;
-  const got = await genCards(c.id, { n: nAnki >= 10 ? "0–8 (chỉ ý quan trọng mà thẻ đã có chưa hỏi; đủ rồi thì trả mảng rỗng [])" : nAnki ? "5–15" : "10–20", v, src: numbered(src), task: `Soạn thẻ kiến thức cho cả chương từ nội dung dưới đây. Mỗi đoạn có số [§n]; ghi số đó vào "abschnitt".${v === "e" ? " Nội dung là bài giảng tiếng Việt: câu thẻ vẫn viết bằng tiếng Đức theo thuật ngữ AMBOSS." : ""}` });
+  const got = await genCards(c.id, { on: true, n: nAnki >= 10 ? "0–8 (chỉ ý quan trọng mà thẻ đã có chưa hỏi; đủ rồi thì trả mảng rỗng [])" : nAnki ? "5–15" : "10–20", v, src: numbered(src), task: `Soạn thẻ kiến thức cho cả chương từ nội dung dưới đây. Mỗi đoạn có số [§n]; ghi số đó vào "abschnitt".${v === "e" ? " Nội dung là bài giảng tiếng Việt: câu thẻ vẫn viết bằng tiếng Đức theo thuật ngữ AMBOSS." : ""}` });
   putKap(c.id, { gen: Date.now() });
   return got;
 }
@@ -1056,7 +1056,7 @@ async function runGen(c) {
   box.innerHTML = `<span class="small muted">Claude đang soạn thẻ kiến thức (khoảng 1 phút)…</span>`;
   try {
     const got = await chapterCards(c, src, v);
-    if (R.id === c.id) { genBox(c); toast(got.length ? `Claude soạn ${got.length} thẻ, chờ Vy duyệt` : "Không có thẻ mới"); }
+    if (R.id === c.id) { genBox(c); toast(got.length ? `Claude soạn ${got.length} thẻ, đã vào hàng ôn (ôn sau khi đọc xong chương)` : "Không có thẻ mới"); }
   } catch (e) { if (R.id === c.id) { box.innerHTML = `<span class="small muted">${esc(aiErr(e))}</span>`; const b = document.createElement("button"); b.className = "btn"; b.textContent = "Thử lại"; b.onclick = () => runGen(c); box.append(b); } }
 }
 
@@ -1746,7 +1746,7 @@ async function fit(text, sample, reserve = 6000) {   // cắt nguồn cho vừa 
 }
 const plain = (html) => html.replace(/<figure[\s\S]*?<\/figure>/g, "").replace(/<\/(p|h\d|li|tr|div)>/g, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/[ \t]+/g, " ").trim();
 const numbered = (blocks) => blocks.map((h, i) => `[§${i}] ${plain(h)}`).join("\n");
-async function genCards(ch, { task, src, n, t = "wissen", v = "a", b = null }) {
+async function genCards(ch, { task, src, n, t = "wissen", v = "a", b = null, on = false }) {
   const sample = await getSample(); if (!sample) throw { code: "not_granted" };
   const c = BY[ch], have = [];
   for (const d of [ch, ...Object.keys(S.kap).filter((k) => k.startsWith(ch + "~"))]) for (const x of await getCards(d)) have.push(x.h ? plain(noImgs(x.f)) : x.f);
@@ -1759,7 +1759,7 @@ async function genCards(ch, { task, src, n, t = "wissen", v = "a", b = null }) {
     const f = x.front.trim();
     if ([...have, ...out.map((o) => o.f)].some((h) => similar(h, f))) continue;
     out.push({ id: cid(), t, f, x: [x.vn && `VN: ${x.vn}`, x.why].filter(Boolean).join("\n"), b: b ?? (Number.isInteger(x.abschnitt) ? x.abschnitt : null), v,
-      tags: [c?.fach, c && `Tag ${c.tag}`, x.typ].filter(Boolean).map(String), st: "draft", at: Date.now() });
+      tags: [c?.fach, c && `Tag ${c.tag}`, x.typ].filter(Boolean).map(String), ...(on ? { st: "on", c: newCard() } : { st: "draft" }), at: Date.now() });
   }
   if (out.length) putCards(ch, [...S.cards[ch], ...out]);
   return out;
