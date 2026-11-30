@@ -533,12 +533,12 @@ function route() {
   document.body.classList.remove("focus", "paged", "ui"); PG.active = false;
   for (const a of document.querySelectorAll("#tabs a")) if (a.dataset.v === h || (a.dataset.v === "on" && h.startsWith("duyet-"))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   if (h.startsWith("read-")) return openReader(h.slice(5).replace("-", "_"));
-  if (h === "plan") return viewPlan();
+  if (h === "plan") { viewPlan(); return drawPrep(); }
   if (h === "on") return viewReview();
   if (h === "tien-do") return viewStats();
   if (h.startsWith("duyet-")) return viewDrafts(unhash(h.slice(6)));
   if (h === "cai-dat") return viewSettings();
-  return viewToday();
+  viewToday(); drawPrep();
 }
 // dữ liệu mới về thì vẽ lại, trừ khi đang đọc hoặc đang gõ vào một ô
 const rerender = () => {
@@ -560,6 +560,7 @@ function viewToday() {
       <h1 style="font-size:28px">${(() => { const h = new Date().getHours(); return h < 11 ? "Chào buổi sáng, Vy" : h < 14 ? "Chào buổi trưa, Vy" : h < 18 ? "Chào buổi chiều, Vy" : "Chào buổi tối, Vy"; })()}</h1>
       <span class="muted">${p.restDay ? "Hôm nay là ngày ôn: chỉ ôn thẻ và làm lại câu sai." : "Hôm nay học gì nè:"}</span>
       ${st ? `<span class="chip">Chuỗi ${st} ngày học</span>` : ""}
+      <span class="small muted" id="prepst" hidden></span>
     </header>
     ${S.off ? `<p class="note small">Chưa kết nối được kho dữ liệu, tiến độ chưa được lưu.</p>` : ""}
     ${(() => { const t = TM.get(); return t ? `<section class="card running"><span class="eyebrow">Đang bấm giờ</span>
@@ -632,6 +633,7 @@ function viewPlan() {
   let only = store.get("m2.qhas") || "all";
   $("#app").innerHTML = `<div class="wrap">
     <h1 style="font-size:26px">Lộ trình</h1>
+    <p class="small muted" id="prepst" hidden></p>
     <p class="small muted">${CH.length} chương AMBOSS chia theo 85 Lerntage; ngày dự kiến tính theo ${hm(workload().c.perDay)}/ngày Vy chọn ở Hôm nay.</p>
     <input id="q" type="search" placeholder="Tìm chương…" value="${esc(q)}" aria-label="Tìm chương">
     <div class="seg" style="padding:0;margin:0" role="tablist" aria-label="Lọc theo bài đã nhập">${[["all", "Tất cả"], ["no", "Chưa nhập bài"], ["yes", "Đã nhập bài"]].map(([v, l]) => `<button role="tab" data-qh="${v}" aria-selected="${only === v}">${l}</button>`).join("")}</div>
@@ -853,7 +855,7 @@ async function openReader(id) {
   if (JUMP?.ch === id) R.view = JUMP.v;
   vocBox(c);
   // chương chưa đọc xong mà chưa có từ vựng: Claude chọn luôn
-  if (!R.voc && kap(id).st !== 2) genVoc(c);
+  if (!R.voc && kap(id).st !== 2 && !(Date.now() - (kap(id).prepAt || 0) < 20 * MIN && !kap(id).prep)) genVoc(c);
   showView(c, next);
 }
 function showView(c, next) {
@@ -1039,17 +1041,21 @@ function genBox(c) {
   box.innerHTML = `${nd ? `<a class="btn primary" href="#duyet-${hashId(c.id)}">Duyệt ${nd} thẻ kiến thức</a>` : ""}<button class="btn" id="genmore">${kap(c.id).gen ? "Soạn thêm thẻ" : "Soạn thẻ kiến thức"}</button>`;
   $("#genmore").onclick = () => runGen(c);
 }
+// thẻ kiến thức cho cả chương; chương đã có thẻ Ankiphil thì chỉ soạn ý quan trọng còn thiếu
+async function chapterCards(c, src, v) {
+  const docs = [c.id, ...Object.keys(S.kap).filter((k) => k.startsWith(c.id + "~"))];
+  let nAnki = 0; for (const d of docs) nAnki += (await getCards(d)).filter((x) => x.t === "apkg").length;
+  const got = await genCards(c.id, { n: nAnki >= 10 ? "0–8 (chỉ ý quan trọng mà thẻ đã có chưa hỏi; đủ rồi thì trả mảng rỗng [])" : nAnki ? "5–15" : "10–20", v, src: numbered(src), task: `Soạn thẻ kiến thức cho cả chương từ nội dung dưới đây. Mỗi đoạn có số [§n]; ghi số đó vào "abschnitt".${v === "e" ? " Nội dung là bài giảng tiếng Việt: câu thẻ vẫn viết bằng tiếng Đức theo thuật ngữ AMBOSS." : ""}` });
+  putKap(c.id, { gen: Date.now() });
+  return got;
+}
 async function runGen(c) {
   const box = $("#genbox"); if (!box || !DB) return;
   const src = R.blocks.length ? R.blocks : R.easy, v = R.blocks.length ? "a" : "e";
   if (!src.length) { box.innerHTML = `<span class="small muted">Chương chưa có nội dung để soạn thẻ.</span>`; return; }
   box.innerHTML = `<span class="small muted">Claude đang soạn thẻ kiến thức (khoảng 1 phút)…</span>`;
   try {
-    // chương đã có thẻ Ankiphil: chỉ soạn ý quan trọng còn thiếu
-    const docs = [c.id, ...Object.keys(S.kap).filter((k) => k.startsWith(c.id + "~"))];
-    let nAnki = 0; for (const d of docs) nAnki += (await getCards(d)).filter((x) => x.t === "apkg").length;
-    const got = await genCards(c.id, { n: nAnki >= 10 ? "0–8 (chỉ ý quan trọng mà thẻ đã có chưa hỏi; đủ rồi thì trả mảng rỗng [])" : nAnki ? "5–15" : "10–20", v, src: numbered(src), task: `Soạn thẻ kiến thức cho cả chương từ nội dung dưới đây. Mỗi đoạn có số [§n]; ghi số đó vào "abschnitt".${v === "e" ? " Nội dung là bài giảng tiếng Việt: câu thẻ vẫn viết bằng tiếng Đức theo thuật ngữ AMBOSS." : ""}` });
-    putKap(c.id, { gen: Date.now() });
+    const got = await chapterCards(c, src, v);
     if (R.id === c.id) { genBox(c); toast(got.length ? `Claude soạn ${got.length} thẻ, chờ Vy duyệt` : "Không có thẻ mới"); }
   } catch (e) { if (R.id === c.id) { box.innerHTML = `<span class="small muted">${esc(aiErr(e))}</span>`; const b = document.createElement("button"); b.className = "btn"; b.textContent = "Thử lại"; b.onclick = () => runGen(c); box.append(b); } }
 }
@@ -1087,29 +1093,35 @@ function vocBox(c) {
   pagerRelayout();
   if ($("#vocskip")) $("#vocskip").onclick = () => { el.querySelector("details").open = false; };
 }
+async function makeVoc(c, blocks) {
+  const sample = await getSample(); if (!sample) throw { code: "not_granted" };
+  const text = blocks.length ? blocks.map(plain).join("\n") : "";
+  const arr = await sample.json(VOC_PROMPT(c, text ? await fit(text, sample, 4000) : ""), { modelTier: "default" });
+  if (!Array.isArray(arr)) throw new Error("Claude trả về sai định dạng");
+  const seen = new Set(), list = [];
+  for (const w of arr) {
+    if (!w || typeof w.de !== "string" || typeof w.vi !== "string" || !w.de.trim()) continue;
+    const k = lemmaOf(w.de).toLowerCase(); if (seen.has(k)) continue; seen.add(k);
+    list.push({ de: w.de.trim().slice(0, 80), pl: String(w.pl || "").slice(0, 80), vi: w.vi.trim().slice(0, 160), ex: String(w.ex || "").slice(0, 240), hard: !!w.hard });
+  }
+  if (list.length < 3) throw new Error("Ít từ quá, thử lại");
+  return list.slice(0, 35);
+}
 async function genVoc(c) {
   const st = $("#vocst"), btn = $("#vocgen"); if (btn) btn.disabled = true;
   if (st) st.textContent = "Claude đang chọn từ vựng của bài…";
   try {
-    const sample = await getSample(); if (!sample) throw { code: "not_granted" };
-    const text = R.blocks.length ? R.blocks.map(plain).join("\n") : "";
-    const arr = await sample.json(VOC_PROMPT(c, text ? await fit(text, sample, 4000) : ""), { modelTier: "default" });
-    if (!Array.isArray(arr)) throw new Error("Claude trả về sai định dạng");
-    const seen = new Set(), list = [];
-    for (const w of arr) {
-      if (!w || typeof w.de !== "string" || typeof w.vi !== "string" || !w.de.trim()) continue;
-      const k = lemmaOf(w.de).toLowerCase(); if (seen.has(k)) continue; seen.add(k);
-      list.push({ de: w.de.trim().slice(0, 80), pl: String(w.pl || "").slice(0, 80), vi: w.vi.trim().slice(0, 160), ex: String(w.ex || "").slice(0, 240), hard: !!w.hard });
-    }
-    if (list.length < 3) throw new Error("Ít từ quá, thử lại");
-    R.voc = { list: list.slice(0, 35), at: Date.now() };
+    const list = await makeVoc(c, R.blocks);
+    R.voc = { list, at: Date.now() };
     if (DB) save("voc/" + c.id, R.voc);
     if (R.id === c.id) { vocBox(c); glossify(); }
   } catch (e) { if (st) st.textContent = aiErr(e); if (btn) btn.disabled = false; }
 }
 function vocDrill(c) {
   const V = R.voc, t0 = Date.now();
+  // như Anki: Lại/Khó/Được/Dễ theo FSRS; thẻ còn ở bước học (1′/10′) quay lại cuối hàng trong phiên này
   let queue = V.list.map((w, i) => i), wrong = new Set(), i = 0, open = false;
+  const cs = V.list.map(() => null), first = !V.done;
   const bg = sheet(`<div class="row" style="justify-content:space-between"><span class="eyebrow">Từ vựng · ${esc(c.t)}</span><span class="small muted num" id="vdn"></span></div><div class="bar"><i id="vdbar" style="width:0"></i></div><div id="vdc"></div>`);
   const draw = () => {
     const w = V.list[queue[i]];
@@ -1118,21 +1130,23 @@ function vocDrill(c) {
     $("#vdc", bg).innerHTML = `<div class="vcard"><div class="vde">${artHTML(w.de)}</div>
       ${w.pl ? `<div class="small muted">Pl. ${esc(w.pl)}</div>` : ""}
       ${open ? `<div class="vvi">${esc(w.vi)}</div>${w.ex ? `<div class="vex">„${esc(w.ex)}“</div>` : ""}` : ""}</div>
-      ${open ? `<div class="row"><button class="btn" id="vno" style="flex:1">Chưa nhớ</button><button class="btn primary" id="vyes" style="flex:1">Nhớ rồi</button></div>`
+      ${open ? `<div class="rate">${[["again", "Lại"], ["hard", "Khó"], ["good", "Được"], ["easy", "Dễ"]].map(([r, l]) => `<button class="btn" data-vr="${r}"><b>${l}</b>${first ? `<span class="small muted">${fmtIvl(schedule(cs[queue[i]] || newCard(), r).due - Date.now())}</span>` : ""}</button>`).join("")}</div>`
         : `<button class="btn primary" id="vshow" style="width:100%">Xem nghĩa</button>`}`;
     if (!open) $("#vshow", bg).onclick = () => { open = true; draw(); };
-    else {
-      $("#vyes", bg).onclick = () => { open = false; i++; next(); };
-      $("#vno", bg).onclick = () => { wrong.add(queue[i]); queue.push(queue[i]); open = false; i++; next(); };
-    }
+    else for (const b of bg.querySelectorAll("[data-vr]")) b.onclick = () => {
+      const k = queue[i], r = b.dataset.vr;
+      if (r === "again") wrong.add(k);
+      if (first) cs[k] = schedule(cs[k] || newCard(), r);
+      // bước 1′ thì gặp lại ngay trong phiên; bước 10′ trở lên thì sang tab Ôn thẻ đúng giờ (như Anki)
+      if (first ? cs[k].due - Date.now() < 5 * MIN : r === "again") queue.push(k);
+      open = false; i++; next();
+    };
   };
   const next = () => { if (i < queue.length) return draw(); finish(); };
   const finish = () => {
     // kết quả phiên học quyết định lịch FSRS: nhớ ngay lần đầu = "Được" (~3 ngày);
     // "chưa nhớ" → đang học lại, gặp lại sau ~10 phút ở tab Ôn thẻ (rồi theo SM-2 như mọi thẻ)
-    const now = Date.now(), sched = (k) => wrong.has(k)
-      ? { ...newCard(now), state: "learning", step: 1, reps: 1, last: now, due: now + 10 * MIN, s: FW[0], d: fsrsD0(1) }
-      : { ...newCard(now), state: "review", ivl: fsrsIvl(FW[2]), reps: 1, last: now, due: now + fsrsIvl(FW[2]) * DAY, s: FW[2], d: fsrsD0(3) };
+    const now = Date.now(), sched = (k) => cs[k] || schedule(newCard(now), "good", now);
     const add = V.list.map((w, k) => [w, k]);
     let nAdd = 0;
     if (DB) getCards(c.id).then(() => {
@@ -1147,7 +1161,7 @@ function vocDrill(c) {
     R.voc = { ...V, done: V.done || now }; if (DB) save("voc/" + c.id, R.voc);
     const td = S.days[key(today0())] || {}; putDay({ amin: Math.round(((td.amin || 0) + (now - t0) / MIN) * 10) / 10 });
     $("#vdc", bg).innerHTML = `<div class="done-box" style="margin:12px 0"><span class="burst pop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
-      <b>Xong ${V.list.length} từ${wrong.size ? ` · ${wrong.size} từ phải học lại` : ""}</b><span class="small muted">${V.done ? "Đã cập nhật lịch ôn của các từ." : `Các từ đã thành thẻ ở tab Ôn thẻ: từ nhớ ngay → ôn lại sau 3 ngày${wrong.size ? `, ${wrong.size} từ chưa nhớ → gặp lại sau ~10 phút` : ""}.`}</span>
+      <b>Xong ${V.list.length} từ${wrong.size ? ` · ${wrong.size} từ phải học lại` : ""}</b><span class="small muted">${V.done ? "Đã cập nhật lịch ôn của các từ." : "Các từ đã thành thẻ ở tab Ôn thẻ, lịch ôn theo nút Vy bấm (như Anki)."}</span>
       <button class="btn primary" id="vread">Bước 2: Đọc bài</button></div>`;
     $("#vdbar", bg).style.width = "100%"; $("#vdn", bg).textContent = `${V.list.length}/${V.list.length}`;
     $("#vread", bg).onclick = () => { bg.remove(); vocBox(c); glossify(); if (PG.active) pagerRelayout(); else $("#doc")?.scrollIntoView({ block: "start" }); };
@@ -1307,6 +1321,43 @@ function mdBlocks(src) {
 }
 let SAMPLE;
 const getSample = () => (SAMPLE ||= window.claude?.use("sample").catch(() => null) ?? Promise.resolve(null));
+const easySrc = (blocks) => blocks.join("\n").replace(/<figure[\s\S]*?<\/figure>/g, "").replace(/<\/(p|h\d|li|tr)>/g, "\n").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").slice(0, 60000);
+
+/* ---------- soạn sẵn nền: chương đã có bài AMBOSS → từ vựng Bước 1, bài dễ hiểu, thẻ kiến thức (thẻ chờ duyệt) ----------
+   chạy khi mở app và sau khi nhập bài; từng chương một; kap.prep = xong, kap.prepAt = đang soạn (khoá 20 phút, tránh 2 máy soạn trùng) */
+const PREP = { run: false, n: 0, done: 0 };
+async function prepAll() {
+  if (PREP.run || !DB || !(await getSample())) return;
+  const todo = CH.filter((c) => (kap(c.id).nchunk || 0) > 0 && !NOCARD(c) && !kap(c.id).prep && !(Date.now() - (kap(c.id).prepAt || 0) < 20 * MIN));
+  if (!todo.length) return;
+  PREP.run = true; PREP.n = todo.length; PREP.done = 0; drawPrep();
+  for (const c of todo) {
+    try { await prepOne(c); } catch (e) { console.warn("prep", c.id, e); if (e?.code === "not_granted" || e?.code === "rate_limited") break; }
+    PREP.done++; drawPrep();
+  }
+  PREP.run = false; drawPrep();
+  if (PREP.done) toast(`Đã soạn sẵn ${PREP.done} chương: từ vựng, bài dễ hiểu và thẻ`);
+}
+async function prepOne(c) {
+  putKap(c.id, { prepAt: Date.now() });
+  const blocks = await loadText(c.id); if (!blocks.length) return;
+  const sample = await getSample(); if (!sample) throw { code: "not_granted" };
+  if (!(await DB.doc("voc/" + c.id).get()).exists) {
+    const v = { list: await makeVoc(c, blocks), at: Date.now() }; await DB.doc("voc/" + c.id).set(v);
+    if (R.id === c.id && !R.voc) { R.voc = v; vocBox(c); glossify(); }
+  }
+  if (!(await DB.doc("easy/" + c.id).get()).exists) {
+    const r = await sample(EASY_PROMPT(c, easySrc(blocks)), { modelTier: "complex" }), eb = mdBlocks(r.text);
+    if (eb.length >= 3) { await DB.doc("easy/" + c.id).set({ blocks: eb, src: "amboss", at: Date.now() }); if (R.id === c.id && !R.easy.length) { R.easy = eb; R.easySrc = "amboss"; } }
+  }
+  if (!NOCARD(c) && !kap(c.id).gen) { await chapterCards(c, blocks, "a"); if (R.id === c.id) genBox(c); }
+  putKap(c.id, { prep: Date.now() });
+}
+// dòng trạng thái nhỏ trên Hôm nay / Lộ trình
+function drawPrep() {
+  const el = $("#prepst"); if (!el) return;
+  el.hidden = !PREP.run; el.textContent = `Claude đang soạn sẵn từ vựng, bài dễ hiểu và thẻ: ${PREP.done}/${PREP.n} chương…`;
+}
 function showEasy(c, replacing) {
   const has = R.blocks.length > 0;
   $("#rbody").innerHTML = `<div class="wrap">
@@ -1321,7 +1372,7 @@ function showEasy(c, replacing) {
     const btn = $("#egen"); btn.disabled = true;
     const sample = await getSample();
     if (!sample) { $("#estat").textContent = "Trang chưa được phép hỏi Claude. Mở menu Permissions của trang để cho phép rồi thử lại."; btn.disabled = false; return; }
-    const text = has ? R.blocks.join("\n").replace(/<figure[\s\S]*?<\/figure>/g, "").replace(/<\/(p|h\d|li|tr)>/g, "\n").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").slice(0, 60000) : "";
+    const text = has ? easySrc(R.blocks) : "";
     $("#estat").textContent = "Claude đang soạn…"; $("#eprev").hidden = false;
     let raf = 0;
     try {
@@ -1391,7 +1442,8 @@ function showImport(c, replacing) {
     try {
       const n = await saveText(c.id, pending);
       putKap(c.id, { nb: pending.length, words: wordsOf(pending), nchunk: n, pos: 0, pct: replacing ? kap(c.id).pct : 0, st: Math.max(1, kap(c.id).st) });
-      R.blocks = pending; R.view = "a"; showView(c, CH[c.i + 1]); toast("Đã lưu chương");
+      R.blocks = pending; R.view = "a"; showView(c, CH[c.i + 1]); toast("Đã lưu chương · Claude soạn sẵn từ vựng, bài dễ hiểu, thẻ");
+      if (!replacing) setTimeout(prepAll, 1500);
     } catch (e) { toast("Chưa lưu được: " + (e.message || e.code)); $("#isave").disabled = false; $("#isave").textContent = "Lưu chương"; }
   };
 }
@@ -2269,6 +2321,7 @@ route();
     // ghi mốc "sáng nay còn bao nhiêu" một lần mỗi ngày, khi đã có đủ dữ liệu
     const tk = key(today0());
     if (["kap", "cfg", "days"].every((g) => got.has(g)) && S.cfg?.imgv !== 3 && !S.migrating) cleanBigImages();
+    if (["kap", "cfg", "days"].every((g) => got.has(g)) && !S.prepped) { S.prepped = true; setTimeout(prepAll, 4000); }
     if (["kap", "cfg", "days"].every((g) => got.has(g)) && S.days[tk]?.r0 == null && S.r0For !== tk) { S.r0For = tk; putDay({ r0: Math.round(workload().total) }); }
     rerender();
   };
