@@ -2880,6 +2880,7 @@ function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ 
   const view = $("#st-view"); view.scrollLeft = view.scrollTop = 0;   // iOS có thể tự cuộn khung; trang chỉ đổi bằng transform
   const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
   ST.at = keep || stAnchor(p);
+  if (!keep) { bumpStreak(S.stories[ST.code]?.anki || "?"); clearTimeout(ST.statT); ST.statT = setTimeout(saveStats, 5000); }   // lật trang = đang học: tính giờ học + streak của môn
   const st = stState(ST.code); st[stPosKey()] = ST.at;
   if (stPref.mode !== "tb") {
     st.read[ST.book.f] = Math.max(st.read[ST.book.f] || 0, (p + 1) / ST.pages);
