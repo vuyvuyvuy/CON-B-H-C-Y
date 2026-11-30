@@ -323,11 +323,7 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .st-tr.th { font-weight: 700; background: color-mix(in srgb, var(--sfg) 8%, transparent); break-after: avoid; }
 .st-ans { cursor: pointer; }
 .st-ans:not(.show) > span:first-child { filter: blur(6px); user-select: none; -webkit-user-select: none; }
-.st-qb { display: flex; gap: 6px; margin-top: 6px; visibility: hidden; }
-.st-ans.show .st-qb { visibility: visible; }
-.st-qb button, .st-tfoot button { font: 600 12px var(--font-body); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--sline); background: none; color: inherit; }
-.st-qb button[aria-pressed=true][data-v="1"] { background: #2e9e6b; border-color: #2e9e6b; color: #fff; }
-.st-qb button[aria-pressed=true][data-v="0"] { background: #d9534f; border-color: #d9534f; color: #fff; }
+.st-tfoot button { font: 600 12px var(--font-body); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--sline); background: none; color: inherit; }
 .st-tfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; break-inside: avoid; font: 600 12px var(--font-body); color: var(--smut); }
 .st-tag { display: inline-block; font: 700 .62em/1.5 var(--font-body); padding: 0 6px; border-radius: 99px; vertical-align: .15em; white-space: nowrap; text-indent: 0; }
 .st-tag.l { background: #e8862a; color: #fff; }
@@ -1477,11 +1473,11 @@ function deckPanel(code, list, lessons) {
     <div class="decks">${row("", "Cả môn", all)}${lessons.map((l) => row(l.id, l.name, cnt(list.filter((q) => q.lesson === l.id)))).join("")}</div>
   </section>`;
 }
-function startDeck(code, lesson) {
-  const pool = qs(code).filter((q) => isAnki(q) && (!lesson || q.lesson === lesson));
+function startDeck(code, lesson, only = null, label = "") {   // only: Set id thẻ (ôn cuối chương truyện) — lấy hết thẻ mới, không theo chỉ tiêu ngày
+  const pool = qs(code).filter((q) => isAnki(q) && (!lesson || q.lesson === lesson) && (!only || only.has(q.id)));
   const due = pool.filter((q) => q.seen && isDue(q)).sort((a, b) => a.card.due - b.card.due);
   const order = (S.subjects[code]?.lessons || []).map((l) => l.id);
-  const nw = pool.filter((q) => !q.seen).sort((a, b) => (order.indexOf(a.lesson) - order.indexOf(b.lesson)) || ((a.n || 0) - (b.n || 0))).slice(0, newLeftToday(code));
+  const nw = pool.filter((q) => !q.seen).sort((a, b) => (order.indexOf(a.lesson) - order.indexOf(b.lesson)) || ((a.n || 0) - (b.n || 0))).slice(0, only ? Infinity : newLeftToday(code));
   // trộn đến hạn với mới cho đỡ chán: mỗi lượt bốc thẻ đến hạn với trọng số gấp đôi, nên thẻ đến hạn ra dày hơn ở đầu phiên
   // (thẻ đến hạn xáo ngẫu nhiên, thẻ mới giữ thứ tự trong bài để học theo mạch)
   const dq = shuffle(due), nq = [...nw], mixed = [];
@@ -1490,7 +1486,7 @@ function startDeck(code, lesson) {
   if (!items.length) { toast(due.length || pool.some((q) => !q.seen) ? "Hôm nay hết chỉ tiêu thẻ mới rồi. Muốn học thêm thì dùng luyện tự chọn bên dưới." : "Bài này không còn thẻ đến hạn hay thẻ mới."); return; }
   S.subject = code;
   stashRun();
-  S.practice = { code, lesson, mode: "deck", kind: "anki", prio: 0, items, i: 0, hp: 100, patient: pick(PATIENTS), patientNo: 1, right: 0, wrongCount: 0, answeredCount: 0, killed: 0, sessionWrong: [], startedAt: Date.now(), qStart: Date.now(), title: `${S.subjects[code].name}${lesson ? " · " + lessonName(code, lesson) : ""} · ${due.length} ôn + ${nw.length} mới` };
+  S.practice = { code, lesson, mode: "deck", kind: "anki", prio: 0, items, i: 0, hp: 100, patient: pick(PATIENTS), patientNo: 1, right: 0, wrongCount: 0, answeredCount: 0, killed: 0, sessionWrong: [], startedAt: Date.now(), qStart: Date.now(), title: `${S.subjects[code].name}${label ? " · " + label : lesson ? " · " + lessonName(code, lesson) : ""} · ${due.length} ôn + ${nw.length} mới` };
   S.tab = "practice";
   render();
   window.scrollTo({ top: 0 });
@@ -2320,10 +2316,6 @@ document.addEventListener("click", async (ev) => {
     case "st-off": if (S.db) stDownload(d.code); else toast("Chưa kết nối kho dữ liệu."); break;
     case "st-anki": startDeck(d.code, d.l); break;
     case "st-lech": S.stL = d.code || null; render(); break;
-    case "st-q": S.stQ = { code: d.code, f: "", k: 0, flip: false }; render(); break;
-    case "st-q-close": S.stQ = null; render(); break;
-    case "st-q-flip": S.stQ.flip = true; render(); break;
-    case "st-q-rate": { const st = stState(S.stQ.code); st.qz[d.q] = { v: +d.v, at: Date.now() }; stSave(S.stQ.code); if (d.v === "0") S.stQ.k++; S.stQ.flip = false; render(); break; }
     case "st-unmark": { const st = stState(d.code); st.marks.splice(+d.k, 1); stSave(d.code); render(); break; }
     case "ask-sugg": askSend(d.q); break;
     case "ask-stop": S.ask?.ctl?.abort(); break;
@@ -2530,6 +2522,7 @@ function loadInline() {
       S.pack[p.code] = { cards, notes };
       rebuild(p.code);
     }
+    for (const c in S.stories) stCards(c);
   } catch (e) { console.warn("inline", e); S.casesErr = "dữ liệu nhúng hỏng: " + (e.message || e); }
   S.packsLoaded = true;
   onData();
@@ -2576,18 +2569,18 @@ const ST = { open: false };
 const ST_PREF = "pt.st.pref";
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
-const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
+const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.hl ||= []; return st; };
 /* Mọi câu trong bảng ôn tập của một bộ: id câu -> {b quyển, t id bảng, q, a (HTML)} */
-const stRowsCache = {};
-function stRows(code) {
-  if (stRowsCache[code]) return stRowsCache[code];
-  const m = {};
-  for (const b of S.stories[code].books) for (const x of b.blocks) if (x.t === "tb" && x.rev)
-    for (const r of x.rows) m[r.q] = { b: b.f, t: x.i, q: r.cells[0]?.h || "", a: r.cells.slice(1).map((c) => c.h).join("<br>") };
-  return (stRowsCache[code] = m);
+/* Câu bảng ôn tập của truyện thành thẻ ôn trong bộ Anki của môn (id s_<id câu>, bài = quyển.anki): tính chung đếm ngược, Sổ đòi nợ, Thắp nhang. */
+function stCards(code) {
+  const s = S.stories[code], P = S.pack[s.anki]; if (!P) return;
+  let n = 1000;
+  for (const b of s.books) if (b.anki) for (const x of b.blocks) if (x.t === "tb" && x.rev) for (const r of x.rows) {
+    const id = "s_" + r.q, back = r.cells.slice(1).map((c) => c.h).join("<br>");
+    P.cards[id] = { id, kind: "anki", lesson: b.anki, front: r.cells[0]?.h || "", back, stem: stPlain(r.cells[0]?.h || ""), answer: stPlain(back), prio: 2, slide: null, topic: null, source: `Truyện · ${stShort(b.title)}`, n: n++, story: code };
+  }
+  rebuild(s.anki);
 }
-const stRemember = (code, f) => { const qz = stState(code).qz, rows = Object.entries(stRows(code)).filter(([, r]) => !f || r.b === f);
-  return { ok: rows.filter(([q]) => qz[q]?.v === 1).length, bad: rows.filter(([q]) => qz[q]?.v === 0).length, n: rows.length }; };
 const stPosKey = () => (stPref.mode === "tb" ? "posT" : "pos");   // Chỉ bảng giữ vị trí riêng
 const stBook = (code, f) => S.stories[code]?.books.find((b) => b.f === f);
 const stShort = (t) => String(t || "").split(" · ")[0];
@@ -2614,23 +2607,6 @@ function stWhere(code, pos) {    // "Quyển 5, Chương 14"
   return stShort(b.title) + (ch ? ", " + stShort(ch) : "");
 }
 const stCodesOf = (subj) => Object.keys(S.stories).filter((c) => S.stories[c].anki === subj);   // truyện gắn với môn (qua stories.config.json)
-/* Câu đã quên: gom câu đánh "Quên" của cả bộ, lọc theo quyển, ôn kiểu lật thẻ. S.stQ = {code, f quyển, k thứ tự, flip} */
-function stForgotPanel(code) {
-  const st = stState(code), Q = S.stQ?.code === code ? S.stQ : null;
-  const all = Object.entries(stRows(code)).filter(([q]) => st.qz[q]?.v === 0);
-  if (!Q) return all.length ? `<div class="row"><button class="btn amber" data-act="st-q" data-code="${code}">Câu đã quên (${all.length})</button></div>` : "";
-  const list = all.filter(([, r]) => !Q.f || r.b === Q.f), books = S.stories[code].books.filter((b) => all.some(([, r]) => r.b === b.f));
-  const [q, r] = list[Q.k % Math.max(1, list.length)] || [];
-  return `<section class="panel stack">
-    <div class="row between"><h3>Câu đã quên · ${list.length}</h3><button class="btn small ghost" data-act="st-q-close">Đóng</button></div>
-    <select data-act="st-q-filter" aria-label="Lọc theo quyển"><option value="">Tất cả quyển</option>${books.map((b) => `<option value="${b.f}" ${Q.f === b.f ? "selected" : ""}>${esc(b.title)}</option>`).join("")}</select>
-    ${r ? `<p class="eyebrow">${esc(stShort(stBook(code, r.b).title))} · thẻ ${Q.k % list.length + 1}/${list.length}</p>
-      <div class="stem rich">${r.q}</div>
-      ${Q.flip ? `<div class="back rich">${r.a}</div><div class="row"><button class="btn green" data-act="st-q-rate" data-q="${q}" data-v="1">Nhớ rồi</button><button class="btn red" data-act="st-q-rate" data-q="${q}" data-v="0">Vẫn quên</button>
-        <button class="btn ghost small" data-act="st-open" data-code="${code}" data-b="${r.b}" data-i="${r.t}">Mở trong truyện</button></div>`
-        : `<button class="btn big" data-act="st-q-flip">Lật thẻ</button>`}` : `<p class="muted">Không còn câu nào quên. Giỏi.</p>`}
-  </section>`;
-}
 function viewStories(codes = Object.keys(S.stories)) {
   if (!codes.length) return `<div class="empty"><h2>Chưa có truyện nào</h2><p class="muted">Truyện ôn của từng môn sẽ hiện ở đây.</p></div>`;
   return codes.map((code) => {
@@ -2641,7 +2617,6 @@ function viewStories(codes = Object.keys(S.stories)) {
         <button class="btn" data-act="st-mode">${tbm ? "Chế độ: Chỉ bảng" : "Chế độ: Đọc truyện"}</button></div>
       <div class="row">${stLechPanel(code)}${stHlLib(code)}${stOffBtn(code)}</div>
       ${S.stH === code ? stHlList(code) : ""}
-      ${stForgotPanel(code)}
       <div class="st-books">${s.books.map((b) => {
         const r = st.read[b.f] || 0, done = r >= 0.98;
         const A = s.anki && b.anki && Object.values(S.pack[s.anki]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === b.anki);
@@ -2649,7 +2624,7 @@ function viewStories(codes = Object.keys(S.stories)) {
           <b>${done ? "✓ " : ""}${esc(b.title)}</b>
           <span class="note">${b.chapters.length ? esc(b.chapters.map((c) => c.split(" · ")[1] || c).join(" · ")) : "Văn án · nhân vật · cách đọc · đề cương"}</span>
           <span class="st-pbar"><i style="width:${Math.round(r * 100)}%"></i></span>
-          <span class="note">${done ? "Đã đọc xong" : r ? `Đã đọc ${Math.round(r * 100)}%` : "Chưa đọc"}${(() => { const m = stRemember(code, b.f); return m.ok + m.bad ? ` · nhớ ${m.ok}/${m.n} câu` : ""; })()}</span></button>
+          <span class="note">${done ? "Đã đọc xong" : r ? `Đã đọc ${Math.round(r * 100)}%` : "Chưa đọc"}${(() => { const ids = b.blocks.filter((x) => x.t === "tb" && x.rev).flatMap((x) => x.rows.map((r) => r.q)); const n = ids.filter((q) => stCard(code, q)?.seen).length; return n ? ` · học ${n}/${ids.length} thẻ truyện` : ""; })()}</span></button>
           ${A ? `<button class="btn small" style="justify-self:start" data-act="st-anki" data-code="${s.anki}" data-l="${b.anki}">Ôn thẻ ${esc(stShort(lessonName(s.anki, b.anki)))}</button>` : ""}</div>`;
       }).join("")}</div>
       ${st.marks.length ? `<div class="panel stack"><h3>Bookmark</h3>${st.marks.map((m, k) => `<div class="row between" style="flex-wrap:nowrap">
@@ -2732,15 +2707,16 @@ function stBlockHTML(x) {
     case "img": return `<figure class="st-fig" data-i="${x.i}">${pgImg(x.src, `class="st-img" alt="${esc(x.alt)}"`)}${x.cap ? `<figcaption>${x.cap}</figcaption>` : ""}</figure>`;
     case "tb": {
       const cols = x.head.length === 2 ? "minmax(0,2fr) minmax(0,3fr)" : `repeat(${x.head.length},minmax(0,1fr))`;
-      const quiz = x.rev && stPref.quiz, qz = stState(ST.code).qz;
+      const quiz = x.rev && stPref.quiz;
       const row = (cells, cls, q, k) => `<div class="st-tr ${cls}" style="grid-template-columns:${cols}" ${q ? `data-q="${q}"` : ""} ${k != null ? `data-r="${k}"` : ""}>${cells.map((h, k) =>
-        quiz && q && k ? `<div class="st-ans ${ST.shown.has(q) ? "show" : ""}"><span>${h}</span><span class="st-qb">${[[1, "Nhớ"], [0, "Quên"]].map(([v, l]) => `<button data-st="qz" data-q="${q}" data-v="${v}" aria-pressed="${qz[q]?.v === v}">${l}</button>`).join("")}</span></div>` : `<div>${h}</div>`).join("")}</div>`;
+        quiz && q && k ? `<div class="st-ans ${ST.shown.has(q) ? "show" : ""}"><span>${h}</span></div>` : `<div>${h}</div>`).join("")}</div>`;
       return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r, k) => row(r.cells.map((c) => stTag(c.f) + c.h), "", x.rev && r.q, k)).join("")}${quiz ? `<div class="st-tfoot"><button data-st="qall" data-tb="${x.i}">Hiện tất cả</button><span class="st-sum">${stTableSum(x)}</span></div>` : ""}</div>`;
     }
     default: return `<p class="${x.f ? "st-f" + x.f : ""}" data-i="${x.i}">${stTag(x.f)}${x.h}</p>`;
   }
 }
-const stTableSum = (x) => { const qz = stState(ST.code).qz; return `Nhớ ${x.rows.filter((r) => qz[r.q]?.v === 1).length}/${x.rows.length}`; };
+const stCard = (code, q) => S.questions[S.stories[code]?.anki]?.["s_" + q];
+const stTableSum = (x) => `Đã học ${x.rows.filter((r) => stCard(ST.code, r.q)?.seen).length}/${x.rows.length} thẻ`;
 function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc dở của quyển (nếu có), không thì đầu quyển
   const book = stBook(code, f); if (!book) return;
   const pos = stState(code)[stPosKey()];
@@ -2767,10 +2743,16 @@ function stAnkiLesson() {   // bài Anki ứng với quyển đang mở, chỉ k
   const code = S.stories[ST.code]?.anki, l = ST.book.anki;
   return code && l && Object.values(S.pack[code]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === l) ? { code, l } : null;
 }
+function stChapterCards(c) {
+  const rows = ST.book.blocks.filter((x) => x.c === c && x.t === "tb" && x.rev).flatMap((x) => x.rows.map((r) => "s_" + r.q));
+  return [...new Set([...rows, ...(ST.book.chCards?.[c] || [])])];
+}
 function stFill() {
   const vis = stVisible(ST.book.blocks), A = stAnkiLesson();
-  const btn = A ? `<p class="st-anki"><button data-st="anki">Ôn thẻ ${esc(stShort(lessonName(A.code, A.l)))}</button></p>` : "";
-  $("#st-cols").innerHTML = vis.map((x, k) => stBlockHTML(x) + (btn && x.c >= 0 && (k === vis.length - 1 || vis[k + 1].t === "h2") ? btn : "")).join("") + `<span id="st-end"></span>`;
+  const btn = (c) => { if (!A) return ""; const ids = stChapterCards(c); if (!ids.length) return "";
+    const qq = ids.map((id) => S.questions[A.code]?.[id]).filter(Boolean), due = qq.filter((q) => q.seen && isDue(q)).length, nw = qq.filter((q) => !q.seen).length;
+    return `<p class="st-anki"><button data-st="chdeck" data-c="${c}">Ôn ${qq.length} thẻ của phần này${due + nw ? ` · ${due} đến hạn, ${nw} mới` : " · đã học hết"}</button></p>`; };
+  $("#st-cols").innerHTML = vis.map((x, k) => stBlockHTML(x) + (x.c >= 0 && (k === vis.length - 1 || vis[k + 1].t === "h2") ? btn(x.c) : "")).join("") + `<span id="st-end"></span>`;
   stPaint();
 }
 /* Highlight lưu theo id khối + vị trí ký tự trong chữ của khối (bỏ qua nhãn, nút, hàng tiêu đề lặp — thứ thay đổi theo chế độ). */
@@ -2912,7 +2894,6 @@ function stAct(a, d) {
     }
     case "hl-save": { const h = stState(ST.code).hl.find((x) => x.id === d.h); if (h) { h.note = $("#st-note").value.trim().slice(0, 500); stSave(ST.code); } $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
     case "hl-del": { const st = stState(ST.code); st.hl = st.hl.filter((x) => x.id !== d.h); stSave(ST.code); $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
-    case "anki": { const A = stAnkiLesson(); if (A) { stClose(); startDeck(A.code, A.l); } break; }
     case "mode": {
       if (stPref.mode === d.m) break;
       stPref.mode = d.m; stPrefSave();
@@ -2922,12 +2903,10 @@ function stAct(a, d) {
     }
     case "quiz": stPref.quiz = !stPref.quiz; stPrefSave(); stFill(); stRelayout(); break;
     case "qall": document.querySelectorAll(`#st-cols .st-tb[data-i="${d.tb}"] .st-ans`).forEach((c) => { c.classList.add("show"); ST.shown.add(c.parentElement.dataset.q); }); break;
-    case "qz": {   // đổi nút trong chỗ, không chia trang lại
-      const st = stState(ST.code); st.qz[d.q] = { v: +d.v, at: Date.now() }; stSave(ST.code);
-      document.querySelectorAll(`#st-cols [data-q="${d.q}"] .st-qb button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === d.v));
-      const tb = ST.book.blocks.find((x) => x.t === "tb" && x.rows.some((r) => r.q === d.q));
-      document.querySelectorAll(`#st-cols .st-tb[data-i="${tb.i}"] .st-sum`).forEach((e) => (e.textContent = stTableSum(tb)));
-      break;
+    case "chdeck": {   // ôn thẻ của chương: câu bảng ôn tập trong chương + thẻ Anki khớp chương
+      const A = stAnkiLesson(); if (!A) break;
+      const ids = stChapterCards(+d.c); const h2 = ST.book.blocks.filter((x) => x.t === "h2")[+d.c];
+      stClose(); startDeck(A.code, A.l, new Set(ids), stShort(stPlain(h2?.h || ""))); break;
     }
     case "mark": {
       const st = stState(ST.code), k = stMarkAt(ST.page);
@@ -2969,7 +2948,6 @@ document.addEventListener("keydown", (ev) => {
   else if (k === "ArrowLeft" || k === "PageUp") { ev.preventDefault(); ev.stopImmediatePropagation(); stGo(ST.page - 1); }
   else if (k === "Escape") { ev.stopImmediatePropagation(); if (document.querySelector(".zoom")) document.querySelector(".zoom").remove(); else stClose(); }
 }, true);
-document.addEventListener("change", (ev) => { if (ev.target.dataset?.act === "st-q-filter") { S.stQ.f = ev.target.value; S.stQ.k = 0; S.stQ.flip = false; render(); } });
 document.addEventListener("input", (ev) => { if (ev.target.id === "st-range") $("#st-pno").textContent = `${ev.target.value} / ${ST.pages}`; });
 document.addEventListener("change", (ev) => { if (ev.target.id === "st-range") stGo(+ev.target.value - 1, false); });
 let stResize; addEventListener("resize", () => { if (!ST.open) return; clearTimeout(stResize); stResize = setTimeout(stRelayout, 150); });
