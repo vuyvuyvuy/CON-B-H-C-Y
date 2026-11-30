@@ -961,7 +961,8 @@ const ANKI_SELF = new Set(["TMH0054"]);
 const ankiTracked = (code) => !ANKI_SELF.has(code);
 /* Cột 5: đề cũ/tình huống chỉ bắt đầu đòi khi còn ≤ 10 ngày thi; trước đó chỉ đòi thẻ Anki. */
 const CASE_START = 10;
-const DEBT_KINDS = [["exam", "Đề cũ", "exams", REVIEW_DAYS, CASE_START], ["lt", "Trắc nghiệm LT", "lt", REVIEW_DAYS, CASE_START], ["case", "Tình huống", "cases", REVIEW_DAYS, CASE_START], ["anki", "Thẻ Anki", "anki", ANKI_FINAL + ANKI_RAMP, Infinity]];
+const DEBT_KINDS = [["exam", "Đề cũ", "exams", REVIEW_DAYS, CASE_START], ["lt", "Trắc nghiệm LT", "lt", REVIEW_DAYS, CASE_START], ["case", "Tình huống", "cases", REVIEW_DAYS, CASE_START], ["anki", "Thẻ Anki", "anki", ANKI_FINAL + ANKI_RAMP, Infinity], ["story", "Truyện", "sread", ANKI_FINAL + ANKI_RAMP, Infinity]];
+const DEBT_UNIT = { anki: "thẻ", story: "chương" };
 const kindOf = (q) => isAnki(q) ? "anki" : isCase(q) ? "case" : isLT(q) ? "lt" : "exam";
 function debtPlan(code, now = new Date()) {
   const examAt = nextExamAt(code); if (!examAt) return null;
@@ -985,9 +986,14 @@ function debtPlan(code, now = new Date()) {
     else if (d === today) c.today++;
     if (d === yest) { doneYest++; c.yest++; }
   }
+  for (const ch of stDebtChapters(code)) {   // truyện: mỗi chương đọc tới trang cuối = trả 1 "câu"
+    const c = k.story, d = ch.at ? ymd(new Date(ch.at)) : null; c.total++;
+    if (!ch.at) c.left++; else if (d === today) c.today++;
+    if (d === yest) { doneYest++; c.yest++; }
+  }
   const left = Object.values(k).reduce((a, c) => a + c.left, 0);
   const doneToday = Object.values(k).reduce((a, c) => a + c.today, 0);
-  const total = list.length;
+  const total = list.length + k.story.total;
   const examIn = Math.max(0, daysLeft);
   // chỉ tiêu hôm nay tính từ số còn lại lúc đầu ngày, để làm xong không bị dời chỉ tiêu
   let quota = 0, quotaYest = 0, days = 0, oweNew = 0, doneYestA = 0;
@@ -999,7 +1005,7 @@ function debtPlan(code, now = new Date()) {
     // vẫn không đủ thì dồn vào các ngày còn lại, chỉ chừa hôm cuối
     let d = Math.min(daysLeft, start) - reserve;
     if (d < 2 && daysLeft <= start) {
-      d = daysLeft - (id === "anki" ? ANKI_FINAL : REVIEW_DAYS);
+      d = daysLeft - (id === "anki" || id === "story" ? ANKI_FINAL : REVIEW_DAYS);
       if (d < 2) d = daysLeft >= 2 ? daysLeft - 1 : daysLeft;
     }
     c.days = Math.max(0, d);
@@ -1066,7 +1072,7 @@ function debtCard(p, withName = true) {
     <div class="debt-kinds">${DEBT_KINDS.filter(([id]) => p.k[id].total).map(([id, label, tab]) => {
       const c = p.k[id], owe = Math.max(0, c.quota - c.today);
       if (c.wait) return `<button class="debt-k" data-act="pay-debt" data-code="${p.code}" data-id="${tab}" style="opacity:.6"><b>${label}</b><span>chưa đòi</span><span class="dim">bắt đầu ${c.startAt.slice(8)}/${c.startAt.slice(5, 7)} (còn ${c.wait} ngày) · còn ${c.left} câu${c.today ? ` · hôm nay làm trước ${c.today}` : ""}</span></button>`;
-      return `<button class="debt-k" data-act="pay-debt" data-code="${p.code}" data-id="${tab}"><b>${label}</b><span>${c.today}/${c.quota} hôm nay</span><span class="dim">${id === "anki" && p.ankiDue ? `<b style="color:var(--ecg)">${p.ankiDue} đến hạn ôn</b> · ` : ""}còn ${c.left} ${id === "anki" ? "thẻ" : "câu"}${c.left ? ` · hạn ${c.days} ngày` : ""}${owe ? ` · nợ ${owe}` : " · xong"}</span></button>`;
+      return `<button class="debt-k" data-act="pay-debt" data-code="${p.code}" data-id="${tab}"><b>${label}</b><span>${c.today}/${c.quota} hôm nay</span><span class="dim">${id === "anki" && p.ankiDue ? `<b style="color:var(--ecg)">${p.ankiDue} đến hạn ôn</b> · ` : ""}còn ${c.left} ${DEBT_UNIT[id] || "câu"}${c.left ? ` · hạn ${c.days} ngày` : ""}${owe ? ` · nợ ${owe}` : " · xong"}</span></button>`;
     }).join("")}<button class="debt-k" data-act="tab" data-id="review"><b>🕯️ Ôn lại</b><span>${p.revToday} đã ôn hôm nay</span><span class="dim">${p.dueRev ? `đến hạn ${p.dueRev} · nợ ${p.dueRev}` : "không có câu đến hạn"}</span></button></div>
     <p class="debt-roast" style="color:${col}">${debtRoast(p)}</p>
   </div>`;
@@ -2578,6 +2584,13 @@ const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story"
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
 /* Mọi câu trong bảng ôn tập của một bộ: id câu -> {b quyển, t id bảng, q, a (HTML)} */
+const stIsChapter = (b, x) => b.chapters.some((n) => norm(n) === norm(stPlain(x.h)));
+function stDebtChapters(subj) {
+  const out = [];
+  for (const sc of stCodesOf(subj)) { const done = stState(sc).chDone || {};
+    for (const b of S.stories[sc].books) b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) out.push({ key: b.f + ":" + c, at: done[b.f + ":" + c] || 0 }); }); }
+  return out;
+}
 const stRowsCache = {};
 function stRows(code) {
   if (stRowsCache[code]) return stRowsCache[code];
@@ -2868,7 +2881,12 @@ function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ 
   const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
   ST.at = keep || stAnchor(p);
   const st = stState(ST.code); st[stPosKey()] = ST.at;
-  if (stPref.mode !== "tb") st.read[ST.book.f] = Math.max(st.read[ST.book.f] || 0, (p + 1) / ST.pages);
+  if (stPref.mode !== "tb") {
+    st.read[ST.book.f] = Math.max(st.read[ST.book.f] || 0, (p + 1) / ST.pages);
+    const hs = ST.blk.filter((x) => x.t === "h2"), k = hs.findLastIndex((x) => x.s <= p);
+    const end = k >= 0 ? (hs[k + 1] ? hs[k + 1].s - 1 : ST.pages - 1) : -1, key = ST.book.f + ":" + k;
+    if (k >= 0 && p >= end && !(st.chDone ||= {})[key] && stIsChapter(ST.book, ST.book.blocks.filter((x) => x.t === "h2")[k])) { st.chDone[key] = Date.now(); toast("Xong một chương truyện. Trừ nợ 1 chương."); }
+  }
   stSave(ST.code);
   stBars();
 }

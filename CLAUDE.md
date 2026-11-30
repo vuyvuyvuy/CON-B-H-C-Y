@@ -133,7 +133,8 @@ Mọi file tải về/giải nén để trong thư mục riêng của scratchpad
    cần pack của môn trong data.json) — cuối mỗi chương có nút ôn đúng các thẻ đó. Bảng Giao ban/Sổ tay KHÔNG phải thẻ Anki
    (chỉ tự kiểm tra Nhớ/Quên). Rồi `node artifact/tools/live-data.js story <scratch>/data.json <scratch>/st.json`, inline + publish như C.8–C.9.
 5. Trạng thái đọc lưu ở db `story/<môn>` + bản sao localStorage `pt.st.<môn>`: `pos` (đọc truyện), `posT` (Chỉ bảng),
-   `read` (% từng quyển), `marks` (bookmark), `qz` (Nhớ/Quên theo id câu), `hl` (highlight: id khối + vị trí ký tự + ghi chú).
+   `read` (% từng quyển), `chDone` (`<quyển>:<chỉ số ##>` → lúc đọc tới trang cuối chương; Sổ đòi nợ tính mỗi chương là 1 phần nợ
+   loại "Truyện", lịch như thẻ Anki), `marks` (bookmark), `qz` (Nhớ/Quên theo id câu), `hl` (highlight: id khối + vị trí ký tự + ghi chú).
    Bản nào `at` mới hơn thắng cả gói. Nút "Ôn thẻ Bài N" chỉ hiện khi pack của môn (`anki` trong config) có thẻ bài đó.
    "Tải để đọc offline" chép ảnh `pgimg` vào IndexedDB `pt-img` của máy; trang không tự mở được khi mất mạng (chạy trong claude.ai).
 
