@@ -13,6 +13,8 @@
 //       nhúng data.json vào trang (giống inline-data.js) để publish
 //   node live-data.js story <data.json> <story.json>
 //       thay/thêm một bộ truyện (đầu ra build-stories.js) vào data.stories
+//   node live-data.js prune <data.json>
+//       bỏ hình trong data.media không còn thẻ/ca/truyện nào dùng (sau khi drop môn); giữ khoá /_blob/ (hình đề cũ)
 //   node live-data.js stat <data.json>
 const fs = require('fs'); const path = require('path');
 const [cmd, ...a] = process.argv.slice(2);
@@ -53,5 +55,9 @@ if (cmd === 'extract') {
 } else if (cmd === 'story') {
   const d = rdJ(a[0]), st = rdJ(a[1]); (d.stories ||= {})[st.code] = st;
   fs.writeFileSync(a[0], JSON.stringify(d)); stat(d);
+} else if (cmd === 'prune') {
+  const d = rdJ(a[0]); const used = JSON.stringify({ p: d.packs, s: d.stories }); let n = 0;
+  for (const k of Object.keys(d.media)) if (!k.startsWith('/_blob') && !used.includes(k)) { delete d.media[k]; n++; }
+  console.log(`bỏ ${n} hình`); fs.writeFileSync(a[0], JSON.stringify(d)); stat(d);
 } else if (cmd === 'stat') stat(rdJ(a[0]));
-else console.log('lệnh: extract | add | drop | inline | stat');
+else console.log('lệnh: extract | add | drop | prune | inline | story | stat');

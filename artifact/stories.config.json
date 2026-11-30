@@ -1,9 +1,56 @@
 {
-  "gmhs": {
-    "anki": "GMHS0058",
-    "books": {
-      "q01": "gmhs1", "q02": "gmhs2", "q03": "gmhs3", "q04": "gmhs4", "q05": "gmhs5", "q06": "gmhs6",
-      "q07": "gmhs7", "q08": "gmhs8", "q09": "gmhs9", "q10": "gmhs10", "q11": "gmhs11", "q12": "gmhs12"
-    }
+ "gmhs": {
+  "anki": "GMHS0058",
+  "books": {
+   "q01": "gmhs1",
+   "q02": "gmhs2",
+   "q03": "gmhs3",
+   "q04": "gmhs4",
+   "q05": "gmhs5",
+   "q06": "gmhs6",
+   "q07": "gmhs7",
+   "q08": "gmhs8",
+   "q09": "gmhs9",
+   "q10": "gmhs10",
+   "q11": "gmhs11",
+   "q12": "gmhs12"
   }
+ },
+ "san": {
+  "anki": "SPK0052",
+  "books": {
+   "q01": "san1",
+   "q02": "san2",
+   "q03": "san3",
+   "q04": "san4",
+   "q05": "san5",
+   "q06": "san6",
+   "q07": "san7",
+   "q08": "san8",
+   "q09": "san9",
+   "q10": "san10",
+   "q11": "san11",
+   "q12": "san12",
+   "q13": "san13",
+   "q14": "san14",
+   "q15": "san15",
+   "q16": "san16",
+   "q17": "san17",
+   "q18": "san18",
+   "q19": "san19",
+   "q20": "san20",
+   "q21": "san21",
+   "q22": "san22",
+   "q23": "san23",
+   "q24": "san24",
+   "q25": "san25",
+   "q26": "san26",
+   "q27": "san27",
+   "q28": "san28",
+   "q29": "san29",
+   "q30": "san30",
+   "q31": "san31",
+   "q32": "san32"
+  }
+ }
 }

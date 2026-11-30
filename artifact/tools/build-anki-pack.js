@@ -12,12 +12,12 @@ const tidy = (h) => h.replace(/<(?![a-zA-Z\/!])/g, '&lt;')   // "< 1%" viết tr
   .replace(/<span class="pri">[\s\S]*?<\/span>/g, '')
   .replace(/<span class="note">([\s\S]*?)<\/span>/g, '<div class="note">$1</div>')
   .replace(/<img src="([\w.\-]+)"\s*\/?>/g, '<img src="media/$1">')
-  .replace(/(<br>\s*)+(?=<div|<img|$)/g, '').replace(/(<\/div>|>)\s*(<br>\s*)+/g, '$1').trim();
+  .replace(/(<br>\s*)+(?=<div|<img|$)/g, '').replace(/(<\/div>|<div[^>]*>|<img[^>]*>)\s*(<br>\s*)+/g, '$1').trim();
 const cards = []; const missing = new Set();
 for (const [lesson, title, nf] of C.lessons) {
   const notes = JSON.parse(fs.readFileSync(nf, 'utf8')).sort((a, b) => a.id - b.id);
   notes.forEach((n, i) => {
-    const front = tidy(n.f[0]), back = tidy(n.f[1] || '');
+    const front = tidy(n.f[0]).replace(/^(🔥|📌|💤)\s*/u, ''), back = tidy(n.f[1] || '');
     for (const m of (front + back).matchAll(/media\/([\w.\-]+)/g)) missing.add(m[1]);
     const prio = new RegExp(`(^| )${C.prio3}( |$)`).test(n.tags) ? 3 : new RegExp(`(^| )${C.prio1}( |$)`).test(n.tags) ? 1 : 2;
     cards.push({ id: `${lesson}_${String(i + 1).padStart(3, '0')}`, kind: 'anki', lesson, front, back,

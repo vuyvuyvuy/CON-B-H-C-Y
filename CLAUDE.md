@@ -107,14 +107,18 @@ Mọi file tải về/giải nén để trong thư mục riêng của scratchpad
    `pdf-notes.py --urls <notes.json> <map.json>`; với mỗi ảnh ghi db `pgimg/<id>` `{d: "data:image/webp;base64,…"}`
    (batch ≤ ~900 KB; **mỗi doc ≤ 256 KiB** — ảnh webp > ~185 KB phải nén lại chất lượng thấp hơn trước khi ghi)
    và đưa file vào `files` của lần publish dưới tên `pg/<id>.webp` (dùng `root` = thư mục build,
-   `files: [{"path":"pg/<id>.webp"}, …]`).
+   `files: [{"path":"pg/<id>.webp"}, …]`). File `pg/` chỉ là dự phòng khi xem file cục bộ; một phiên bản artifact giữ
+   tối đa 512 file và đã gần đầy (từ môn Sản trở đi không thêm `pg/` nữa — publish lỗi "manifest exceeds 512" thì bỏ `files`).
+   Mẹo: kết quả tải asset trả về theo đúng thứ tự `file_paths`, nên chép id từng đợt vào file rồi `paste` với danh sách tên.
+   Kho db tối đa 100 MB tổng — mỗi môn ~30 MB base64 ảnh; gần đầy thì xóa `pgimg` của môn đã thi.
 7. Hình thẻ: `media-map.json` `{ "tên.jpg": "data:image/…;base64,…" }` (data URI, vì app di động không tải `/_blob`).
 8. Gộp và nhúng:
    ```
    node artifact/tools/live-data.js add    <scratch>/data.json <outDir> <media-map.json>
    node artifact/tools/live-data.js inline artifact/phong-truc.html <scratch>/data.json <scratch>/out.html
    ```
-   Trang phải ≤ 16 MB. Sát giới hạn thì `live-data.js drop <data.json> <CODE>` bỏ môn đã thi xong
+   Trang phải ≤ 16 MB. Sau khi drop môn chạy `live-data.js prune <data.json>` để bỏ hình không còn thẻ nào dùng.
+   Sát giới hạn thì `live-data.js drop <data.json> <CODE>` bỏ môn đã thi xong
    (trạng thái ôn vẫn nằm trong db) hoặc giảm DPI/chất lượng ảnh.
 9. Publish: `Artifact` publish `url` = link ở trên, `file_path` = `out.html` (+ `files` cho `pg/*.webp` mới).
    Không truyền `capabilities` (giữ nguyên). Mở trang kiểm tra môn mới hiện đủ bài, thẻ, ca.
@@ -124,6 +128,9 @@ Mọi file tải về/giải nén để trong thư mục riêng của scratchpad
 Đầu vào: thư mục `<môn>/` gồm `manifest.json` (subject, series, books[{file, title, chapters}]), `q00.md` (giới thiệu),
 `q01.md`…, `img/`. **Không commit truyện vào repo** (Vy chọn vậy); chỉ để trong scratchpad.
 
+0. Truyện gửi dạng `.docx` (mỗi quyển 1 file, "# Quyển N. …", "## Chương …", "### Hệ thống kiểm tra" có danh sách câu +
+   "**Đáp án:**"): `python3 -I artifact/tools/docx-story.py <thư mục docx> <scratch>/st/<môn> "<Tên môn>" "<Tên bộ truyện>"`
+   → ra manifest.json, q00.md (mục lục), q01.md…, img/ (phần kiểm tra thành bảng Câu hỏi | Đáp án). In cảnh báo nếu số câu ≠ số đáp án.
 1. Map quyển ↔ bài Anki: sửa `artifact/stories.config.json` (`{<môn>: {anki: CODE, books: {q01: lessonId}}}`).
 2. Thử parser: `node artifact/tools/build-stories.js <thư mục môn> <scratch>/st.json` — in số bảng ôn tập / chỗ lệch /
    chỗ "Sách" / ảnh từng quyển, thoát mã 1 nếu thiếu ảnh. Id khối = hash(quyển + loại + nội dung) nên sửa chỗ khác không làm lệch bookmark.

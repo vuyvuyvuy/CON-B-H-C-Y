@@ -46,7 +46,9 @@ function parse(file, md) {
       const cells = rows.filter((r) => !/^\|[\s:|-]+\|\s*$/.test(r)).map((r) => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((x) => x.trim()));
       const [head, ...body] = cells;
       const rev = REV_HEAD.test(lastH3) || head.some((h) => REV_COL.test(h));
-      push({ t: 'tb', rev: rev || undefined, head: head.map(inline), rows: body.map((r) => ({ q: hash(file + '|' + plain(r[0] || '')), cells: r.map((x) => ({ h: inline(x), f: flag(plain(x)) || undefined })) })), c: ch }, plain(cells.map((r) => r[0]).join('|')));
+      // bảng "Slide / vở | Sách / đã sửa": cả dòng là một chỗ lệch, đánh dấu ô cuối (bản đúng)
+      const lechTb = head.some((h) => /slide|vở/i.test(h)) && head.some((h) => /sách|sửa|FIGO|hướng dẫn/i.test(h));
+      push({ t: 'tb', rev: rev || undefined, head: head.map(inline), rows: body.map((r) => ({ q: hash(file + '|' + plain(r[0] || '')), cells: r.map((x, j) => ({ h: inline(x), f: (lechTb && j === r.length - 1 ? 'l' : flag(plain(x))) || undefined })) })), c: ch }, plain(cells.map((r) => r[0]).join('|')));
       continue;
     }
     // đoạn văn / mục danh sách: gom các dòng liền nhau
