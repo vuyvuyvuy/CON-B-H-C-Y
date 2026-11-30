@@ -129,14 +129,12 @@ Mọi file tải về/giải nén để trong thư mục riêng của scratchpad
    chỗ "Sách" / ảnh từng quyển, thoát mã 1 nếu thiếu ảnh. Id khối = hash(quyển + loại + nội dung) nên sửa chỗ khác không làm lệch bookmark.
 3. Ảnh: tải `img/*` lên asset (như C.6), ghi `pgimg/<id>` `{d: data URI}`, map tên→`/_blob/<id>` vào `blobmap.json`,
    chạy lại `build-stories.js … blobmap.json` (mọi `src` phải là `/_blob/…`).
-4. Chia thẻ Anki theo chương: `node artifact/tools/map-story-cards.js <scratch>/st.json <scratch>/data.json` (ghi `books[].chCards`;
-   cần pack của môn đã có trong data.json). Rồi `node artifact/tools/live-data.js story <scratch>/data.json <scratch>/st.json`,
-   inline + publish như C.8–C.9.
-   Câu trong bảng ôn tập tự thành thẻ của bộ Anki môn đó lúc trang chạy (id `s_<id câu>`, bài = quyển) — đổi chữ câu hỏi
-   ở cột 1 là đổi id, mất lịch ôn của câu đó. Cuối mỗi phần có nút ôn đúng thẻ của phần (câu bảng + thẻ Anki khớp chương).
+4. Chia thẻ Anki theo chương: `node artifact/tools/map-story-cards.js <scratch>/st.json <scratch>/data.json` (ghi `books[].chCards`,
+   cần pack của môn trong data.json) — cuối mỗi chương có nút ôn đúng các thẻ đó. Bảng Giao ban/Sổ tay KHÔNG phải thẻ Anki
+   (chỉ tự kiểm tra Nhớ/Quên). Rồi `node artifact/tools/live-data.js story <scratch>/data.json <scratch>/st.json`, inline + publish như C.8–C.9.
 5. Trạng thái đọc lưu ở db `story/<môn>` + bản sao localStorage `pt.st.<môn>`: `pos` (đọc truyện), `posT` (Chỉ bảng),
-   `read` (% từng quyển), `marks` (bookmark), `hl` (highlight: id khối + vị trí ký tự + ghi chú).
-   Bản nào `at` mới hơn thắng cả gói. Nút ôn thẻ chỉ hiện khi pack của môn (`anki` trong config) có thẻ bài đó.
+   `read` (% từng quyển), `marks` (bookmark), `qz` (Nhớ/Quên theo id câu), `hl` (highlight: id khối + vị trí ký tự + ghi chú).
+   Bản nào `at` mới hơn thắng cả gói. Nút "Ôn thẻ Bài N" chỉ hiện khi pack của môn (`anki` trong config) có thẻ bài đó.
    "Tải để đọc offline" chép ảnh `pgimg` vào IndexedDB `pt-img` của máy; trang không tự mở được khi mất mạng (chạy trong claude.ai).
 
 ## Sửa code trang
