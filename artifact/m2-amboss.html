@@ -1465,7 +1465,8 @@ function replaceImg(b) {
    Thẻ cũ lập lịch bằng SM-2 (chưa có s/d) được chuyển êm ở lần ôn đầu: s ≈ khoảng cách cũ.
    Mỗi lượt ôn ghi vào rl/<YYYYMMDD> để sau này tối ưu tham số theo trí nhớ của Vy. */
 /* ------------------------------------------------------------------ */
-const SRS = { learn: [1, 10], relearn: [10], maxIvl: 3650 };
+// bước học như Anki mặc định: thẻ mới 1′ → 10′ → 1 ngày; Dễ ngay = 4 ngày; quên thì học lại 10′
+const SRS = { learn: [1, 10], relearn: [10], grad: 1, easy: 4, maxIvl: 3650 };
 const FW = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
 const F_DECAY = -0.5, F_FACTOR = 19 / 81, GRADE = { again: 1, hard: 2, good: 3, easy: 4 };
 const clampD = (d) => Math.min(10, Math.max(1, d));
@@ -1489,9 +1490,14 @@ function schedule(prev, rating, now = Date.now()) {
   if (learning) {
     const steps = prev.state === "relearning" ? SRS.relearn : SRS.learn;
     if (g === 1) { c.state = prev.state === "relearning" ? "relearning" : "learning"; c.step = 0; c.due = now + steps[0] * MIN; return c; }
-    const nx = (prev.step || 0) + (g === 3 ? 1 : 0);
-    if (g !== 4 && nx < steps.length) { c.state = prev.state === "new" ? "learning" : prev.state; c.step = nx; c.due = now + steps[nx] * MIN; return c; }
-    c.state = "review"; c.step = 0; c.ivl = fsrsIvl(c.s); c.due = now + c.ivl * DAY; return c;
+    const st = prev.step || 0;
+    // Khó: bước đầu = trung bình 2 bước (1′,10′ → 6′), chỉ 1 bước thì ×1,5; bước sau giữ nguyên bước đó (như Anki)
+    if (g === 2) { c.state = prev.state === "new" ? "learning" : prev.state; c.step = st; c.due = now + (st ? steps[st] : steps.length > 1 ? (steps[0] + steps[1]) / 2 : steps[0] * 1.5) * MIN; return c; }
+    if (g === 3 && st + 1 < steps.length) { c.state = prev.state === "new" ? "learning" : prev.state; c.step = st + 1; c.due = now + steps[st + 1] * MIN; return c; }
+    // ra khỏi bước học: thẻ mới → 1 ngày (Dễ: 4 ngày); thẻ học lại → theo FSRS
+    c.state = "review"; c.step = 0;
+    c.ivl = prev.state === "relearning" ? fsrsIvl(c.s) : g === 4 ? SRS.easy : SRS.grad;
+    c.due = now + c.ivl * DAY; return c;
   }
   if (g === 1) { c.state = "relearning"; c.lapses = (prev.lapses || 0) + 1; c.step = 0; c.due = now + SRS.relearn[0] * MIN; return c; }
   const ivl = fsrsIvl(c.s);

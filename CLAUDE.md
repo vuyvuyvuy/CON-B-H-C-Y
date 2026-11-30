@@ -127,7 +127,7 @@ Kho db riêng:
 - Nhập Ankiphil: gắn Tag theo tag `$Lernpläne::100-Tage::NNN`, chọn chương trong Tag theo tên (xem `bestInDay`)
 
 Prompt: quy tắc soạn thẻ kiến thức ở `artifact/m2/prompts/the-kien-thuc.md` (nhúng lúc build); bài dễ hiểu `EASY_PROMPT` trong trang.
-SRS: FSRS-5 tham số mặc định (`schedule` trong trang; `cfg.ret` mức nhớ mong muốn), bước học 1′/10′; nhật ký ôn ở `rl/<YYYYMMDD>` {l:[[id, nút, ngày cách, giờ, ms]]} để sau tối ưu tham số. Thẻ "!Hammer" ra trước. Thẻ kiến thức/apkg chỉ vào hàng ôn khi chương "Đọc xong".
+SRS: FSRS-5 tham số mặc định (`schedule` trong trang; `cfg.ret` mức nhớ mong muốn), bước học như Anki mặc định (1′/10′, ra bước học: Được 1 ngày, Dễ 4 ngày, Khó 6′), sau đó FSRS; nhật ký ôn ở `rl/<YYYYMMDD>` {l:[[id, nút, ngày cách, giờ, ms]]} để sau tối ưu tham số. Thẻ "!Hammer" ra trước. Thẻ kiến thức/apkg chỉ vào hàng ôn khi chương "Đọc xong".
 
 Bài AMBOSS Vy gửi dạng ảnh chụp PDF: OCR bằng `artifact/m2/tools/ocr-amboss.py` (cách dùng ở đầu file), ghi db bằng `ArtifactData` batch.
 
