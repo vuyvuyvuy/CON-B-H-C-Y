@@ -2615,11 +2615,13 @@ function stLoad(code) {          // bản local mở ngay; bản db mới hơn (
   }).catch(() => {});
 }
 const stTimers = {};
+function stFlush() { for (const code of Object.keys(stTimers)) { clearTimeout(stTimers[code]); delete stTimers[code]; const st = stState(code); if (S.db) write("story/" + code, () => S.db.doc("story/" + code).set(st)).catch(() => {}); } }
+addEventListener("pagehide", stFlush); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") stFlush(); });
 function stSave(code) {
   const st = stState(code); st.at = Date.now();
   try { localStorage.setItem("pt.st." + code, JSON.stringify(st)); } catch {}
   clearTimeout(stTimers[code]);
-  stTimers[code] = setTimeout(() => { if (S.db && navigator.onLine !== false) write("story/" + code, () => S.db.doc("story/" + code).set(st)).catch(() => {}); }, 1500);
+  stTimers[code] = setTimeout(() => { delete stTimers[code]; if (S.db && navigator.onLine !== false) write("story/" + code, () => S.db.doc("story/" + code).set(st)).catch(() => {}); }, 1500);
 }
 function stWhere(code, pos) {    // "Quyển 5, Chương 14"
   const b = pos && stBook(code, pos.b); if (!b) return "";
@@ -2664,14 +2666,14 @@ function viewStories(codes = Object.keys(S.stories)) {
     const s = S.stories[code], st = stState(code), tbm = stPref.mode === "tb", p0 = st[stPosKey()], p1 = p0 && stBook(code, p0.b) ? p0 : null, pos = (!tbm && stNext(code, p1)) || p1;
     return `<section class="stack">
       <div><p class="eyebrow">${esc(s.subject)}</p><h1>${esc(s.series)}</h1></div>
-      <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}" ${pos ? `data-i="${pos.i}"` : ""}>${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
+      <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}" ${pos ? `data-i="${pos.i}" data-n="${pos.n || 0}" data-f="${pos.f || 0}"` : ""}>${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
         <button class="btn" data-act="st-mode">${tbm ? "Chế độ: Chỉ bảng" : "Chế độ: Đọc truyện"}</button></div>
       <div class="row">${stLechPanel(code)}${stHlLib(code)}${stOffBtn(code)}</div>
       ${S.stH === code ? stHlList(code) : ""}
       <div class="st-books">${s.books.map((b) => {
         const nc = stChaps(b).length, dc = stChDone(code, b), r = nc ? dc / nc : st.read[b.f] || 0, done = nc ? dc === nc : r >= 0.98;
         const A = s.anki && b.anki && Object.values(S.pack[s.anki]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === b.anki);
-        return `<div class="casecard" style="cursor:default"><button class="st-bk" data-act="st-open" data-code="${code}" data-b="${b.f}" data-top="1">
+        return `<div class="casecard" style="cursor:default"><button class="st-bk" data-act="st-open" data-code="${code}" data-b="${b.f}" ${p1?.b === b.f ? "" : 'data-top="1"'}>
           <b>${done ? "✓ " : ""}${esc(b.title)}</b>
           <span class="note">${b.chapters.length ? esc(b.chapters.map((c) => c.split(" · ")[1] || c).join(" · ")) : "Văn án · nhân vật · cách đọc · đề cương"}</span>
           <span class="st-pbar"><i style="width:${Math.round(r * 100)}%"></i></span>
@@ -2828,14 +2830,14 @@ function stPaint() {
 function stSelBar() {
   const sel = getSelection(), bar = $("#st-sel"); if (!bar) return;
   const r = sel.rangeCount && sel.getRangeAt(0);
-  const hide = () => { bar.hidden = true; ST.sel = null; };
+  const hide = () => { const left = 4000 - (Date.now() - (ST.selAt || 0)); if (ST.sel && left > 0) { clearTimeout(ST.selT); ST.selT = setTimeout(stSelBar, left + 50); return; } bar.hidden = true; ST.sel = null; };
   if (!r || r.collapsed || !$("#st-cols")?.contains(r.commonAncestorContainer)) return hide();
   const blk = (r.startContainer.nodeType === 3 ? r.startContainer.parentElement : r.startContainer).closest("[data-i]"); if (!blk) return hide();
   const s = stOffset(blk, r.startContainer, r.startOffset);
   // shortcut: chọn tràn qua nhiều khối thì chỉ bôi tới hết khối đầu
   const e = blk.contains(r.endContainer) ? stOffset(blk, r.endContainer, r.endOffset) : stTexts(blk).reduce((a, n) => a + n.length, 0);
   if (e <= s) return hide();
-  ST.sel = { i: blk.dataset.i, s, e, txt: r.toString().trim().slice(0, 400) };
+  ST.sel = { i: blk.dataset.i, s, e, txt: r.toString().trim().slice(0, 400) }; ST.selAt = Date.now();
   const rc = r.getBoundingClientRect(), H = innerHeight;
   bar.hidden = false; bar.style.top = (rc.bottom + 56 < H ? rc.bottom + 10 : Math.max(8, rc.top - 52)) + "px";
   bar.style.left = Math.max(8, Math.min(innerWidth - bar.offsetWidth - 8, rc.left + rc.width / 2 - bar.offsetWidth / 2)) + "px";
@@ -2848,7 +2850,7 @@ function stHlPanel(id) {
     <textarea id="st-note" rows="4" placeholder="Ghi chú ngắn…" aria-label="Ghi chú">${esc(h.note || "")}</textarea>
     <div class="row" style="gap:6px;margin-top:8px"><button class="st-x" data-st="hl-save" data-h="${id}">Lưu ghi chú</button><button class="st-x" data-st="hl-del" data-h="${id}">Xoá highlight</button></div>`;
 }
-function stClose() { ST.open = false; $("#story").hidden = true; $("#story").removeAttribute("style"); document.documentElement.classList.remove("st-lock"); render(); }
+function stClose() { stFlush(); ST.open = false; $("#story").hidden = true; $("#story").removeAttribute("style"); document.documentElement.classList.remove("st-lock"); render(); }
 /* Chia trang: mỗi cột rộng đúng một màn hình. Sau khi trình duyệt chia cột, chèn lại hàng tiêu đề ở đầu mỗi trang có bảng bị tách. */
 // iPhone: khung trang (layout viewport) có thể rộng hơn phần thấy được -> ghim #story đúng vào vùng nhìn thấy
 function stFit() {
@@ -2899,7 +2901,7 @@ function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ 
   p = Math.max(0, Math.min(ST.pages - 1, p)); ST.page = p;
   const view = $("#st-view"); view.scrollLeft = view.scrollTop = 0;   // iOS có thể tự cuộn khung; trang chỉ đổi bằng transform
   const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
-  ST.at = keep || stAnchor(p);
+  ST.at = { ...(keep || stAnchor(p)), b: ST.book.f };   // luôn kèm id quyển, thiếu thì lần sau mở lại về đầu quyển
   if (!keep) { bumpStreak(S.stories[ST.code]?.anki || "?"); clearTimeout(ST.statT); ST.statT = setTimeout(saveStats, 5000); }   // lật trang = đang học: tính giờ học + streak của môn
   const st = stState(ST.code); st[stPosKey()] = ST.at;
   if (stPref.mode !== "tb") {
@@ -2946,9 +2948,9 @@ function stAct(a, d) {
     case "fs": stPref.fs = Math.max(14, Math.min(30, stPref.fs + +d.d)); stPrefSave(); stRelayout(); break;
     case "theme": stPref.theme = d.t; stPrefSave(); $("#story").dataset.theme = d.t; stBars(); break;
     case "hl": {
-      if (!ST.sel) break;
-      const st = stState(ST.code), h = { id: uid("h"), b: ST.book.f, ...ST.sel, note: "", at: Date.now() };
-      st.hl.push(h); stSave(ST.code); getSelection().removeAllRanges(); $("#st-sel").hidden = true; ST.sel = null;
+      if (!ST.sel) { if (Date.now() - (ST.hlAt || 0) > 1500) toast("Chọn lại đoạn chữ rồi bấm Bôi vàng."); break; }
+      const st = stState(ST.code), h = { id: uid("h"), b: ST.book.f, ...ST.sel, note: "", at: Date.now() }; ST.hlAt = Date.now();
+      st.hl.push(h); stSave(ST.code); getSelection().removeAllRanges(); $("#st-sel").hidden = true; ST.sel = null; toast("Đã bôi vàng.");
       stFill(); stRelayout(); if (d.note) stHlPanel(h.id); break;
     }
     case "hl-save": { const h = stState(ST.code).hl.find((x) => x.id === d.h); if (h) { h.note = $("#st-note").value.trim().slice(0, 500); stSave(ST.code); } $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
@@ -3001,7 +3003,7 @@ document.addEventListener("selectionchange", () => { if (ST.open) { clearTimeout
 // iPad/iPhone: chạm vào nút làm mất vùng chọn trước khi kịp "click" -> bôi ngay lúc chạm xuống, giữ vùng chọn
 const stSelTap = (ev) => { const b = ev.target.closest?.("#st-sel [data-st]"); if (!b || !ST.open) return; ev.preventDefault(); stAct(b.dataset.st, b.dataset); };
 document.addEventListener("touchstart", stSelTap, { passive: false, capture: true });
-document.addEventListener("mousedown", stSelTap, true);
+document.addEventListener("mousedown", stSelTap, true); document.addEventListener("pointerdown", stSelTap, true);
 document.addEventListener("pointerdown", (ev) => { if (ev.target.closest?.("#st-sel")) ev.preventDefault(); });   // giữ vùng chọn khi bấm nút
 addEventListener("online", () => { for (const c in S.story) stSave(c); });
 let stTouch = null;
