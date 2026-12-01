@@ -2581,7 +2581,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 100;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 101;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
@@ -3009,8 +3009,9 @@ const stSelTap = (ev) => {
   if (!ST.open) return; const bar = $("#st-sel"); if (!bar || bar.hidden) return;
   const t = ev.changedTouches?.[0] || ev, x = t.clientX, y = t.clientY;
   const b = ev.target.closest?.("#st-sel [data-st]") || [...bar.querySelectorAll("[data-st]")].find((e) => { const r = e.getBoundingClientRect(); return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6; });
-  if (!b) return; ev.preventDefault(); stAct(b.dataset.st, b.dataset);
+  if (!b) return; ev.preventDefault(); ev.stopPropagation(); stAct(b.dataset.st, b.dataset);
 };
+document.addEventListener("click", stSelTap, true);   // iPhone: khi đang chọn chữ chỉ còn "click", và click có thể rơi vào phần tử bên dưới nút
 document.addEventListener("touchend", stSelTap, { passive: false, capture: true });
 document.addEventListener("touchstart", stSelTap, { passive: false, capture: true });
 document.addEventListener("mousedown", stSelTap, true); document.addEventListener("pointerdown", stSelTap, true);
