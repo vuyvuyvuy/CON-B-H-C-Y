@@ -2319,7 +2319,7 @@ document.addEventListener("click", async (ev) => {
   const a = el.dataset.act, d = el.dataset;
   switch (a) {
     case "tab": go(d.id); break;
-    case "st-open": stOpen(d.code, d.b, d.i ? { i: d.i, n: +d.n || 0, f: +d.f || 0, r: d.r } : d.top ? { i: stBook(d.code, d.b)?.blocks[0].i, f: 0 } : null); break;
+    case "st-open": stOpen(d.code, d.b, d.i ? { i: d.i, n: +d.n || 0, f: +d.f || 0, r: d.r, ...(d.sig ? { p: +d.p, sig: d.sig } : {}) } : d.top ? { i: stBook(d.code, d.b)?.blocks[0].i, f: 0 } : null); break;
     case "st-mode": stPref.mode = stPref.mode === "tb" ? "story" : "tb"; stPrefSave(); render(); break;
     case "st-hl": S.stH = d.code || null; S.stHmd = false; render(); break;
     case "st-hl-md": S.stHmd = !S.stHmd; render(); break;
@@ -2581,7 +2581,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 99;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 100;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
@@ -2664,10 +2664,10 @@ function stNext(code, pos) {   // chương chưa xong đầu tiên kể từ ch�
 function viewStories(codes = Object.keys(S.stories)) {
   if (!codes.length) return `<div class="empty"><h2>Chưa có truyện nào</h2><p class="muted">Truyện ôn của từng môn sẽ hiện ở đây.</p></div>`;
   return codes.map((code) => {
-    const s = S.stories[code], st = stState(code), tbm = stPref.mode === "tb", p0 = st[stPosKey()], p1 = p0 && stBook(code, p0.b) ? p0 : null, pos = (!tbm && stNext(code, p1)) || p1;
+    const s = S.stories[code], st = stState(code), tbm = stPref.mode === "tb", p0 = st[stPosKey()], p1 = p0 && stBook(code, p0.b) ? p0 : null, pos = p1;
     return `<section class="stack">
       <div><p class="eyebrow">${esc(s.subject)}</p><h1>${esc(s.series)}</h1></div>
-      <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}" ${pos ? `data-i="${pos.i}" data-n="${pos.n || 0}" data-f="${pos.f || 0}"` : ""}>${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
+      <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}" ${pos ? `data-i="${pos.i}" data-n="${pos.n || 0}" data-f="${pos.f || 0}" data-p="${pos.p ?? ""}" data-sig="${esc(pos.sig || "")}"` : ""}>${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
         <button class="btn" data-act="st-mode">${tbm ? "Chế độ: Chỉ bảng" : "Chế độ: Đọc truyện"}</button></div>
       <div class="row">${stLechPanel(code)}${stHlLib(code)}${stOffBtn(code)}</div>
       ${S.stH === code ? stHlList(code) : ""}
@@ -2864,7 +2864,7 @@ function stLayout() {
   stFit();
   const view = $("#st-view"), cols = $("#st-cols");
   const W = view.clientWidth, H = view.clientHeight, P = Math.max(20, (W - 680) / 2), T = 40, B = 40;
-  ST.W = W;
+  ST.W = W; ST.sig = [W, H, stPref.fs, stPref.mode, ST.book.f].join("x");
   Object.assign(cols.style, { left: P + "px", top: T + "px", width: W - 2 * P + "px", height: H - T - B + "px", columnWidth: W - 2 * P + "px", columnGap: 2 * P + "px", fontSize: stPref.fs + "px", transition: "none", transform: "none" });
   cols.style.setProperty("--imgh", Math.round((H - T - B) * 0.5) + "px");
   cols.querySelectorAll(".st-tr.rep").forEach((x) => x.remove());
@@ -2887,6 +2887,7 @@ function stLayout() {
   ST.pages = pg($("#st-end").getBoundingClientRect()) + 1;
 }
 function stPageOf(at) {
+  if (at?.sig && at.sig === ST.sig && at.p >= 0 && at.p < ST.pages) return at.p;   // cùng máy, cùng cỡ chữ/khổ trang: về đúng số trang cũ
   let k = ST.blk.findIndex((b) => b.i === at?.i); if (k < 0) k = Math.min(at?.n || 0, ST.blk.length - 1);
   const b = ST.blk[k]; return Math.min(ST.pages - 1, b.s + Math.floor((at?.f || 0) * (b.e - b.s + 1)));
 }
@@ -2903,7 +2904,7 @@ function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ 
   p = Math.max(0, Math.min(ST.pages - 1, p)); ST.page = p;
   const view = $("#st-view"); view.scrollLeft = view.scrollTop = 0;   // iOS có thể tự cuộn khung; trang chỉ đổi bằng transform
   const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
-  ST.at = { ...(keep || stAnchor(p)), b: ST.book.f };   // luôn kèm id quyển, thiếu thì lần sau mở lại về đầu quyển
+  ST.at = { ...(keep || stAnchor(p)), b: ST.book.f, p, sig: ST.sig };   // luôn kèm id quyển, thiếu thì lần sau mở lại về đầu quyển
   if (!keep) { bumpStreak(S.stories[ST.code]?.anki || "?"); clearTimeout(ST.statT); ST.statT = setTimeout(saveStats, 5000); }   // lật trang = đang học: tính giờ học + streak của môn
   const st = stState(ST.code); st[stPosKey()] = ST.at;
   if (stPref.mode !== "tb") {
