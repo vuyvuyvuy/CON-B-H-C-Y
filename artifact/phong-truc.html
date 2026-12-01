@@ -2588,7 +2588,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 102;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 103;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
@@ -2938,7 +2938,7 @@ function stBars() {
     <span class="note" style="color:var(--smut)">Trang ${p + 1}/${ST.pages} · còn khoảng ${Math.max(1, Math.round(left / 230))} phút chương này · bản ${ST_VER}</span>
     <div class="row" style="gap:6px"><button data-st="fs" data-d="-1" aria-label="Chữ nhỏ hơn">A−</button><button data-st="fs" data-d="1" aria-label="Chữ to hơn">A+</button>
     ${[["light", "Trắng"], ["sepia", "Sepia"], ["dark", "Tối"]].map(([t, l]) => `<button data-st="theme" data-t="${t}" aria-pressed="${stPref.theme === t}">${l}</button>`).join("")}</div>
-    <div class="row" style="gap:6px"><button data-st="mode" data-m="story" aria-pressed="${stPref.mode !== "tb"}">Đọc truyện</button><button data-st="mode" data-m="tb" aria-pressed="${stPref.mode === "tb"}">Chỉ bảng</button><button data-st="quiz" aria-pressed="${stPref.quiz}">Tự kiểm tra: ${stPref.quiz ? "bật" : "tắt"}</button><button data-st="autohl" aria-pressed="${!!stPref.autoHl}">Chọn chữ là bôi: ${stPref.autoHl ? "bật" : "tắt"}</button></div>`;
+    <div class="row" style="gap:6px"><button data-st="mode" data-m="story" aria-pressed="${stPref.mode !== "tb"}">Đọc truyện</button><button data-st="mode" data-m="tb" aria-pressed="${stPref.mode === "tb"}">Chỉ bảng</button><button data-st="quiz" aria-pressed="${stPref.quiz}">Tự kiểm tra: ${stPref.quiz ? "bật" : "tắt"}</button><button data-st="autohl" aria-pressed="${!!stPref.autoHl}">Chạm là bôi: ${stPref.autoHl ? "bật" : "tắt"}</button></div>`;
 }
 function stToc() {
   const s = S.stories[ST.code], panel = $("#st-panel"); panel.hidden = false;
@@ -2979,7 +2979,7 @@ function stAct(a, d) {
       ST.at = p?.b === ST.book.f ? p : { i: ST.book.blocks[0].i, n: 0, f: 0 };
       stFill(); stRelayout(); break;
     }
-    case "autohl": stPref.autoHl = !stPref.autoHl; stPrefSave(); stBars(); toast(stPref.autoHl ? "Bật: chọn xong đoạn chữ (giữ yên 1 giây) là tự bôi vàng." : "Tắt tự bôi."); break;
+    case "autohl": stPref.autoHl = !stPref.autoHl; stPrefSave(); stBars(); toast(stPref.autoHl ? "Bật: chạm vào đoạn văn / ô bảng là bôi vàng cả đoạn/ô. Chạm chỗ đã bôi để ghi chú hoặc xoá." : "Tắt chạm là bôi."); break;
     case "quiz": stPref.quiz = !stPref.quiz; stPrefSave(); stFill(); stRelayout(); break;
     case "qall": document.querySelectorAll(`#st-cols .st-tb[data-i="${d.tb}"] .st-ans`).forEach((c) => { c.classList.add("show"); ST.shown.add(c.parentElement.dataset.q); }); break;
     case "qz": {   // đổi nút trong chỗ, không chia trang lại
@@ -3003,6 +3003,13 @@ document.addEventListener("click", (ev) => {
   if (ev.target.closest(".st-bar, .st-panel")) return;
   if (ST.swiped || !getSelection().isCollapsed) return;
   const hm = ev.target.closest("mark.st-hl"); if (hm) { stHlPanel(hm.dataset.h); return; }
+  if (stPref.autoHl) {
+    const blk = ev.target.closest("#st-cols [data-i]"), cell = ev.target.closest(".st-tr:not(.th):not(.rep) > div") || blk;
+    if (blk && cell && !/^H\d$/.test(blk.tagName) && !ev.target.closest(".st-ans:not(.show), .st-anki")) {
+      const s = stOffset(blk, cell, 0), e = s + stTexts(cell).reduce((a, n) => a + n.length, 0);
+      if (e > s) { ST.sel = { i: blk.dataset.i, s, e, txt: cell.textContent.trim().slice(0, 400) }; stAct("hl", {}); return; }
+    }
+  }
   const ans = ev.target.closest(".st-ans:not(.show)"); if (ans) { ans.classList.add("show"); ST.shown.add(ans.parentElement.dataset.q); return; }
   const img = ev.target.closest(".st-img");
   if (img && img.src) { const o = document.createElement("div"); o.className = "zoom"; const z = document.createElement("img"); z.src = img.src; z.alt = img.alt; o.append(z); document.body.append(o); return; }
