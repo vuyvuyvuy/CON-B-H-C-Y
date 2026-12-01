@@ -2645,25 +2645,37 @@ function stForgotPanel(code) {
         : `<button class="btn big" data-act="st-q-flip">Lật thẻ</button>`}` : `<p class="muted">Không còn câu nào quên. Giỏi.</p>`}
   </section>`;
 }
+// Các chương thật của quyển: [{k: chỉ số ##, i: id khối}] (k khớp khoá chDone "<quyển>:<k>")
+const stChaps = (b) => b.blocks.filter((x) => x.t === "h2").map((x, k) => ({ k, i: x.i, x })).filter((c) => stIsChapter(b, c.x));
+const stChDone = (code, b) => { const d = stState(code).chDone || {}; return stChaps(b).filter((c) => d[b.f + ":" + c.k]).length; };
+function stNext(code, pos) {   // chương chưa xong đầu tiên kể từ chỗ đang đọc; null nếu chỗ đang đọc chưa xong
+  const s = S.stories[code], d = stState(code).chDone || {};
+  const b = pos && stBook(code, pos.b); if (!b) return null;
+  const blk = b.blocks.find((x) => x.i === pos.i) || b.blocks[pos.n || 0];
+  const k = b.blocks.filter((x) => x.t === "h2").findIndex((x) => blk && x.c === blk.c);
+  if (k < 0 || (!d[b.f + ":" + k] && stIsChapter(b, b.blocks.filter((x) => x.t === "h2")[k]))) return null;
+  for (const bb of s.books.slice(s.books.indexOf(b))) for (const c of stChaps(bb))
+    if (!d[bb.f + ":" + c.k] && (bb !== b || c.k > k)) return { b: bb.f, i: c.i, n: 0, f: 0 };
+  return null;
+}
 function viewStories(codes = Object.keys(S.stories)) {
   if (!codes.length) return `<div class="empty"><h2>Chưa có truyện nào</h2><p class="muted">Truyện ôn của từng môn sẽ hiện ở đây.</p></div>`;
   return codes.map((code) => {
-    const s = S.stories[code], st = stState(code), tbm = stPref.mode === "tb", p0 = st[stPosKey()], pos = p0 && stBook(code, p0.b) ? p0 : null;
+    const s = S.stories[code], st = stState(code), tbm = stPref.mode === "tb", p0 = st[stPosKey()], p1 = p0 && stBook(code, p0.b) ? p0 : null, pos = (!tbm && stNext(code, p1)) || p1;
     return `<section class="stack">
       <div><p class="eyebrow">${esc(s.subject)}</p><h1>${esc(s.series)}</h1></div>
-      <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}">${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
+      <div class="row"><button class="btn red big" data-act="st-open" data-code="${code}" data-b="${pos ? pos.b : s.books[0].f}" ${pos ? `data-i="${pos.i}"` : ""}>${pos ? `${tbm ? "Ôn bảng tiếp" : "Đọc tiếp"}: ${esc(stWhere(code, pos))}` : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</button>
         <button class="btn" data-act="st-mode">${tbm ? "Chế độ: Chỉ bảng" : "Chế độ: Đọc truyện"}</button></div>
       <div class="row">${stLechPanel(code)}${stHlLib(code)}${stOffBtn(code)}</div>
       ${S.stH === code ? stHlList(code) : ""}
-      ${stForgotPanel(code)}
       <div class="st-books">${s.books.map((b) => {
-        const r = st.read[b.f] || 0, done = r >= 0.98;
+        const nc = stChaps(b).length, dc = stChDone(code, b), r = nc ? dc / nc : st.read[b.f] || 0, done = nc ? dc === nc : r >= 0.98;
         const A = s.anki && b.anki && Object.values(S.pack[s.anki]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === b.anki);
         return `<div class="casecard" style="cursor:default"><button class="st-bk" data-act="st-open" data-code="${code}" data-b="${b.f}" data-top="1">
           <b>${done ? "✓ " : ""}${esc(b.title)}</b>
           <span class="note">${b.chapters.length ? esc(b.chapters.map((c) => c.split(" · ")[1] || c).join(" · ")) : "Văn án · nhân vật · cách đọc · đề cương"}</span>
           <span class="st-pbar"><i style="width:${Math.round(r * 100)}%"></i></span>
-          <span class="note">${done ? "Đã đọc xong" : r ? `Đã đọc ${Math.round(r * 100)}%` : "Chưa đọc"}${(() => { const m = stRemember(code, b.f); return m.ok + m.bad ? ` · nhớ ${m.ok}/${m.n} câu` : ""; })()}</span></button>
+          <span class="note">${done ? "Đã đọc xong" : nc ? (dc ? `Xong ${dc}/${nc} chương` : (st.read[b.f] ? `Đang đọc · 0/${nc} chương` : "Chưa đọc")) : r ? `Đã đọc ${Math.round(r * 100)}%` : "Chưa đọc"}</span></button>
           ${A ? `<button class="btn small" style="justify-self:start" data-act="st-anki" data-code="${s.anki}" data-l="${b.anki}">Ôn thẻ ${esc(stShort(lessonName(s.anki, b.anki)))}</button>` : ""}</div>`;
       }).join("")}</div>
       ${st.marks.length ? `<div class="panel stack"><h3>Bookmark</h3>${st.marks.map((m, k) => `<div class="row between" style="flex-wrap:nowrap">
@@ -2748,8 +2760,8 @@ function stBlockHTML(x) {
       const cols = x.head.length === 2 ? "minmax(0,2fr) minmax(0,3fr)" : `repeat(${x.head.length},minmax(0,1fr))`;
       const quiz = x.rev && stPref.quiz, qz = stState(ST.code).qz;
       const row = (cells, cls, q, k) => `<div class="st-tr ${cls}" style="grid-template-columns:${cols}" ${q ? `data-q="${q}"` : ""} ${k != null ? `data-r="${k}"` : ""}>${cells.map((h, k) =>
-        quiz && q && k ? `<div class="st-ans ${ST.shown.has(q) ? "show" : ""}"><span>${h}</span><span class="st-qb">${[[1, "Nhớ"], [0, "Quên"]].map(([v, l]) => `<button data-st="qz" data-q="${q}" data-v="${v}" aria-pressed="${qz[q]?.v === v}">${l}</button>`).join("")}</span></div>` : `<div>${h}</div>`).join("")}</div>`;
-      return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r, k) => row(r.cells.map((c) => stTag(c.f) + c.h), "", x.rev && r.q, k)).join("")}${quiz ? `<div class="st-tfoot"><button data-st="qall" data-tb="${x.i}">Hiện tất cả</button><span class="st-sum">${stTableSum(x)}</span></div>` : ""}</div>`;
+        quiz && q && k ? `<div class="st-ans ${ST.shown.has(q) ? "show" : ""}"><span>${h}</span></div>` : `<div>${h}</div>`).join("")}</div>`;
+      return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r, k) => row(r.cells.map((c) => stTag(c.f) + c.h), "", x.rev && r.q, k)).join("")}${quiz ? `<div class="st-tfoot"><button data-st="qall" data-tb="${x.i}">Hiện tất cả</button></div>` : ""}</div>`;
     }
     default: return `<p class="${x.f ? "st-f" + x.f : ""}" data-i="${x.i}">${stTag(x.f)}${x.h}</p>`;
   }
@@ -2944,6 +2956,8 @@ function stAct(a, d) {
     case "chdeck": {
       const A = stAnkiLesson(); if (!A) break;
       const h2 = ST.book.blocks.filter((x) => x.t === "h2")[+d.c];
+      { const st = stState(ST.code), k = ST.book.blocks.filter((x) => x.t === "h2").findIndex((x) => x.c === +d.c), key = ST.book.f + ":" + k;
+        if (k >= 0 && !(st.chDone ||= {})[key]) { st.chDone[key] = Date.now(); stSave(ST.code); toast("Xong một chương truyện. Trừ nợ 1 chương."); } }
       stClose(); startDeck(A.code, A.l, new Set(ST.book.chCards[d.c]), stShort(stPlain(h2?.h || ""))); break;
     }
     case "mode": {
