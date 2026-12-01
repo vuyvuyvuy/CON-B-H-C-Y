@@ -2998,6 +2998,10 @@ document.addEventListener("click", (ev) => {
   if (x < 0.25) stGo(ST.page - 1); else if (x > 0.75) stGo(ST.page + 1); else { ST.ui = !ST.ui; stBars(); }
 });
 document.addEventListener("selectionchange", () => { if (ST.open) { clearTimeout(ST.selT); ST.selT = setTimeout(stSelBar, 250); } });
+// iPad/iPhone: chạm vào nút làm mất vùng chọn trước khi kịp "click" -> bôi ngay lúc chạm xuống, giữ vùng chọn
+const stSelTap = (ev) => { const b = ev.target.closest?.("#st-sel [data-st]"); if (!b || !ST.open) return; ev.preventDefault(); stAct(b.dataset.st, b.dataset); };
+document.addEventListener("touchstart", stSelTap, { passive: false, capture: true });
+document.addEventListener("mousedown", stSelTap, true);
 document.addEventListener("pointerdown", (ev) => { if (ev.target.closest?.("#st-sel")) ev.preventDefault(); });   // giữ vùng chọn khi bấm nút
 addEventListener("online", () => { for (const c in S.story) stSave(c); });
 let stTouch = null;
