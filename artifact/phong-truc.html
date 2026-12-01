@@ -298,6 +298,7 @@ details.covers .qlist { margin: 8px 0; }
 .pm-x { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
 
 /* ---------- Đọc truyện: lật trang ngang, mỗi trang là một cột của khối nhiều cột ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iOS không tự phóng chữ (làm tràn cột khi đọc truyện) */
 html.st-lock, html.st-lock body { overflow: hidden; }
 #story { position: fixed; inset: 0; z-index: 40; --sbg: #f4ecd8; --sfg: #3b2f25; --smut: #8a7560; --sline: #d9cbb0; background: var(--sbg); color: var(--sfg); color-scheme: light; }
 #story [hidden] { display: none !important; }
@@ -2835,9 +2836,16 @@ function stHlPanel(id) {
     <textarea id="st-note" rows="4" placeholder="Ghi chú ngắn…" aria-label="Ghi chú">${esc(h.note || "")}</textarea>
     <div class="row" style="gap:6px;margin-top:8px"><button class="st-x" data-st="hl-save" data-h="${id}">Lưu ghi chú</button><button class="st-x" data-st="hl-del" data-h="${id}">Xoá highlight</button></div>`;
 }
-function stClose() { ST.open = false; $("#story").hidden = true; document.documentElement.classList.remove("st-lock"); render(); }
+function stClose() { ST.open = false; $("#story").hidden = true; $("#story").removeAttribute("style"); document.documentElement.classList.remove("st-lock"); render(); }
 /* Chia trang: mỗi cột rộng đúng một màn hình. Sau khi trình duyệt chia cột, chèn lại hàng tiêu đề ở đầu mỗi trang có bảng bị tách. */
+// iPhone: khung trang (layout viewport) có thể rộng hơn phần thấy được -> ghim #story đúng vào vùng nhìn thấy
+function stFit() {
+  const el = $("#story"), vv = window.visualViewport; if (!vv) return;
+  const w = Math.floor(Math.min(vv.width, document.documentElement.clientWidth || vv.width)), h = Math.floor(vv.height);
+  Object.assign(el.style, { left: vv.offsetLeft + "px", top: vv.offsetTop + "px", width: w + "px", height: h + "px", right: "auto", bottom: "auto" });
+}
 function stLayout() {
+  stFit();
   const view = $("#st-view"), cols = $("#st-cols");
   const W = view.clientWidth, H = view.clientHeight, P = Math.max(20, (W - 680) / 2), T = 40, B = 40;
   ST.W = W;
@@ -2997,7 +3005,9 @@ document.addEventListener("keydown", (ev) => {
 document.addEventListener("change", (ev) => { if (ev.target.dataset?.act === "st-q-filter") { S.stQ.f = ev.target.value; S.stQ.k = 0; S.stQ.flip = false; render(); } });
 document.addEventListener("input", (ev) => { if (ev.target.id === "st-range") $("#st-pno").textContent = `${ev.target.value} / ${ST.pages}`; });
 document.addEventListener("change", (ev) => { if (ev.target.id === "st-range") stGo(+ev.target.value - 1, false); });
-let stResize; addEventListener("resize", () => { if (!ST.open) return; clearTimeout(stResize); stResize = setTimeout(stRelayout, 150); });
+let stResize; const stOnResize = () => { if (!ST.open) return; clearTimeout(stResize); stResize = setTimeout(stRelayout, 150); };
+addEventListener("resize", stOnResize); window.visualViewport?.addEventListener("resize", stOnResize);
+window.visualViewport?.addEventListener("scroll", () => { if (ST.open) stFit(); });
 document.fonts?.addEventListener("loadingdone", () => { if (ST.open) stRelayout(); });   // font serif tải sau lần chia trang đầu
 
 /* ------------------------------------------------------------------ */
