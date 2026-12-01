@@ -907,6 +907,12 @@ function resumeBar() {
     const left = P.items.filter((it, j) => j >= P.i && S.questions[it.code]?.[it.id]).length;
     if (left) out.push(`<div class="resume"><span>⏸ ${label} dở: <b>${esc(P.title || "")}</b> · ${P.kind === "anki" ? "thẻ" : "câu"} ${P.i + 1}/${P.items.length}${P.kind === "anki" ? "" : ` · ${Math.max(0, P.hp)} HP`}</span><span class="row"><button class="btn small red" data-act="resume-run" data-id="${slot}">Làm tiếp</button><button class="btn small ghost" data-act="drop-run" data-id="${slot}">Bỏ phiên</button></span></div>`);
   }
+  // truyện đang đọc dở (bộ mới đọc gần nhất): mở lại đúng trang
+  const sc = Object.keys(S.stories || {}).filter((c) => S.story?.[c]?.pos && stBook(c, S.story[c].pos.b)).sort((a, b) => (S.story[b].at || 0) - (S.story[a].at || 0))[0];
+  if (sc && !ST.open && S.story[sc].hideAt !== S.story[sc].at) {
+    const pos = S.story[sc].pos;
+    out.push(`<div class="resume"><span>📖 Truyện đọc dở: <b>${esc(S.stories[sc].series)}</b> · ${esc(stWhere(sc, pos))}${pos.p >= 0 ? ` · trang ${pos.p + 1}` : ""}</span><span class="row"><button class="btn small red" data-act="st-open" data-code="${sc}" data-b="${pos.b}" data-i="${pos.i}" data-n="${pos.n || 0}" data-f="${pos.f || 0}" data-p="${pos.p ?? ""}" data-sig="${esc(pos.sig || "")}">Đọc tiếp</button><button class="btn small ghost" data-act="st-hidebar" data-code="${sc}">Ẩn</button></span></div>`);
+  }
   const R = S.review;
   if (R?.queue?.length && S.tab !== "review") out.push(`<div class="resume"><span>🕯️ Thắp nhang đang dở: còn <b>${R.queue.length}</b> thẻ</span><span class="row"><button class="btn small amber" data-act="tab" data-id="review">Ôn tiếp</button><button class="btn small ghost" data-act="end-review">Bỏ</button></span></div>`);
   return out.join("");
@@ -2320,6 +2326,7 @@ document.addEventListener("click", async (ev) => {
   switch (a) {
     case "tab": go(d.id); break;
     case "st-open": stOpen(d.code, d.b, d.i ? { i: d.i, n: +d.n || 0, f: +d.f || 0, r: d.r, ...(d.sig ? { p: +d.p, sig: d.sig } : {}) } : d.top ? { i: stBook(d.code, d.b)?.blocks[0].i, f: 0 } : null); break;
+    case "st-hidebar": { const st = stState(d.code); st.hideAt = st.at; try { localStorage.setItem("pt.st." + d.code, JSON.stringify(st)); } catch {} render(); break; }
     case "st-mode": stPref.mode = stPref.mode === "tb" ? "story" : "tb"; stPrefSave(); render(); break;
     case "st-hl": S.stH = d.code || null; S.stHmd = false; render(); break;
     case "st-hl-md": S.stHmd = !S.stHmd; render(); break;
@@ -2581,7 +2588,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 101;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 102;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
