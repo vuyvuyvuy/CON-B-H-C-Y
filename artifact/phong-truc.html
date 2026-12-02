@@ -1542,6 +1542,7 @@ function startPractice(code, lesson, mode, n, kind = "all", prio = 0, order = "r
   if (kind === "exam") pool = pool.filter((q) => !isAnki(q) && !isLT(q));
   if (kind === "lt") pool = pool.filter(isLT);
   if (kind === "anki") pool = pool.filter(isAnki);
+  if (kind === "quiz") pool = pool.filter((q) => !isAnki(q));   // cuối chương truyện: đề cũ + tình huống + trắc nghiệm LT của bài
   if (prio) pool = pool.filter((q) => !q.prio || q.prio >= prio);
   if (mode === "wrong") pool = pool.filter((q) => q.wrong > 0);
   if (mode === "new") pool = pool.filter((q) => !q.seen);
@@ -1549,7 +1550,7 @@ function startPractice(code, lesson, mode, n, kind = "all", prio = 0, order = "r
   if (!pool.length) { toast(mode === "wrong" ? "Không có câu nào từng sai ở đây. Hiếm có." : "Không còn câu nào khớp bộ lọc."); return; }
   const sorted = order === "year" ? [...pool].sort(byYear) : order === "rep" ? [...pool].sort((a, b) => (repN(b) - repN(a)) || byYear(a, b)) : shuffle(pool);
   const items = sorted.slice(0, n).map((q) => ({ id: q.id, code }));
-  const title = `${S.subjects[code].name}${lesson ? " · " + lessonName(code, lesson) : ""}`;
+  const title = `${S.subjects[code]?.name || code}${lesson ? " · " + lessonName(code, lesson) : ""}`;
   S.subject = code;
   stashRun();
   S.practice = { code, lesson, mode, kind, prio, items, i: 0, hp: 100, patient: pick(PATIENTS), patientNo: 1, right: 0, wrongCount: 0, answeredCount: 0, killed: 0, sessionWrong: [], startedAt: Date.now(), qStart: Date.now(), title };
@@ -1874,7 +1875,7 @@ const casePatient = (c) => c.setting.match(/^((?:Bé|Anh|Chị|Ông|Bà|Em|Cô|C
 function playItems(code, lesson, items, extra) {
   S.subject = code;
   stashRun();
-  S.practice = { code, lesson, mode: "case", kind: "case", prio: 0, items, i: 0, hp: 100, patientNo: 1, right: 0, wrongCount: 0, answeredCount: 0, killed: 0, sessionWrong: [], startedAt: Date.now(), qStart: Date.now(), title: `${S.subjects[code].name} · ${lessonName(code, lesson)}`, ...extra };
+  S.practice = { code, lesson, mode: "case", kind: "case", prio: 0, items, i: 0, hp: 100, patientNo: 1, right: 0, wrongCount: 0, answeredCount: 0, killed: 0, sessionWrong: [], startedAt: Date.now(), qStart: Date.now(), title: `${S.subjects[code]?.name || code} · ${lessonName(code, lesson)}`, ...extra };
   S.tab = "cases";
   render();
   window.scrollTo({ top: 0 });
@@ -2591,7 +2592,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 109;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 110;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { let st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 };
@@ -2808,11 +2809,15 @@ function stAnkiLesson() {   // bài Anki ứng với quyển đang mở, chỉ k
   const code = S.stories[ST.code]?.anki, l = ST.book.anki;
   return code && l && Object.values(S.pack[code]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === l) ? { code, l } : null;
 }
+const stCases = (A) => Object.values(S.caseById || {}).filter((c) => c.code === A.code && c.lesson === A.l && c.qs?.length);
 function stFill() {   // cuối mỗi chương: nút ôn đúng các thẻ Anki của chương (chia sẵn bằng map-story-cards.js)
   const vis = stVisible(ST.book.blocks), A = stAnkiLesson();
   const btn = (c) => { const ids = A && ST.book.chCards?.[c]; if (!ids?.length) return "";
     const qq = ids.map((id) => S.questions[A.code]?.[id]).filter(Boolean), due = qq.filter((q) => q.seen && isDue(q)).length, nw = qq.filter((q) => !q.seen).length;
-    return `<p class="st-anki"><button data-st="chdeck" data-c="${c}">Ôn ${qq.length} thẻ Anki của chương${due + nw ? ` · ${due} đến hạn, ${nw} mới` : " · đã học hết"}</button></p>`; };
+    const nq = qs(A.code).filter((q) => q.lesson === A.l && !isAnki(q)).length;
+    return `<p class="st-anki"><button data-st="chdeck" data-c="${c}">Ôn ${qq.length} thẻ Anki của chương${due + nw ? ` · ${due} đến hạn, ${nw} mới` : " · đã học hết"}</button></p>`
+      + (nq ? `<p class="st-anki"><button data-st="chquiz" style="background:#2f6f9f">Làm trắc nghiệm của bài · ${Math.min(20, nq)}/${nq} câu</button></p>` : "")
+      + stCases(A).map((x) => `<p class="st-anki"><button data-st="chcase" data-id="${x.id}" style="background:#2f6f9f">Làm ca tình huống: ${esc(x.title)} · ${x.qs.length} câu</button></p>`).join(""); };
   $("#st-cols").innerHTML = vis.map((x, k) => stBlockHTML(x) + (x.c >= 0 && (k === vis.length - 1 || vis[k + 1].t === "h2") ? btn(x.c) : "")).join("") + `<span id="st-end"></span>`;
   stPaint();
 }
@@ -2974,6 +2979,8 @@ function stAct(a, d) {
     }
     case "hl-save": { const h = stState(ST.code).hl.find((x) => x.id === d.h); if (h) { h.note = $("#st-note").value.trim().slice(0, 500); stSave(ST.code); } $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
     case "hl-del": { const st = stState(ST.code); st.hl = st.hl.filter((x) => x.id !== d.h); stSave(ST.code); $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
+    case "chcase": { stClose(); playCase(d.id); break; }
+    case "chquiz": { const A = stAnkiLesson(); if (!A) break; stClose(); startPractice(A.code, A.l, "mix", 20, "quiz"); break; }
     case "chdeck": {
       const A = stAnkiLesson(); if (!A) { toast("Chưa tìm thấy thẻ Anki của bài này."); break; }
       const h2 = ST.book.blocks.filter((x) => x.t === "h2")[+d.c];
