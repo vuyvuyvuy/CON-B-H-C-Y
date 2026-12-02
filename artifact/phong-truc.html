@@ -85,7 +85,7 @@ input[type=text], input[type=number], input[type=datetime-local], select, textar
 textarea { min-height: 220px; resize: vertical; font: 13px/1.5 var(--font-mono); }
 .empty { border: 1px dashed var(--line); border-radius: var(--r); padding: 26px 18px; text-align: center; display: grid; gap: 8px; justify-items: center; }
 .note { font-size: 13px; color: var(--muted); }
-.toast { width: max-content; position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--ink-on-light); padding: 9px 16px; border-radius: 99px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); }
+.toast { width: max-content; position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--ink-on-light); padding: 9px 16px; border-radius: 99px; font-weight: 600; z-index: 60; max-width: calc(100% - 32px); }   /* trên cả trình đọc truyện (#story z 40) */
 
 /* ---------- đếm ngược ---------- */
 .hero { border-color: color-mix(in srgb, var(--alarm) 45%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--alarm) 14%, var(--panel)) 0%, var(--panel) 55%); display: grid; gap: 12px; }
@@ -536,6 +536,9 @@ async function fillLecture(code, q) {
 }
 
 let toastTimer;
+// lỗi chạy ngầm thì hiện ra để biết (trên điện thoại không có console)
+addEventListener("error", (e) => { try { toast("Lỗi: " + (e.message || e.error) + (e.lineno ? " (dòng " + e.lineno + ")" : "")); } catch {} });
+addEventListener("unhandledrejection", (e) => { try { const m = String(e.reason?.message || e.reason || ""); if (m && !/network|fetch|load/i.test(m)) toast("Lỗi: " + m.slice(0, 160)); } catch {} });
 function toast(msg) {
   const t = $("#toast");
   t.textContent = msg; t.hidden = false;
@@ -2588,7 +2591,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 107;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 108;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
@@ -2970,7 +2973,7 @@ function stAct(a, d) {
     case "hl-save": { const h = stState(ST.code).hl.find((x) => x.id === d.h); if (h) { h.note = $("#st-note").value.trim().slice(0, 500); stSave(ST.code); } $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
     case "hl-del": { const st = stState(ST.code); st.hl = st.hl.filter((x) => x.id !== d.h); stSave(ST.code); $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
     case "chdeck": {
-      const A = stAnkiLesson(); if (!A) break;
+      const A = stAnkiLesson(); if (!A) { toast("Chưa tìm thấy thẻ Anki của bài này."); break; }
       const h2 = ST.book.blocks.filter((x) => x.t === "h2")[+d.c];
       { const st = stState(ST.code), k = ST.book.blocks.filter((x) => x.t === "h2").findIndex((x) => x.c === +d.c), key = ST.book.f + ":" + k;
         if (k >= 0 && !(st.chDone ||= {})[key]) { st.chDone[key] = Date.now(); stSave(ST.code); toast("Xong một chương truyện. Trừ nợ 1 chương."); } }
