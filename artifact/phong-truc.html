@@ -2588,7 +2588,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 105;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 106;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
@@ -3044,7 +3044,9 @@ document.addEventListener("pointerdown", (ev) => { if (ev.target.closest?.("#st-
 addEventListener("online", () => { for (const c in S.story) stSave(c); });
 let stTouch = null;
 // iPad/iPhone: chặn cuộn gốc của trình duyệt trong vùng đọc, nếu không vuốt sẽ cuộn khung (touchcancel) thay vì lật trang
-document.addEventListener("touchmove", (ev) => { if (ST.open && ev.target.closest?.("#st-view") && ev.touches.length === 1 && getSelection().isCollapsed) ev.preventDefault(); }, { passive: false });
+// iPhone: preventDefault trong touchmove làm mất luôn "click" của cú chạm -> chỉ chặn khi ngón tay đã thật sự vuốt (> 8px)
+document.addEventListener("touchmove", (ev) => { if (!ST.open || !stTouch || !ev.target.closest?.("#st-view") || ev.touches.length !== 1 || !getSelection().isCollapsed) return;
+  const t = ev.touches[0]; if (Math.abs(t.clientX - stTouch.x) > 8 || Math.abs(t.clientY - stTouch.y) > 8) ev.preventDefault(); }, { passive: false });
 document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY }; } }, { passive: true });
 document.addEventListener("touchend", (ev) => {
   if (!ST.open || !stTouch || ev.target.closest?.(".st-bar, .st-panel")) return;
