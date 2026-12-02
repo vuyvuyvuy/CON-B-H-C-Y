@@ -2588,7 +2588,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 106;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 107;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { const st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 }; st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
@@ -3001,7 +3001,7 @@ function stAct(a, d) {
     }
   }
 }
-document.addEventListener("click", (ev) => {
+function stClick(ev) {
   if (!ST.open || !$("#story").contains(ev.target)) return;
   const a = ev.target.closest("[data-st]"); if (a) { stAct(a.dataset.st, a.dataset); return; }
   if (ev.target.closest(".st-bar, .st-panel")) return;
@@ -3020,7 +3020,8 @@ document.addEventListener("click", (ev) => {
   if (!$("#st-panel").hidden) { $("#st-panel").hidden = true; return; }
   const x = ev.clientX / innerWidth;
   if (x < 0.25) stGo(ST.page - 1); else if (x > 0.75) stGo(ST.page + 1); else { ST.ui = !ST.ui; stBars(); }
-});
+}
+document.addEventListener("click", stClick);
 document.addEventListener("selectionchange", () => { if (ST.open) { clearTimeout(ST.autoT); clearTimeout(ST.selT); ST.selT = setTimeout(stSelBar, 250); } });
 // iPad/iPhone: chạm vào nút làm mất vùng chọn trước khi kịp "click" -> bôi ngay lúc chạm xuống, giữ vùng chọn
 const stSelTap = (ev) => {
@@ -3047,12 +3048,17 @@ let stTouch = null;
 // iPhone: preventDefault trong touchmove làm mất luôn "click" của cú chạm -> chỉ chặn khi ngón tay đã thật sự vuốt (> 8px)
 document.addEventListener("touchmove", (ev) => { if (!ST.open || !stTouch || !ev.target.closest?.("#st-view") || ev.touches.length !== 1 || !getSelection().isCollapsed) return;
   const t = ev.touches[0]; if (Math.abs(t.clientX - stTouch.x) > 8 || Math.abs(t.clientY - stTouch.y) > 8) ev.preventDefault(); }, { passive: false });
-document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY }; } }, { passive: true });
+document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY, at: Date.now(), sel: !getSelection().isCollapsed }; } }, { passive: true });
 document.addEventListener("touchend", (ev) => {
-  if (!ST.open || !stTouch || ev.target.closest?.(".st-bar, .st-panel")) return;
-  const t = ev.changedTouches[0], dx = t.clientX - stTouch.x, dy = t.clientY - stTouch.y; stTouch = null;
+  if (!ST.open || !stTouch) return;
+  const t = ev.changedTouches[0], dx = t.clientX - stTouch.x, dy = t.clientY - stTouch.y, T0 = stTouch; stTouch = null;
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - T0.at < 500 && !T0.sel && getSelection().isCollapsed) {   // cú chạm
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && $("#story").contains(el) && !el.closest("input, textarea, select, label")) { ev.preventDefault(); stClick({ target: el, clientX: t.clientX, clientY: t.clientY }); }
+    return;
+  }
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { ST.swiped = true; setTimeout(() => (ST.swiped = false), 350); stGo(ST.page + (dx < 0 ? 1 : -1)); }
-});
+}, { passive: false });
 document.addEventListener("keydown", (ev) => {
   if (!ST.open || ev.target.matches?.("input, textarea")) return;
   const k = ev.key;
