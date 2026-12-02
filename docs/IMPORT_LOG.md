@@ -10,3 +10,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 | 2026-11-28 | MAT, TKLS | gỡ khỏi trang | −969 / −745 thẻ | Đã thi 27/11. Trang còn 13,0 MB. Đề cũ/LT và tiến độ ôn vẫn trong db; muốn lấy lại pack thì extract từ artifact version 80 (1795851327-03cb). |
 | 2026-11-29 | GMHS (truyện) | truyện ôn "Gây Mê Người Cũ" | 13 file (giới thiệu + 12 quyển) · 41 bảng ôn tập · 62 ảnh | Tab Đọc truyện GĐ1–2. Trang 13,5 MB. |
 | 2026-11-30 | SPK0052 Sản Phụ Khoa | thẻ Anki + bài soạn + tình huống + truyện | 32 bài · 2316 thẻ (có fun + meo) · 275 trang bài soạn · 32 ca / 160 câu · truyện "Dịch Bệnh Hoàng Thành" 33 file (32 quyển) · 80 ảnh truyện | Bỏ tab "Đọc truyện" trên thanh trên (đã có tab Truyện trong môn). Dọn 413 hình mồ côi (MAT/TKLS/Da liễu). Trang 11,6 MB, version 94. Không thêm file `pg/` (giới hạn 512 file). |
+- 2026-12-02 · GMHS0058 · Trắc nghiệm LT tự soạn Bài 1–5: 152 câu (37/23/28/37/27), phủ 446/446 thẻ, id lt_gmhs_gmhsN_bK, có trường cards
