@@ -455,6 +455,7 @@ const isAnki = (q) => q?.kind === "anki";
 const isRel = (q) => q?.rel === true;
 /* Trắc nghiệm lý thuyết tự soạn (id lt_…): nằm ở mục riêng, không lẫn vào Đề cũ. */
 const isLT = (q) => typeof q?.id === "string" && q.id.startsWith("lt_");
+const isLtX = (q) => isLT(q) && /_c\d+$/.test(q.id);   // câu LT "dày" (luyện thêm): không tính vào nợ
 const isCase = (q) => q?.kind === "case";
 // PDF page images: the iOS/iPadOS app loads neither /_blob nor published files, so each page is a data URI in db "pgimg/<id>"
 const pgCache = {};
@@ -966,7 +967,7 @@ function subjectCounts(code) {
 /* Đề cũ, tình huống: chừa 4 ngày cuối để ôn câu sai (Thắp nhang), không nhận câu mới.
    Thẻ Anki: chừa 7 ngày cuối; thẻ mới phải học xong trước đó thêm 4 ngày (1 → 3 → 8 ngày)
    để vào tuần cuối thẻ nào cũng đã giãn tới mức cách 1 tuần. Môn trong ANKI_SELF học trên app Anki nên không tính. */
-const REVIEW_DAYS = 4, ANKI_FINAL = 7, ANKI_RAMP = 4;
+const REVIEW_DAYS = 4, ANKI_FINAL = 7, ANKI_RAMP = 4, ANKI_LATE = 3;   // trễ: thẻ mới/truyện vẫn phải xong trước thi 3 ngày
 const ANKI_SELF = new Set(["TMH0054"]);
 const ankiTracked = (code) => !ANKI_SELF.has(code);
 /* Cột 5: đề cũ/tình huống chỉ bắt đầu đòi khi còn ≤ 10 ngày thi; trước đó chỉ đòi thẻ Anki. */
@@ -978,7 +979,7 @@ function debtPlan(code, now = new Date()) {
   const examAt = nextExamAt(code); if (!examAt) return null;
   const today = ymd(now), t0 = Date.parse(today);
   const daysLeft = daysUntil(new Date(examAt).toISOString(), now);   // hôm nay → hết ngày trước ngày thi
-  const list = qsAll(code).filter((q) => !q.deleted && (!isRel(q) || q.thap) && (!isAnki(q) || ankiTracked(code)));
+  const list = qsAll(code).filter((q) => !q.deleted && (!isRel(q) || q.thap) && (!isAnki(q) || ankiTracked(code)) && !isLtX(q));
   if (!list.length) return null;
   if (!S.stats.debtStart) S.stats.debtStart = today;
   const dayOf = (q) => q.firstSeenAt ? ymd(new Date(q.firstSeenAt)) : null;
@@ -1015,7 +1016,7 @@ function debtPlan(code, now = new Date()) {
     // vẫn không đủ thì dồn vào các ngày còn lại, chỉ chừa hôm cuối
     let d = Math.min(daysLeft, start) - reserve;
     if (d < 2 && daysLeft <= start) {
-      d = daysLeft - (id === "anki" || id === "story" ? ANKI_FINAL : REVIEW_DAYS);
+      d = daysLeft - (id === "anki" || id === "story" ? ANKI_LATE : REVIEW_DAYS);
       if (d < 2) d = daysLeft >= 2 ? daysLeft - 1 : daysLeft;
     }
     c.days = Math.max(0, d);
@@ -1074,7 +1075,7 @@ function debtCard(p, withName = true) {
   const s = S.subjects[p.code];
   return `<div class="debt">
     <div class="row between" style="align-items:baseline">
-      <div style="min-width:0">${withName ? `<h3>${esc(s?.name || p.code)}</h3>` : ""}<p class="note">${p.days ? `Thi sau ${p.examIn} ngày · đề cũ/tình huống bắt đầu đòi khi còn ${CASE_START} ngày, xong trước thi ${REVIEW_DAYS} ngày${p.k.anki.total ? `, thẻ Anki học mới xong trước thi ${ANKI_FINAL + ANKI_RAMP} ngày (${ANKI_RAMP} ngày ôn giãn lên 1 tuần + ${ANKI_FINAL} ngày cuối chỉ ôn)` : ""}` : `Hết hạn học mới · thi sau ${p.examIn} ngày, giờ chỉ ôn`} · chưa làm ${p.left}/${p.total}</p></div>
+      <div style="min-width:0">${withName ? `<h3>${esc(s?.name || p.code)}</h3>` : ""}<p class="note">${p.days ? `Thi sau ${p.examIn} ngày · đề cũ/tình huống bắt đầu đòi khi còn ${CASE_START} ngày, xong trước thi ${REVIEW_DAYS} ngày${p.k.anki.total || p.k.story.total ? (p.examIn <= ANKI_FINAL + ANKI_RAMP ? `, đã trễ nên thẻ Anki/truyện học mới dồn xong trước thi ${ANKI_LATE} ngày` : `, thẻ Anki/truyện học mới xong trước thi ${ANKI_FINAL + ANKI_RAMP} ngày (${ANKI_RAMP} ngày ôn giãn lên 1 tuần + ${ANKI_FINAL} ngày cuối chỉ ôn)`) : ""}` : `Hết hạn học mới · thi sau ${p.examIn} ngày, giờ chỉ ôn`} · chưa làm ${p.left}/${p.total}</p></div>
       <div class="debt-n" style="color:${col}">${p.owe}<small>${p.owe ? (p.dueRev ? "câu nợ (mới + ôn)" : "câu còn nợ hôm nay") : "nợ hôm nay"}</small></div>
     </div>
     <div class="bar"><i style="width:${pct}%;background:${col}"></i></div>
@@ -1537,8 +1538,9 @@ function practiceSummary() {
     <div class="row"><button class="btn red" data-act="restart-practice">Phiên mới</button>${P.wrongCount ? `<button class="btn amber" data-act="tab" data-id="review">Thắp nhang ngay</button>` : ""}<button class="btn ghost" data-act="tab" data-id="home">Về bảng tử thần</button></div>
   </section>`;
 }
-function startPractice(code, lesson, mode, n, kind = "all", prio = 0, order = "rand") {
+function startPractice(code, lesson, mode, n, kind = "all", prio = 0, order = "rand", only = null) {
   let pool = qs(code).filter((q) => !lesson || q.lesson === lesson);
+  if (only) pool = pool.filter((q) => only.has(q.id));
   if (kind === "exam") pool = pool.filter((q) => !isAnki(q) && !isLT(q));
   if (kind === "lt") pool = pool.filter(isLT);
   if (kind === "anki") pool = pool.filter(isAnki);
@@ -1548,8 +1550,8 @@ function startPractice(code, lesson, mode, n, kind = "all", prio = 0, order = "r
   if (mode === "new") pool = pool.filter((q) => !q.seen);
   if (mode === "rep") pool = pool.filter((q) => repN(q) >= 2);
   if (!pool.length) { toast(mode === "wrong" ? "Không có câu nào từng sai ở đây. Hiếm có." : "Không còn câu nào khớp bộ lọc."); return; }
-  const sorted = order === "year" ? [...pool].sort(byYear) : order === "rep" ? [...pool].sort((a, b) => (repN(b) - repN(a)) || byYear(a, b)) : shuffle(pool);
-  const items = sorted.slice(0, n).map((q) => ({ id: q.id, code }));
+  const sorted = order === "new" ? [...shuffle(pool.filter((q) => !q.seen)), ...shuffle(pool.filter((q) => q.seen))] : order === "year" ? [...pool].sort(byYear) : order === "rep" ? [...pool].sort((a, b) => (repN(b) - repN(a)) || byYear(a, b)) : shuffle(pool);
+  const items = (mode === "new" ? [...sorted.filter((q) => !isLtX(q)), ...sorted.filter(isLtX)] : sorted).slice(0, n).map((q) => ({ id: q.id, code }));   // làm mới: câu LT chính trước câu "dày"
   const title = `${S.subjects[code]?.name || code}${lesson ? " · " + lessonName(code, lesson) : ""}`;
   S.subject = code;
   stashRun();
@@ -2810,13 +2812,18 @@ function stAnkiLesson() {   // bài Anki ứng với quyển đang mở, chỉ k
   return code && l && Object.values(S.pack[code]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === l) ? { code, l } : null;
 }
 const stCases = (A) => Object.values(S.caseById || {}).filter((c) => c.code === A.code && c.lesson === A.l && c.qs?.length);
+function stChQuiz(A, c) {   // câu LT chính (không tính câu "dày") hỏi về thẻ Anki của chương
+  const ids = new Set(ST.book.chCards?.[c] || []);
+  return ids.size ? qs(A.code).filter((q) => q.lesson === A.l && isLT(q) && !isLtX(q) && q.cards?.some((x) => ids.has(x))) : [];
+}
 function stFill() {   // cuối mỗi chương: nút ôn đúng các thẻ Anki của chương (chia sẵn bằng map-story-cards.js)
   const vis = stVisible(ST.book.blocks), A = stAnkiLesson();
   const btn = (c) => { const ids = A && ST.book.chCards?.[c]; if (!ids?.length) return "";
     const qq = ids.map((id) => S.questions[A.code]?.[id]).filter(Boolean), due = qq.filter((q) => q.seen && isDue(q)).length, nw = qq.filter((q) => !q.seen).length;
-    const nq = qs(A.code).filter((q) => q.lesson === A.l && !isAnki(q)).length;
+    const nq = qs(A.code).filter((q) => q.lesson === A.l && !isAnki(q)).length, cq = stChQuiz(A, c), cn = cq.filter((q) => !q.seen).length;
     return `<p class="st-anki"><button data-st="chdeck" data-c="${c}">Ôn ${qq.length} thẻ Anki của chương${due + nw ? ` · ${due} đến hạn, ${nw} mới` : " · đã học hết"}</button></p>`
-      + (nq ? `<p class="st-anki"><button data-st="chquiz" style="background:#2f6f9f">Làm trắc nghiệm của bài · ${Math.min(20, nq)}/${nq} câu</button></p>` : "")
+      + (cq.length ? `<p class="st-anki"><button data-st="chq" data-c="${c}" style="background:#2f6f9f">Trắc nghiệm của chương · ${cq.length} câu${cn ? ` · ${cn} mới` : " · đã làm hết"}</button></p>` : "")
+      + (nq ? `<p class="st-anki"><button data-st="chquiz" style="background:#3a5a78">${cq.length ? "Thêm: " : ""}Làm trắc nghiệm của bài · ${Math.min(20, nq)}/${nq} câu</button></p>` : "")
       + stCases(A).map((x) => `<p class="st-anki"><button data-st="chcase" data-id="${x.id}" style="background:#2f6f9f">Làm ca tình huống: ${esc(x.title)} · ${x.qs.length} câu</button></p>`).join(""); };
   $("#st-cols").innerHTML = vis.map((x, k) => stBlockHTML(x) + (x.c >= 0 && (k === vis.length - 1 || vis[k + 1].t === "h2") ? btn(x.c) : "")).join("") + `<span id="st-end"></span>`;
   stPaint();
@@ -2980,6 +2987,8 @@ function stAct(a, d) {
     case "hl-save": { const h = stState(ST.code).hl.find((x) => x.id === d.h); if (h) { h.note = $("#st-note").value.trim().slice(0, 500); stSave(ST.code); } $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
     case "hl-del": { const st = stState(ST.code); st.hl = st.hl.filter((x) => x.id !== d.h); stSave(ST.code); $("#st-panel").hidden = true; stFill(); stRelayout(); break; }
     case "chcase": { stClose(); playCase(d.id); break; }
+    case "chq": { const A = stAnkiLesson(); if (!A) break; const cq = stChQuiz(A, +d.c); if (!cq.length) break;
+      stClose(); startPractice(A.code, A.l, "mix", cq.length, "quiz", 0, "new", new Set(cq.map((q) => q.id))); break; }
     case "chquiz": { const A = stAnkiLesson(); if (!A) break; stClose(); startPractice(A.code, A.l, "mix", 20, "quiz"); break; }
     case "chdeck": {
       const A = stAnkiLesson(); if (!A) { toast("Chưa tìm thấy thẻ Anki của bài này."); break; }
