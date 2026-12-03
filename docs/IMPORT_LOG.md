@@ -13,3 +13,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-02 · GMHS0058 · Trắc nghiệm LT tự soạn Bài 1–5: 152 câu (37/23/28/37/27), phủ 446/446 thẻ, id lt_gmhs_gmhsN_bK, có trường cards
 - 2026-12-02 · GMHS0058 · LT làm dày Bài 1–5: +225 câu (id lt_gmhs_gmhsN_cK; 56/42/39/46/42) → tổng 377 câu LT
 - 2026-12-03 · GMHS0058 · Trắc nghiệm LT Bài 7–12: 253 câu (b+c, phủ hết thẻ); Bài 6 bỏ qua. Tổng LT GMHS: 630 câu.
+- 2026-12-03 · GMHS0058 · Đề cũ (zip Tổng hợp giải đề, 11 đề Y2016–Y2020): 462 câu dc_gmhs_c1–c462, 80 câu AI giải, 78 câu trùng gộp vào rep, 227 hình (đề + lời giải, trường eimg); trang hiện hình lời giải
