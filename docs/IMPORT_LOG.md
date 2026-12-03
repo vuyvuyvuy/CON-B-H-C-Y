@@ -12,3 +12,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 | 2026-11-30 | SPK0052 Sản Phụ Khoa | thẻ Anki + bài soạn + tình huống + truyện | 32 bài · 2316 thẻ (có fun + meo) · 275 trang bài soạn · 32 ca / 160 câu · truyện "Dịch Bệnh Hoàng Thành" 33 file (32 quyển) · 80 ảnh truyện | Bỏ tab "Đọc truyện" trên thanh trên (đã có tab Truyện trong môn). Dọn 413 hình mồ côi (MAT/TKLS/Da liễu). Trang 11,6 MB, version 94. Không thêm file `pg/` (giới hạn 512 file). |
 - 2026-12-02 · GMHS0058 · Trắc nghiệm LT tự soạn Bài 1–5: 152 câu (37/23/28/37/27), phủ 446/446 thẻ, id lt_gmhs_gmhsN_bK, có trường cards
 - 2026-12-02 · GMHS0058 · LT làm dày Bài 1–5: +225 câu (id lt_gmhs_gmhsN_cK; 56/42/39/46/42) → tổng 377 câu LT
+- 2026-12-03 · GMHS0058 · Trắc nghiệm LT Bài 7–12: 253 câu (b+c, phủ hết thẻ); Bài 6 bỏ qua. Tổng LT GMHS: 630 câu.
