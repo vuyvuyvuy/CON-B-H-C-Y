@@ -382,6 +382,15 @@ ol.week span { font: 800 12px var(--font-ui); color: #ffe0ee; }
 ol.week li.now span { color: #fff; }
 @media (max-width: 480px) { .hero { padding: 16px 14px 12px; } .streak { min-width: 76px; } .streak b { font-size: 34px; } ol.week { gap: 2px; } ol.week i { border-width: 2px; } }
 
+/* cấp độ trong đầu trang */
+.lvl { grid-column: 1 / -1; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 6px; }
+.lvl .lv { font: 900 15px/1 var(--font-ui); background: var(--sun); color: #2b1640; border: 2.5px solid var(--edge); border-radius: var(--r); padding: 4px 8px; white-space: nowrap; }
+.lvl .rk { font-weight: 900; white-space: nowrap; }
+.lvl .xp { height: 14px; background: #fff; border: 2.5px solid var(--edge); }
+.lvl .xp i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--cyan) 0 8px, #9ff0ff 8px 10px); }
+.lvl .small { font-weight: 800; white-space: nowrap; color: #ffe0ee; }
+@media (max-width: 420px) { .lvl { grid-template-columns: auto minmax(0, 1fr) auto; } .lvl .rk { display: none; } }
+
 /* nhiệm vụ hôm nay */
 .quests { background: var(--panel); }
 .quests ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -649,6 +658,7 @@ function viewToday() {
       <h1>${(() => { const h = new Date().getHours(); return h < 11 ? "Chào buổi sáng, Vy" : h < 14 ? "Chào buổi trưa, Vy" : h < 18 ? "Chào buổi chiều, Vy" : "Chào buổi tối, Vy"; })()}</h1>
       <span class="sub">${p.restDay ? "Hôm nay là ngày ôn: chỉ ôn thẻ và làm lại câu sai." : st ? "Giữ lửa thêm một ngày nữa nha." : "Bắt đầu chuỗi ngày học từ hôm nay nha."}</span>
       <div class="streak" title="Số ngày học liền (ngày nghỉ không làm đứt chuỗi)">${pxSvg(SPR.fire)}<b>${st}</b><span>ngày liền</span></div>
+      ${(() => { const lv = level(); return `<div class="lvl"><span class="lv">Lv ${lv.L}</span><span class="rk">${esc(lv.rank)}</span><div class="xp" title="${lv.cur}/${lv.need} xu tới cấp ${lv.L + 1}"><i style="width:${(lv.cur / lv.need * 100).toFixed(1)}%"></i></div><span class="small">${lv.cur}/${lv.need}</span></div>`; })()}
       <ol class="week" aria-label="14 ngày gần nhất">${weekStrip(c)}</ol>
       <span class="small muted" id="prepst" hidden style="grid-column:1/-1"></span>
     </header>
@@ -704,6 +714,8 @@ function viewToday() {
   </div>`;
   if ($("#gpull")) $("#gpull").onclick = gachaPull;
   for (const b of document.querySelectorAll("[data-qc]")) b.onclick = () => claimQuest(b.dataset.qc, b);
+  for (const b of document.querySelectorAll("[data-qt]")) b.onclick = () => { store.set("m2.qtab", b.dataset.qt); viewToday(); };
+  if (!$(".sheet-bg")) checkLevelUp();
   if ($("#tgf")) $("#tgf").onsubmit = (e) => { e.preventDefault(); const v = $("#tgd").value; if (v) { putCfg({ target: v }); toast("Đã lưu ngày thi"); viewToday(); } };
   if ($("#nowq")) { for (const a of document.querySelectorAll("#nowq a")) a.addEventListener("click", () => { S.askedNow = true; }); for (const b of document.querySelectorAll("[data-now]")) b.onclick = () => { S.askedNow = true; startTimer(b.dataset.now); viewToday(); }; }
   if ($("#tstop")) $("#tstop").onclick = timerSheet;
@@ -2313,7 +2325,7 @@ function pxSvg(g) {   // ô pixel → svg
   return `<svg viewBox="0 0 ${m} ${m}" aria-hidden="true">${o}</svg>`;
 }
 function coins() {
-  let n = 0; for (const d of Object.values(S.days)) n += 2 * (d.rv || 0) + Math.round(dayMin(d)) + (d.qc || []).reduce((a, q) => a + (q === "all" ? QBIG : QPAY), 0);
+  let n = 0; for (const d of Object.values(S.days)) n += 2 * (d.rv || 0) + Math.round(dayMin(d)) + (d.qc || []).reduce((a, q) => a + (q === "all" ? QBIG : QPAY), 0) + (d.wq || []).reduce((a, q) => a + (q === "w:all" ? WBIG : WPAY), 0);
   n += 30 * CH.filter((c) => kap(c.id).st === 2).length;
   const g = S.gacha || {}; return { n, left: Math.max(0, n - (g.spent || 0)) };
 }
@@ -2332,19 +2344,58 @@ function quests(c, restDay) {   // 3 nhiệm vụ của hôm nay, tính từ day
     restDay ? { k: "kq", ic: "book", l: "Kreuzen 20 câu", v: td.kq || 0, t: 20 } : { k: "ch", ic: "book", l: "Đọc xong 1 chương", v: (td.ch || []).length, t: 1 },
   ];
 }
+const WPAY = 150, WBIG = 500;
+const wkStart = () => { const t = today0(); return addDays(t, -((t.getDay() + 6) % 7)); };   // thứ hai của tuần này
+function wquests(c) {   // nhiệm vụ tuần: cộng các ngày từ thứ hai đến hôm nay
+  const m = wkStart(), sum = { rv: 0, min: 0, ch: 0, d: 0 };
+  for (let d = m; d <= today0(); d = addDays(d, 1)) { const x = S.days[key(d)] || {}; sum.rv += x.rv || 0; sum.min += dayMin(x); sum.ch += (x.ch || []).length; sum.d += active(x) ? 1 : 0; }
+  return [
+    { k: "w:rv", ic: "cards", l: "Ôn 150 thẻ", v: sum.rv, t: 150 },
+    { k: "w:min", ic: "clock", l: `Học ${hm(c.perDay * 5)}`, v: Math.round(sum.min), t: c.perDay * 5 },
+    { k: "w:ch", ic: "book", l: "Đọc xong 6 chương", v: sum.ch, t: 6 },
+    { k: "w:d", ic: "fire", l: "Học 5 ngày", v: sum.d, t: 5 },
+  ];
+}
+function qList(qs, qc, pay) {
+  return `<ul>${qs.map((q) => { const ok = q.v >= q.t; return `<li class="${ok ? "ok" : ""}"><span class="ic">${pxSvg(SPR[q.ic])}</span><b>${esc(q.l)}</b>
+    <span class="n">${qc.includes(q.k) ? `<span class="got">✓ +${pay}</span>` : ok ? `<button class="btn" data-qc="${q.k}">Nhận ${pay} xu</button>` : `<span class="small muted num">${Math.min(Math.round(q.v), q.t)}/${q.t}</span>`}</span>
+    <div class="bar"><i style="width:${Math.min(100, q.v / q.t * 100).toFixed(0)}%"></i></div></li>`; }).join("")}</ul>`;
+}
+function chest(k, qs, qc, big, name, note) {
+  const n = qs.filter((q) => q.v >= q.t).length;
+  return `<div class="big">${pxSvg(SPR.chest)}<span style="flex:1;min-width:10em"><b>${name}: +${big} xu</b><br><span class="small muted">${note}</span></span>
+    ${qc.includes(k) ? `<span class="got">✓ Đã mở</span>` : n === qs.length ? `<button class="btn" data-qc="${k}">Mở rương</button>` : `<span class="small muted num">${n}/${qs.length}</span>`}</div>`;
+}
 function questCard(c, restDay) {
-  const qs = quests(c, restDay), qc = (S.days[key(today0())] || {}).qc || [], all = qs.every((q) => q.v >= q.t);
-  return `<section class="card quests"><div class="row" style="justify-content:space-between"><span class="eyebrow">Nhiệm vụ hôm nay</span><span class="small muted">mỗi nhiệm vụ +${QPAY} xu</span></div><ul>
-    ${qs.map((q) => { const ok = q.v >= q.t; return `<li class="${ok ? "ok" : ""}"><span class="ic">${pxSvg(SPR[q.ic])}</span><b>${esc(q.l)}</b>
-      <span class="n">${qc.includes(q.k) ? `<span class="got">✓ +${QPAY}</span>` : ok ? `<button class="btn" data-qc="${q.k}">Nhận ${QPAY} xu</button>` : `<span class="small muted num">${Math.min(q.v, q.t)}/${q.t}</span>`}</span>
-      <div class="bar"><i style="width:${Math.min(100, q.v / q.t * 100).toFixed(0)}%"></i></div></li>`; }).join("")}</ul>
-    <div class="big">${pxSvg(SPR.chest)}<span style="flex:1;min-width:10em"><b>Rương lớn: +${QBIG} xu</b><br><span class="small muted">Xong cả 3 nhiệm vụ là mở được, đủ quay thêm một lượt.</span></span>
-      ${qc.includes("all") ? `<span class="got">✓ Đã mở</span>` : all ? `<button class="btn" data-qc="all">Mở rương</button>` : `<span class="small muted num">${qs.filter((q) => q.v >= q.t).length}/3</span>`}</div></section>`;
+  const qs = quests(c, restDay), qc = (S.days[key(today0())] || {}).qc || [];
+  const ws = wquests(c), wc = (S.days[key(wkStart())] || {}).wq || [], wleft = 7 - Math.round((today0() - wkStart()) / DAY);
+  const tab = store.get("m2.qtab") === "w" ? "w" : "d";
+  return `<section class="card quests"><div class="seg" style="padding:0;margin:0" role="tablist" aria-label="Nhiệm vụ">
+      <button role="tab" data-qt="d" aria-selected="${tab === "d"}">Hôm nay ${qs.filter((q) => q.v >= q.t && !qc.includes(q.k)).length + (qs.every((q) => q.v >= q.t) && !qc.includes("all") ? 1 : 0) ? "●" : ""}</button>
+      <button role="tab" data-qt="w" aria-selected="${tab === "w"}">Tuần này ${ws.filter((q) => q.v >= q.t && !wc.includes(q.k)).length + (ws.every((q) => q.v >= q.t) && !wc.includes("w:all") ? 1 : 0) ? "●" : ""}</button></div>
+    ${tab === "d" ? `<span class="small muted">Mỗi nhiệm vụ +${QPAY} xu, làm mới mỗi sáng.</span>${qList(qs, qc, QPAY)}${chest("all", qs, qc, QBIG, "Rương lớn", "Xong cả 3 nhiệm vụ là mở được, đủ quay thêm một lượt.")}`
+      : `<span class="small muted">Mỗi nhiệm vụ +${WPAY} xu · còn ${wleft} ngày (tính từ thứ hai).</span>${qList(ws, wc, WPAY)}${chest("w:all", ws, wc, WBIG, "Rương vàng", "Xong cả 4 nhiệm vụ tuần: hơn 3 lượt quay.")}`}</section>`;
 }
 function claimQuest(k, el) {
-  const td = S.days[key(today0())] || {}, qc = td.qc || []; if (qc.includes(k)) return;
-  putDay({ qc: [...qc, k] }); const r = el.getBoundingClientRect(); flyCoins(r.left + r.width / 2, r.top, k === "all" ? QBIG : QPAY);
-  toast(k === "all" ? `Mở rương lớn: +${QBIG} xu!` : `+${QPAY} xu`, true); setTimeout(viewToday, 350);
+  const w = k.startsWith("w:"), d = w ? wkStart() : today0(), f = w ? "wq" : "qc", list = (S.days[key(d)] || {})[f] || []; if (list.includes(k)) return;
+  const n = k === "all" ? QBIG : k === "w:all" ? WBIG : w ? WPAY : QPAY;
+  putDay({ [f]: [...list, k] }, d); const r = el.getBoundingClientRect(); flyCoins(r.left + r.width / 2, r.top, n);
+  toast(k.endsWith("all") ? `Mở rương: +${n} xu!` : `+${n} xu`, true); setTimeout(viewToday, 350);
+}
+/* cấp độ: tổng xu đã kiếm (không trừ xu đã quay); cấp sau cần thêm 100 xu so với cấp trước */
+const RANKS = [[1, "Famulant"], [5, "PJler"], [10, "Assistenzarzt"], [20, "Facharzt"], [35, "Oberarzt"], [50, "Chefarzt"]];
+function level() {
+  let n = coins().n, L = 1, need = 200; while (n >= need) { n -= need; L++; need += 100; }
+  return { L, cur: n, need, rank: RANKS.filter(([l]) => L >= l).at(-1)[1], next: RANKS.find(([l]) => l > L) };
+}
+function checkLevelUp() {   // lên cấp so với lần mở trước thì chúc mừng
+  if (!S.prepped) return;   // chờ đủ dữ liệu, kẻo lần vẽ đầu (chưa có days) bị coi là cấp 1
+  const lv = level(), seen = +(store.get("m2.lvl") || 0); store.set("m2.lvl", String(lv.L));
+  if (!seen || lv.L <= seen || !online) return;
+  const bg = sheet(`<div class="reveal" style="--rc:var(--sun)"><span class="rar">LEVEL UP</span><div class="cap">${pxSvg(SPR.crown)}</div>
+    <b>Lên cấp ${lv.L} · ${esc(lv.rank)}</b><span class="muted">${lv.next ? `Lên cấp ${lv.next[0]} sẽ thành ${esc(lv.next[1])}.` : "Cấp cao nhất rồi!"}</span>
+    <button class="btn primary" id="lvok">Tiếp tục học</button></div>`);
+  $("#lvok", bg).onclick = () => bg.remove();
 }
 function flyCoins(x, y, n) {
   const f = document.createElement("div"); f.className = "fly"; f.textContent = `+${n} xu`; f.style.left = x + "px"; f.style.top = y + "px";
