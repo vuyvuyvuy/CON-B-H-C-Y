@@ -466,7 +466,7 @@ ol.week li.now span { color: #fff; }
 /*   cards/<ch>        {ch, due, list:[thẻ]}  thẻ Anki theo chương (xem phần SRS)  */
 /*   img/<khoá>        {n: tên file, d: data URI} hình thẻ Anki, mỗi hình 1 lần; imgidx/main {k:[khoá]} */
 /*   voc/<id>          {list:[{de,pl,vi,ex,hard}], done} từ vựng Bước 1 của chương
-/*   gacha/main        {spent, got:{id:n}}  máy gacha: xu tính từ days + chương xong, spent = xu đã quay */
+/*   gacha/main        {spent, got:{id:n}, lvl}  máy gacha: xu tính từ days + chương xong, spent = xu đã quay */
 /*   dict/<từ>         nghĩa từ đã tra;  chat/<id> {msgs}  lịch sử chat theo chương */
 /* Kho này tách hẳn khỏi Phòng Trực (Artifact khác, kho khác).          */
 /* ------------------------------------------------------------------ */
@@ -2389,8 +2389,9 @@ function level() {
   return { L, cur: n, need, rank: RANKS.filter(([l]) => L >= l).at(-1)[1], next: RANKS.find(([l]) => l > L) };
 }
 function checkLevelUp() {   // lên cấp so với lần mở trước thì chúc mừng
-  if (!S.prepped) return;   // chờ đủ dữ liệu, kẻo lần vẽ đầu (chưa có days) bị coi là cấp 1
-  const lv = level(), seen = +(store.get("m2.lvl") || 0); store.set("m2.lvl", String(lv.L));
+  if (!S.prepped || !S.gReady || !online) return;   // chờ đủ dữ liệu, kẻo lần vẽ đầu (chưa có days) bị coi là cấp 1
+  const lv = level(), seen = +(S.gacha?.lvl || store.get("m2.lvl") || 0);   // cấp đã chúc mừng nằm trong db: đồng bộ giữa các máy
+  if (lv.L !== seen) { S.gacha = { ...(S.gacha || {}), lvl: lv.L }; save("gacha/main", S.gacha); }
   if (!seen || lv.L <= seen || !online) return;
   const bg = sheet(`<div class="reveal" style="--rc:var(--sun)"><span class="rar">LEVEL UP</span><div class="cap">${pxSvg(SPR.crown)}</div>
     <b>Lên cấp ${lv.L} · ${esc(lv.rank)}</b><span class="muted">${lv.next ? `Lên cấp ${lv.next[0]} sẽ thành ${esc(lv.next[1])}.` : "Cấp cao nhất rồi!"}</span>
@@ -2415,7 +2416,7 @@ function gachaPull() {
   let roll = Math.random() * 100, r = "N"; for (const [k, [p]] of Object.entries(RAR)) { if (roll < p) { r = k; break; } roll -= p; }
   const pool = GACHA.filter((t) => t.r === r), t = pool[Math.floor(Math.random() * pool.length)];
   const g = S.gacha || {}, got = { ...(g.got || {}) }, isNew = !got[t.id]; got[t.id] = (got[t.id] || 0) + 1;
-  S.gacha = { spent: (g.spent || 0) + PULL, got }; S.gpend = true; save("gacha/main", S.gacha); setTimeout(() => { S.gpend = false; }, 3000);
+  S.gacha = { ...g, spent: (g.spent || 0) + PULL, got }; S.gpend = true; save("gacha/main", S.gacha); setTimeout(() => { S.gpend = false; }, 3000);
   const m = $(".gacha .mach"); m?.classList.add("spin");
   setTimeout(() => {
     m?.classList.remove("spin");
@@ -2590,7 +2591,7 @@ route();
     if (!snap.metadata.fromCache || first) { kapGot.add(st); if (kapGot.size === 3) { first = false; ready("kap"); } }
   }, fail);
   DB.doc("cfg/plan").onSnapshot((d) => { S.cfg = d.exists ? d.data() : null; ready("cfg"); }, fail);
-  DB.doc("gacha/main").onSnapshot((d) => { if (S.gpend) return; S.gacha = d.exists ? d.data() : null; }, () => {});
+  DB.doc("gacha/main").onSnapshot((d) => { S.gReady = true; if (S.gpend) return; S.gacha = d.exists ? d.data() : null; }, () => {});
   DB.collection("days").limit(1000).onSnapshot((snap) => { for (const d of snap.docs) S.days[d.id] = d.data(); ready("days"); }, fail);
   // chỉ tải các chương có thẻ đến hạn trong hôm nay
   DB.collection("cards").where("due", "<=", addDays(today0(), 1).getTime()).limit(1000).onSnapshot((snap) => {
