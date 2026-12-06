@@ -33,7 +33,8 @@
   --again: rgba(255, 210, 60, .45);
   --font-read: "Literata", Georgia, "Times New Roman", serif;
   --font-ui: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-px: "Tiny5", "Nunito", monospace;
+  --font-px: "Nunito", system-ui, sans-serif;
+  --font-8bit: "Tiny5", "Nunito", monospace;
   --fs: 19px;
   --r: 6px;
 }
@@ -54,7 +55,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.1; font-weight: 400; font-family: var(--font-px); letter-spacing: 0; }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.1; font-weight: 900; font-family: var(--font-px); letter-spacing: -.02em; }
 article.doc h1, article.doc h2, article.doc h3, .sheet h2, .sheet h3 { font-family: var(--font-read); font-weight: 700; }
 .wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px; display: grid; gap: 18px; }
 .muted { color: var(--muted); }
@@ -91,7 +92,7 @@ body.reading nav.tabs { display: none; }
 body.reading { padding-bottom: 0; }
 
 /* Hôm nay */
-.eyebrow { font: 20px/1.1 var(--font-px); color: var(--fg); }
+.eyebrow { font: 900 19px/1.15 var(--font-px); color: var(--fg); }
 .mins { display: flex; gap: 6px; flex-wrap: wrap; }
 .mins button { border: 2.5px solid var(--edge); background: var(--panel); border-radius: var(--r); font-weight: 800; box-shadow: 3px 3px 0 var(--edge); padding: 6px 14px; min-height: 40px; font-variant-numeric: tabular-nums; }
 .mins button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
@@ -103,14 +104,14 @@ ol.agenda li.done { opacity: .6; }
 ol.agenda li.done b { text-decoration: line-through; }
 label.tick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
 label.tick input { width: 22px; height: 22px; accent-color: var(--ok); cursor: pointer; }
-ol.agenda .t { font: 24px/1 var(--font-px); color: var(--accent); text-align: right; }
+ol.agenda .t { font: 900 24px/1 var(--font-px); color: var(--accent); text-align: right; }
 ol.agenda .what { min-width: 0; }
 ol.agenda .what b { font-weight: 700; display: block; }
 ol.agenda a { color: inherit; text-decoration: none; }
 .kind { font-size: 13px; font-weight: 700; color: var(--muted); }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stats div { display: grid; gap: 2px; }
-.stats b { font: 34px/1.05 var(--font-px); color: var(--accent); }
+.stats b { font: 900 34px/1.05 var(--font-px); color: var(--accent); }
 .note { padding: 10px 14px; background: var(--sun-soft); border: 2.5px solid var(--edge); border-radius: var(--r); }
 
 /* Lộ trình */
@@ -314,7 +315,7 @@ ol.clist .cz { color: var(--accent); font-weight: 600; }
 .stats4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 @media (min-width: 640px) { .stats4 { grid-template-columns: repeat(4, 1fr); } }
 .stats4 div { display: grid; gap: 2px; align-content: start; }
-.stats4 b { font: 34px/1.05 var(--font-px); color: var(--accent); }
+.stats4 b { font: 900 34px/1.05 var(--font-px); color: var(--accent); }
 figure.chart { margin: 0; display: grid; gap: 6px; }
 figure.chart figcaption { font-size: 13px; color: var(--muted); }
 figure.chart figcaption b { color: var(--fg); font-weight: 600; }
@@ -364,12 +365,12 @@ body.focus #tpill { display: none; }
 /* đầu trang Hôm nay: lời chào + chuỗi ngày + dải 14 ô xu */
 .hero { background: var(--accent); color: #fff; border: 3px solid var(--edge); box-shadow: var(--shadow); border-radius: var(--r); padding: 20px 20px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: start; }
 .hero .date { font-weight: 800; color: var(--sun); }
-.hero h1 { font-size: clamp(32px, 6vw, 46px); color: #fff; text-shadow: 2px 2px 0 var(--edge); }
+.hero h1 { font-size: clamp(28px, 5.5vw, 40px); color: #fff; text-shadow: 2px 2px 0 var(--edge); }
 .hero .sub { grid-column: 1; font-weight: 700; }
 .hero .muted { color: #ffe0ee; }
 .streak { grid-row: 1 / span 3; grid-column: 2; display: grid; justify-items: center; align-content: center; min-width: 96px; padding: 8px 12px; border-radius: var(--r); background: var(--panel); border: 3px solid var(--edge); box-shadow: 3px 3px 0 var(--edge); }
 .streak svg { width: 30px; height: 30px; shape-rendering: crispEdges; }
-.streak b { font: 44px/1 var(--font-px); color: var(--peach); }
+.streak b { font: 900 44px/1 var(--font-px); color: var(--peach); }
 .streak span { font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; }
 ol.week { grid-column: 1 / -1; list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
 ol.week li { display: grid; justify-items: center; gap: 4px; }
@@ -377,29 +378,48 @@ ol.week i { width: 100%; max-width: 32px; aspect-ratio: 1; border: 2.5px solid v
 ol.week li.on i { background: var(--sun); box-shadow: inset -4px -4px 0 #e09a00, inset 4px 4px 0 #ffe38a; }
 ol.week li.rest i { background: transparent; border-style: dashed; border-color: #ffd0e4; }
 ol.week li.now i { outline: 3px solid #fff; outline-offset: 2px; }
-ol.week span { font: 12px var(--font-px); color: #ffe0ee; }
+ol.week span { font: 800 12px var(--font-ui); color: #ffe0ee; }
 ol.week li.now span { color: #fff; }
 @media (max-width: 480px) { .hero { padding: 16px 14px 12px; } .streak { min-width: 76px; } .streak b { font-size: 34px; } ol.week { gap: 2px; } ol.week i { border-width: 2px; } }
+
+/* nhiệm vụ hôm nay */
+.quests { background: var(--panel); }
+.quests ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.quests li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.quests li .ic { grid-row: 1 / span 2; width: 40px; height: 40px; display: grid; place-items: center; border: 2.5px solid var(--edge); border-radius: var(--r); background: var(--accent-soft); }
+.quests li .ic svg { width: 26px; height: 26px; shape-rendering: crispEdges; }
+.quests li b { font-weight: 800; }
+.quests li .bar { grid-column: 2; }
+.quests li .n { grid-row: 1 / span 2; grid-column: 3; }
+.quests li.ok .ic { background: var(--sun); }
+.quests .got { font-weight: 900; color: var(--ok); white-space: nowrap; }
+.quests .btn { min-height: 40px; padding: 6px 12px; background: var(--sun); font-weight: 900; animation: wob 1.2s ease-in-out infinite; }
+.quests .big { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 2.5px dashed var(--edge); border-radius: var(--r); background: var(--sun-soft); flex-wrap: wrap; }
+.quests .big svg { width: 40px; height: 40px; shape-rendering: crispEdges; flex: none; }
+@keyframes wob { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(-4deg); } 20% { transform: rotate(4deg); } 30% { transform: rotate(0); } }
+.fly { position: fixed; z-index: 70; pointer-events: none; font: 900 22px/1 var(--font-ui); color: var(--sun); text-shadow: 2px 2px 0 var(--edge), -1px -1px 0 var(--edge); animation: fly .9s ease-out forwards; }
+@keyframes fly { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0; } 20% { opacity: 1; transform: translate(-50%, -14px) scale(1.15); } 100% { transform: translate(-50%, -70px) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .quests .btn { animation: none; } .fly { animation-duration: .01s; } }
 
 /* máy gacha */
 .gacha { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; background: var(--sun-soft); }
 .gacha .mach { width: 132px; height: auto; shape-rendering: crispEdges; }
 .gacha .mach.spin { animation: shake .12s steps(2) 6; }
-.coins { display: flex; align-items: center; gap: 8px; font: 36px/1 var(--font-px); color: var(--fg); }
+.coins { display: flex; align-items: center; gap: 8px; font: 900 36px/1 var(--font-px); color: var(--fg); }
 .coins svg, .xu svg { width: 28px; height: 28px; shape-rendering: crispEdges; flex: none; }
-.xu { display: inline-flex; align-items: center; gap: 4px; font: 20px/1 var(--font-px); padding: 4px 10px; border: 2.5px solid var(--edge); border-radius: var(--r); background: var(--sun-soft); white-space: nowrap; }
+.xu { display: inline-flex; align-items: center; gap: 4px; font: 900 20px/1 var(--font-px); padding: 4px 10px; border: 2.5px solid var(--edge); border-radius: var(--r); background: var(--sun-soft); white-space: nowrap; }
 .xu svg { width: 18px; height: 18px; }
 .coll { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
 .coll div { position: relative; aspect-ratio: 1; display: grid; place-items: center; border: 2.5px solid var(--edge); border-radius: var(--r); background: var(--panel); padding: 6px; }
 .coll svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
 .coll .no svg { filter: brightness(0); opacity: .14; }
 .coll .r-SR { background: color-mix(in srgb, #b06cff 22%, var(--panel)); } .coll .r-SSR { background: color-mix(in srgb, #ffc021 30%, var(--panel)); }
-.coll em { position: absolute; right: -6px; top: -8px; font: normal 13px/1 var(--font-px); background: var(--edge); color: #fff; padding: 3px 4px; border-radius: 3px; }
+.coll em { position: absolute; right: -6px; top: -8px; font: 900 12px/1 var(--font-ui); background: var(--edge); color: #fff; padding: 3px 4px; border-radius: 3px; }
 .reveal { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 8px 0; }
 .reveal .cap { width: 140px; height: 140px; display: grid; place-items: center; position: relative; }
 .reveal .cap::before { content: ""; position: absolute; inset: -30px; background: repeating-conic-gradient(var(--rc, var(--sun)) 0 10deg, transparent 10deg 20deg); border-radius: 50%; opacity: .5; animation: rays 6s linear infinite; }
 .reveal .cap svg { position: relative; width: 112px; height: 112px; shape-rendering: crispEdges; animation: popin .5s steps(5); }
-.reveal .rar { font: 40px/1 var(--font-px); color: var(--rc, var(--sun)); text-shadow: 3px 3px 0 var(--edge); }
+.reveal .rar { font: 44px/1 var(--font-8bit); color: var(--rc, var(--sun)); text-shadow: 3px 3px 0 var(--edge); }
 .reveal b { font-size: 20px; }
 @keyframes shake { 0% { transform: translate(-3px, 0) rotate(-2deg); } 100% { transform: translate(3px, 0) rotate(2deg); } }
 @keyframes rays { to { transform: rotate(360deg); } }
@@ -632,6 +652,7 @@ function viewToday() {
       <ol class="week" aria-label="14 ngày gần nhất">${weekStrip(c)}</ol>
       <span class="small muted" id="prepst" hidden style="grid-column:1/-1"></span>
     </header>
+    ${questCard(c, p.restDay)}
     ${gachaCard()}
     ${S.off ? `<p class="note small">Chưa kết nối được kho dữ liệu, tiến độ chưa được lưu.</p>` : ""}
     ${(() => { const t = TM.get(); return t ? `<section class="card running"><span class="eyebrow">Đang bấm giờ</span>
@@ -682,6 +703,7 @@ function viewToday() {
     </section>
   </div>`;
   if ($("#gpull")) $("#gpull").onclick = gachaPull;
+  for (const b of document.querySelectorAll("[data-qc]")) b.onclick = () => claimQuest(b.dataset.qc, b);
   if ($("#tgf")) $("#tgf").onsubmit = (e) => { e.preventDefault(); const v = $("#tgd").value; if (v) { putCfg({ target: v }); toast("Đã lưu ngày thi"); viewToday(); } };
   if ($("#nowq")) { for (const a of document.querySelectorAll("#nowq a")) a.addEventListener("click", () => { S.askedNow = true; }); for (const b of document.querySelectorAll("[data-now]")) b.onclick = () => { S.askedNow = true; startTimer(b.dataset.now); viewToday(); }; }
   if ($("#tstop")) $("#tstop").onclick = timerSheet;
@@ -1727,7 +1749,7 @@ function showNextCard() {
     const now = Date.now();
     $("#cbtns").innerHTML = `<div class="rate">${[["again", "Lại"], ["hard", "Khó"], ["good", "Được"], ["easy", "Dễ"]].map(([r, l], i) => `<button class="btn" data-r="${r}"><b>${l}</b><span class="small muted">${fmtIvl(schedule(card.c, r, now).due - now)}</span></button>`).join("")}</div>`;
     if ($("#jump")) $("#jump").onclick = () => { JUMP = { ch: c.id, b: card.b, v: card.v || "a" }; };
-    for (const b of document.querySelectorAll("#cbtns [data-r]")) b.onclick = () => rate(b.dataset.r);
+    for (const b of document.querySelectorAll("#cbtns [data-r]")) b.onclick = () => { const r = b.getBoundingClientRect(); flyCoins(r.left + r.width / 2, r.top, 2); rate(b.dataset.r); };
   };
   const rate = (r) => {
     const list = S.cards[ch], wasNew = card.c.state === "new";
@@ -2272,6 +2294,10 @@ const SPR = {
   cat: ["k.......k", "kk.....kk", "kskkkkksk", "ksssssssk", "ksksssksk", "kssspsssk", ".ksssssk.", "..kkkkk.."],
   scroll: [".kkkkkkk.", "kwwwwwwwk", "kwkkkkwwk", "kwwwwwwwk", "kwkkkwwwk", "kwwwwwrrk", ".kkkkkrrk", ".....r..r"],
   brain: [".kkkkkk..", "kppkppkk.", "kpkppkppk", "kppppkppk", "kpkpppkpk", ".kppkppk.", "..kkkkk..", "...kpk..."],
+  chest: [".kkkkkkkk.", "knnnnnnnnk", "knnnnnnnnk", "kkkkyykkkk", "knnnykynnk", "knnnyynnnk", "knnnnnnnnk", "kkkkkkkkkk"],
+  cards: ["..kkkkkk", ".kwwwwwk", "kkkkkkwk", "kwwwwkwk", "kwkkwkwk", "kwwwwkkk", "kwkkwk..", "kkkkkk.."],
+  clock: ["..kkkk..", ".kwwwwk.", "kwwkwwwk", "kwwkwwwk", "kwwkkkwk", "kwwwwwwk", ".kwwwwk.", "..kkkk.."],
+  book: ["kkkk.kkkk", "kwwwkwwwk", "kwkkkkkwk", "kwwwkwwwk", "kwkkkkkwk", "kwwwkwwwk", "kkkkkkkkk"],
   crown: ["y...y...y", "yy.yyy.yy", "yyyyyyyyy", "yryycyyry", "yyyyyyyyy", "kkkkkkkkk"],
 };
 const GACHA = [
@@ -2287,7 +2313,7 @@ function pxSvg(g) {   // ô pixel → svg
   return `<svg viewBox="0 0 ${m} ${m}" aria-hidden="true">${o}</svg>`;
 }
 function coins() {
-  let n = 0; for (const d of Object.values(S.days)) n += 2 * (d.rv || 0) + Math.round(dayMin(d));
+  let n = 0; for (const d of Object.values(S.days)) n += 2 * (d.rv || 0) + Math.round(dayMin(d)) + (d.qc || []).reduce((a, q) => a + (q === "all" ? QBIG : QPAY), 0);
   n += 30 * CH.filter((c) => kap(c.id).st === 2).length;
   const g = S.gacha || {}; return { n, left: Math.max(0, n - (g.spent || 0)) };
 }
@@ -2297,6 +2323,33 @@ const MACHINE = `<svg class="mach" viewBox="0 0 32 40" aria-hidden="true">
   <rect x="2" y="20" width="28" height="19" fill="var(--edge)"/><rect x="4" y="21" width="24" height="16" fill="var(--accent)"/><rect x="4" y="21" width="24" height="2" fill="#ff8fbd"/>
   <rect x="17" y="25" width="8" height="8" fill="var(--edge)"/><rect x="18" y="26" width="6" height="6" fill="#fff"/><rect x="20" y="26" width="2" height="6" fill="var(--edge)"/>
   <rect x="7" y="25" width="7" height="2" fill="var(--edge)"/><rect x="6" y="30" width="9" height="6" fill="var(--edge)"/><rect x="7" y="31" width="7" height="4" fill="#5a2a4a"/></svg>`;
+const QPAY = 50, QBIG = 150;
+function quests(c, restDay) {   // 3 nhiệm vụ của hôm nay, tính từ days/<hôm nay>
+  const td = S.days[key(today0())] || {};
+  return [
+    { k: "rv", ic: "cards", l: "Ôn 20 thẻ", v: td.rv || 0, t: 20 },
+    { k: "min", ic: "clock", l: `Học ${hm(c.perDay)}`, v: Math.round(dayMin(td)), t: c.perDay },
+    restDay ? { k: "kq", ic: "book", l: "Kreuzen 20 câu", v: td.kq || 0, t: 20 } : { k: "ch", ic: "book", l: "Đọc xong 1 chương", v: (td.ch || []).length, t: 1 },
+  ];
+}
+function questCard(c, restDay) {
+  const qs = quests(c, restDay), qc = (S.days[key(today0())] || {}).qc || [], all = qs.every((q) => q.v >= q.t);
+  return `<section class="card quests"><div class="row" style="justify-content:space-between"><span class="eyebrow">Nhiệm vụ hôm nay</span><span class="small muted">mỗi nhiệm vụ +${QPAY} xu</span></div><ul>
+    ${qs.map((q) => { const ok = q.v >= q.t; return `<li class="${ok ? "ok" : ""}"><span class="ic">${pxSvg(SPR[q.ic])}</span><b>${esc(q.l)}</b>
+      <span class="n">${qc.includes(q.k) ? `<span class="got">✓ +${QPAY}</span>` : ok ? `<button class="btn" data-qc="${q.k}">Nhận ${QPAY} xu</button>` : `<span class="small muted num">${Math.min(q.v, q.t)}/${q.t}</span>`}</span>
+      <div class="bar"><i style="width:${Math.min(100, q.v / q.t * 100).toFixed(0)}%"></i></div></li>`; }).join("")}</ul>
+    <div class="big">${pxSvg(SPR.chest)}<span style="flex:1;min-width:10em"><b>Rương lớn: +${QBIG} xu</b><br><span class="small muted">Xong cả 3 nhiệm vụ là mở được, đủ quay thêm một lượt.</span></span>
+      ${qc.includes("all") ? `<span class="got">✓ Đã mở</span>` : all ? `<button class="btn" data-qc="all">Mở rương</button>` : `<span class="small muted num">${qs.filter((q) => q.v >= q.t).length}/3</span>`}</div></section>`;
+}
+function claimQuest(k, el) {
+  const td = S.days[key(today0())] || {}, qc = td.qc || []; if (qc.includes(k)) return;
+  putDay({ qc: [...qc, k] }); const r = el.getBoundingClientRect(); flyCoins(r.left + r.width / 2, r.top, k === "all" ? QBIG : QPAY);
+  toast(k === "all" ? `Mở rương lớn: +${QBIG} xu!` : `+${QPAY} xu`, true); setTimeout(viewToday, 350);
+}
+function flyCoins(x, y, n) {
+  const f = document.createElement("div"); f.className = "fly"; f.textContent = `+${n} xu`; f.style.left = x + "px"; f.style.top = y + "px";
+  document.body.appendChild(f); setTimeout(() => f.remove(), 1000);
+}
 function gachaCard() {
   const x = coins(), got = (S.gacha || {}).got || {}, have = GACHA.filter((t) => got[t.id]).length, can = x.left >= PULL && online;
   return `<section class="card gacha">${MACHINE}
