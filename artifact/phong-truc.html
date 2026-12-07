@@ -1360,9 +1360,9 @@ function routePlan(code, now = new Date()) {
   const ov = S.stats.rtSprint?.[code];
   const sprint = ov === "on" ? true : ov === "off" ? false : autoSprint;
   if (sprint) lessons = mk(true);   // giữ đúng thứ tự bài = mạch truyện
-  // tỉ trọng ra đề từng bài: % lượt câu đề cũ (tính cả câu lặp) rơi vào bài đó; ≥ 1,5× mức trung bình thì 🔥 học kĩ
+  // tỉ trọng ra đề từng bài: % lượt câu đề cũ (tính cả câu lặp) rơi vào bài đó; ≥ 1,3× mức trung bình thì 🔥 học kĩ
   const exTot = lessons.reduce((a, l) => a + l.ex, 0), nEx = lessons.filter((l) => l.ex).length;
-  for (const l of lessons) { l.pct = exTot ? l.ex / exTot * 100 : 0; l.hotEx = nEx > 2 && l.pct >= 150 / nEx; }
+  for (const l of lessons) { l.pct = exTot ? l.ex / exTot * 100 : 0; l.hotEx = nEx > 2 && l.pct >= 130 / nEx; }
   const left = lessons.filter((l) => !l.done), doneToday = lessons.filter((l) => l.today).length;
   let reserve = 0, lessonDays = null, perDay = null;
   if (daysLeft != null) {
