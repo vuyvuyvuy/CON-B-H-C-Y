@@ -74,6 +74,10 @@ p{margin:0}
 .g-rh{--gc:var(--g-rh)} .g-back{--gc:var(--g-back)} .g-spin{--gc:var(--g-spin)} .g-hook{--gc:var(--g-hook)} .g-axe{--gc:var(--g-axe)} .g-hand{--gc:var(--g-hand)} .g-cut{--gc:var(--g-cut)}
 
 .combo>summary{list-style:none;cursor:pointer}
+.tfig{margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
+.tfig img{width:100%;max-width:100%;border-radius:8px;background:#fff;min-height:60px}
+.tfig figcaption{font-size:11.5px;color:var(--muted)}
+.hasimg{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:2px}
 .cue{font-size:12.5px;color:var(--muted);margin-top:4px}
 .combo[open] .cue{display:none}
 .combo>summary::-webkit-details-marker{display:none}
@@ -1023,11 +1027,43 @@ function groupOf(x){
   if(/chuyền trước/.test(last))return "cut";
   return "rh";
 }
-function comboList(list){
-  return GROUPS.map(([g,l])=>{const xs=list.filter(x=>groupOf(x)===g);return xs.length?`<div class="cgroup g-${g}"><p class="glabel">${l} · ${xs.length}</p>${xs.map(comboHtml).join("")}</div>`:""}).join("");
+const TACIMG={
+  "AC|vòng cầu sau → vòng cầu sau":["ky_combA"],
+  "AC|cò → đá sau":["ky_feint_back"],
+  "AC|đạp chặn → chẻ":["cg_sword_neryo"],
+  "AK|đạp chặn → vòng cầu sau":["cg_sword_palding"],
+  "DC|đạp chặn → đấm tạt":["cg_sword_punch"],
+  "DC|ép sát → đẩy đánh":["cg_distancing"],
+  "DC|lệch chéo → vòng cầu sau":["cg_diag"],
+  "DC|đỡ → đấm tạt":["cg_block"],
+  "DC|đá sau":["cg_dwi_counter","cg_dwi_comp"],
+  "DC|lùi → vòng cầu sau":["ky_slide_axe"],
+  "DC|lùi → xoay đá lái":["cg_bande_comp"],
+  "DC|chẻ trước (ngắn)":["cg_neryo_comp"],
+  "DK|đá sau":["cg_dwi_counter"],
+  "DK|lùi trượt → đá sau":["ky_axe_back"],
+  "DK|lùi chéo → vòng cầu sau":["cg_diag"],
+  "DK|đạp chặn → chẻ":["cg_sword_neryo"],
+  "DK|đạp chặn → vòng cầu sau":["cg_sword_palding"],
+  "DK|lùi 1 nhịp → xoay đá lái":["cg_bande_comp"]
+};
+const imgCache={};
+async function loadTacImgs(root){
+  for(const im of root.querySelectorAll("img[data-ti]:not([src])")){
+    const k=im.dataset.ti,fig=im.closest("figure");
+    try{
+      if(!imgCache[k]){if(!db)throw 0;const snap=await db.doc("tacimg/"+k).get();if(!snap.exists)throw 0;imgCache[k]=snap.data()}
+      im.src=imgCache[k].d;const cap=fig.querySelector("figcaption");if(cap)cap.textContent=imgCache[k].cap||"";
+    }catch(e){fig.querySelector("figcaption").textContent="Chưa tải được hình (cần mở trong claude.ai).";}
+  }
 }
-function comboHtml(x){
-  return `<details class="combo"><summary><div class="seq">${x.seq.split("→").map(m=>`<span class="mv">${esc(m.trim())}</span>`).join('<span class="arr">→</span>')}${isLearning(x)?`<span class="tag t-tired lrn">đang học</span>`:""}</div><div class="cue">${esc(cueOf(x))}</div></summary><p><b>Khi nào:</b> ${esc(x.when)}</p><p><b>Tạt vào:</b> ${esc(x.tgt)}</p>${x.risk?`<p class="risk"><b>Coi chừng:</b> ${esc(x.risk)}</p><p><b>Che:</b> ${esc(x.cover)}</p>`:""}</details>`;
+function comboList(list,pid){
+  return GROUPS.map(([g,l])=>{const xs=list.filter(x=>groupOf(x)===g);return xs.length?`<div class="cgroup g-${g}"><p class="glabel">${l} · ${xs.length}</p>${xs.map(x=>comboHtml(x,pid)).join("")}</div>`:""}).join("");
+}
+function comboHtml(x,pid){
+  const imgs=TACIMG[pid+"|"+x.seq]||[];
+  const figs=imgs.map(k=>`<figure class="tfig"><img data-ti="${k}" alt="Hình minh hoạ: ${esc(x.seq)}"><figcaption>Đang tải hình…</figcaption></figure>`).join("");
+  return `<details class="combo"><summary><div class="seq">${x.seq.split("→").map(m=>`<span class="mv">${esc(m.trim())}</span>`).join('<span class="arr">→</span>')}${isLearning(x)?`<span class="tag t-tired lrn">đang học</span>`:""}${imgs.length?`<span class="hasimg">có hình</span>`:""}</div><div class="cue">${esc(cueOf(x))}</div></summary><p><b>Khi nào:</b> ${esc(x.when)}</p><p><b>Tạt vào:</b> ${esc(x.tgt)}</p>${x.risk?`<p class="risk"><b>Coi chừng:</b> ${esc(x.risk)}</p><p><b>Che:</b> ${esc(x.cover)}</p>`:""}${figs}</details>`;
 }
 const ul=a=>`<ul class="tl">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
 function vTac(){
@@ -1043,7 +1079,7 @@ function vTac(){
   const tipsHtml=`<details class="tsec" data-tk="tips" ${UI.tacOpen.has("tips")?"open":""}><summary><span class="tsum"><span class="tt">Ghi nhớ khi đấu</span><span class="ts">từ sách The Complete Guide to Taekwondo và Taekwondo Kyorugi</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${TAC.tips.map(t=>`<div class="sec"><h4>${esc(t.h)}</h4>${ul(t.items)}</div>`).join("")}</div></details>`;
   h+=`<button class="tog ${UI.hideLrn?"on":""}" data-act="hidelrn" aria-pressed="${!!UI.hideLrn}" style="width:100%"><span class="box">${UI.hideLrn?"✓":""}</span>Ẩn đòn đang học (khi đi thi)</button>`;
   const whenHtml=`<details class="tsec" data-tk="when" ${UI.tacOpen.has("when")?"open":""}><summary><span class="tsum"><span class="tt">Khi nào dùng đòn</span><span class="ts">đá sau, đá lái chân trước, xoay đá lái</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${whenBody}</div></details>`;
-  h+=`<section class="card"><p class="def">${side==="A"?"Hai bên đang đứng, chị ra đòn trước.":"Họ ra đòn trước, chị phản xạ."}</p><p class="hint">${esc(m.note)}</p>${comboList(m.combos.filter(x=>!(UI.hideLrn&&isLearning(x))))}${tnote("p"+m.id)}</section>`+whenHtml+tipsHtml;
+  h+=`<section class="card"><p class="def">${side==="A"?"Hai bên đang đứng, chị ra đòn trước.":"Họ ra đòn trước, chị phản xạ."}</p><p class="hint">${esc(m.note)}</p>${comboList(m.combos.filter(x=>!(UI.hideLrn&&isLearning(x))),m.id)}${tnote("p"+m.id)}</section>`+whenHtml+tipsHtml;
   return h;
 }
 function vLearn(cards){
@@ -1151,7 +1187,7 @@ function mediaList(ctx){if(ctx.startsWith("d:")){const dr=S.drills[ctx.slice(2)]
 
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-act=tab]");if(!b)return;UI.tab=b.dataset.t;lsSet("sotap.tab",UI.tab);if(UI.tab==="day")UI.date=UI.date||today();render();window.scrollTo(0,0)});
 const main=document.getElementById("main");
-main.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.tsec")){d.open?UI.tacOpen.add(d.dataset.tk):UI.tacOpen.delete(d.dataset.tk);return}if(d.matches&&d.matches("details.move")){d.open?UI.openMoves.add(d.dataset.mid):UI.openMoves.delete(d.dataset.mid)}},true);
+main.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.combo")&&d.open){loadTacImgs(d)}if(d.matches&&d.matches("details.tsec")){d.open?UI.tacOpen.add(d.dataset.tk):UI.tacOpen.delete(d.dataset.tk);return}if(d.matches&&d.matches("details.move")){d.open?UI.openMoves.add(d.dataset.mid):UI.openMoves.delete(d.dataset.mid)}},true);
 main.addEventListener("click",async e=>{
   const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
   const a=b.dataset.act,d=UI.date;
