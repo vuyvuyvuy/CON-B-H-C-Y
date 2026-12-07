@@ -887,6 +887,11 @@ function vForm(id){
 /* ===== chiến thuật đối kháng (chị đứng bộ phải) ===== */
 const cx=(seq,when,tgt,risk,cover)=>({seq,when,tgt,risk,cover});
 const TAC={
+  when:[
+    {n:"Đá sau (bắn 4)",use:["Họ đá vào bụng chị: thấy cú đá thật đang tới bụng là xoay đón.","Cùng chân: thường là chân trước của họ. Khác chân: thường là vòng cầu sau của họ."],no:["Họ chỉ cò nhấp nhấp, chưa có lực.","Họ đứng yên hoặc đang lùi: đá sau đâm thẳng nên hụt."],tip:"Lúc xoay, mắt nhìn qua vai tìm bụng họ."},
+    {n:"Đá lái chân trước",use:["Ngay sau cú cò hoặc chuyền trước, cùng chân, không đặt chân xuống: họ hạ tay che bụng/lưng thì mặt hở.","Đầu họ chồm tới (đá hụt, nhích vô đầu đi trước).","Họ quen đỡ vòng cầu: lái quét về từ phía ngược lại.","Khoảng vừa: chân duỗi thẳng vừa chạm mặt."],no:["Họ thủ cao, tay che mặt sẵn.","Họ sắp ra đòn: đứng một chân lâu dễ ăn vòng cầu vào lưng hoặc đá sau.","Đứng yên đối mặt mà lái thẳng, không có cú mồi."],tip:"Cò và lái liền một nhịp. Lái hụt thì thu chân về trước mặt rồi lùi."},
+    {n:"Xoay đá lái (chân sau)",use:["Họ lùi thẳng ra sau: vòng cung quét ngang với tới người đang lùi.","Đầu họ chồm tới mà không phải đang đá vào bụng chị.","Làm đòn chốt, khi chắc chắn."],no:["Họ đá vào bụng: dùng đá sau, xoay đá lái quá chậm.","Họ đứng lại thủ: xoay hụt là lưng quay về họ."],tip:"Cùng một cú xoay: đá vào bụng thì đá sau; lùi thẳng hoặc đầu chồm thì xoay đá lái."}
+  ],
   plays:[
     {id:"AC",kind:"Tấn công",title:"Tấn công · cùng chân",note:"Họ cũng chân phải trước. Vòng cầu sau của chị vào lưng họ, chân trước vào bụng hoặc mặt. Lưng trước, bụng sau: đòn đầu vào lưng, đòn sau nối liền. Coi chừng đá sau xoay người khi chị đi thẳng đường giữa (cò rồi chẻ). Cú xoay: họ đá vào bụng thì đá sau; họ lùi thẳng hoặc đầu chồm tới thì xoay đá lái.",
      combos:[
@@ -933,6 +938,7 @@ const TAC={
 };
 function tacCards(){
   const out=[];
+  TAC.when.forEach((w,i)=>out.push({id:"wn"+i,q:`Khi nào dùng ${w.n}?`,a:w.use.join("\n")+"\nĐừng dùng: "+w.no.join(" ")}));
   TAC.plays.forEach(m=>{out.push({id:"p"+m.id,q:`${m.title}: những bài nào?`,a:m.combos.map(x=>x.seq).join("\n")});out.push({id:"pr"+m.id,q:`${m.title}: coi chừng bị phản bằng gì?`,a:m.combos.map(x=>x.seq+": "+x.risk).join("\n")})});
   return out;
 }
@@ -952,7 +958,9 @@ function vTac(){
   const side=UI.tacSide||"A",st=UI.tacSt||"C",m=TAC.plays.find(x=>x.id===side+st);
   h+=`<div class="seg seg2" role="group" aria-label="Tấn công hay phòng thủ">${[["A","Tấn công"],["D","Phòng thủ"]].map(([k,l])=>`<button class="${side===k?"on":""}" data-act="tacside" data-v="${k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="seg seg2" role="group" aria-label="Đối thủ đứng chân nào">${[["C","Cùng chân"],["K","Khác chân"]].map(([k,l])=>`<button class="${st===k?"on":""}" data-act="tacst" data-v="${k}">${l}</button>`).join("")}</div>`;
-  h+=`<section class="card"><p class="def">${side==="A"?"Hai bên đang đứng, chị ra đòn trước.":"Họ ra đòn trước, chị phản xạ."}</p><p class="hint">${esc(m.note)}</p>${m.combos.map(comboHtml).join("")}${tnote("p"+m.id)}</section>`;
+  const whenBody=TAC.when.map(w=>`<div class="sec"><h4>${esc(w.n)}</h4><p class="small"><b>Dùng khi:</b></p>${ul(w.use)}<p class="small"><b>Đừng dùng khi:</b></p>${ul(w.no)}<p class="muted small">${esc(w.tip)}</p></div>`).join("");
+  const whenHtml=`<details class="tsec" data-tk="when" ${UI.tacOpen.has("when")?"open":""}><summary><span class="tsum"><span class="tt">Khi nào dùng đòn</span><span class="ts">đá sau, đá lái chân trước, xoay đá lái</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${whenBody}</div></details>`;
+  h+=`<section class="card"><p class="def">${side==="A"?"Hai bên đang đứng, chị ra đòn trước.":"Họ ra đòn trước, chị phản xạ."}</p><p class="hint">${esc(m.note)}</p>${m.combos.map(comboHtml).join("")}${tnote("p"+m.id)}</section>`+whenHtml;
   return h;
 }
 function vLearn(cards){
