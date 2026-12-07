@@ -1043,6 +1043,18 @@ const TAC={
              c("lùi → chuyền trước","Chân cò vừa thu về, chưa kịp đạp.","Sườn"),
              c("ép sát → đẩy đánh","Sau cú đạp họ vẫn còn sát.","Sườn")]}
   ],
+  seen:[
+    {id:"nhich",name:"Nhích vô → vòng cầu sau vào bụng → cú thứ hai",
+     what:["Nhích chân trước vô nửa bước, rồi vòng cầu sau thật mạnh vào bụng.","Cú thứ hai, kiểu A: áp sát, đẩy đánh (vòng cầu ngắn).","Cú thứ hai, kiểu B: đặt chân vừa đá xuống phía trước, rồi chân sau xỉa lên mặt."],
+     cue:"Cú nhích là tín hiệu. Thấy họ nhích là cú vòng cầu sau tới liền, đừng đợi thấy chân mới phản ứng. Đặt chân xuống phía trước và dồn người lên là dấu hiệu cú xỉa sắp tới.",
+     weak:["Cú bụng dùng hết sức nên lúc chân rơi họ hơi chúi tới.","Cú thứ hai cần đúng khoảng cách: kiểu A phải vịn được vai, kiểu B phải đứng ngay trước mặt chị.","Hai kiểu đều đi thẳng một đường, lệch ra là hụt."],
+     plan:[c("lùi chéo → vòng cầu sau","Cách mặc định. Thấy nhích thì lùi chéo một bước, không lùi thẳng. Cú bụng hụt hoặc ngắn, cú thứ hai không với tới. Vào lúc chân thứ hai rơi, hoặc lúc họ đứng lại.","Sườn (khỏi cần đọc bộ)"),
+           c("ép sát → đẩy đánh","Bị dồn tới mép, không lùi được. Vào ngay lúc họ vừa nhích, chân chưa nhấc lên: vịn vai họ trước, đá trước. Ở sát thì cú bụng của họ không có đà.","Sườn"),
+           c("lùi → lùi → vòng cầu sau","Họ ra cả hai cú liên tục. Xem như gặp người đá đôi: lùi hai nhịp cho cả hai cú hụt rồi mới vào.","Sườn hoặc lưng")],
+     guard:["Cú bụng: siết bụng, thở ra mạnh, hạ khuỷu tay phía cú đá tới che sườn. Có giáp thì đừng hoảng.","Kiểu A: đừng để họ vịn vai. Họ đưa tay ra là chị lùi chéo, hoặc vịn họ trước.","Kiểu B: thấy họ đặt chân xuống trước là giơ tay sau lên che mặt và lùi."],
+     unsure:"\u201cXỉa\u201d Nhơn hiểu là cú đá nhanh hất lên mặt bằng chân sau (chân lúc này đang ở sau). Nếu ở lớp chị \u201cxỉa\u201d là đòn khác thì nói Nhơn sửa. Hướng lùi chéo về bên nào thì thử chậm với bạn tập, chọn bên mà cú bụng trượt qua trước mặt.",
+     extra:"Gợi ý học thêm (không có trong danh sách của chị): đạp chặn bằng chân trước đúng lúc họ nhích. Đây là cách chuẩn để chặn kiểu này, hỏi HLV khi nào học được."}
+  ],
   distance:[
     ["Xa","Chuyền trước, nhảy đổi chân (chỗ an toàn nhất để đổi)."],
     ["Vừa","Vòng cầu sau, chẻ, trong ngoài, ngoài trong."],
@@ -1069,6 +1081,7 @@ function tacCards(){
   const out=[];
   TAC.quick.forEach(([k,v],i)=>out.push({id:"q"+i,q:`Gặp kiểu “${k}”: combo mặc định?`,a:v}));
   TAC.defaults.forEach((d,i)=>out.push({id:"d"+i,q:`Đòn mặc định: ${d.t}?`,a:d.k}));
+  TAC.seen.forEach(x=>{out.push({id:"x"+x.id,q:`Gặp kiểu \u201c${x.name}\u201d: tín hiệu là gì, chị làm gì?`,a:x.cue+"\n"+x.plan.map(p=>p.seq).join("\n")});out.push({id:"xg"+x.id,q:`\u201c${x.name}\u201d: đỡ 3 cú thế nào?`,a:x.guard.join("\n")})});
   const lbl={cong:"Mình công",thu:"Thủ",doi:"Nhảy đổi chân",phan:"Phản công"};
   TAC.matrix.forEach(m=>Object.keys(lbl).forEach(s=>out.push({id:"m"+m.id+s,q:`${m.title} → ${lbl[s]}?`,a:m[s].map(x=>x.seq).join("\n")})));
   [...TAC.tempo,...TAC.weapon].forEach(t=>{
@@ -1078,7 +1091,7 @@ function tacCards(){
   return out;
 }
 
-UI.tacMode="read";UI.tacOpen=new Set(["defaults"]);UI.ci=0;UI.flip=false;UI.order=null;
+UI.tacMode="read";UI.tacOpen=new Set(["defaults","seen_nhich"]);UI.ci=0;UI.flip=false;UI.order=null;
 const tnote=key=>`<div class="tf tnote"><label for="tn-${key}">Ghi chú của chị</label><textarea id="tn-${key}" data-in="tnote" data-k="${key}" placeholder="Bạn tập nói gì, thử thấy sao…">${esc(S.tac.notes[key]||"")}</textarea></div>`;
 function tblock(key,title,body,sub){
   return `<details class="tsec" data-tk="${key}" ${UI.tacOpen.has(key)?"open":""}><summary><span class="tsum"><span class="tt">${title}</span>${sub?`<span class="ts">${sub}</span>`:""}</span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${body}${tnote(key)}</div></details>`;
@@ -1104,6 +1117,13 @@ function vTac(){
   h+=tblock("defaults","4 đòn mặc định","<ol class=\"dl\">"+TAC.defaults.map(d=>`<li><b>${esc(d.k)}</b><span>Khi: ${esc(d.t)}</span><span class="muted">${esc(d.d)}</span></li>`).join("")+"</ol>","ít phải suy nghĩ nhất");
   h+=tblock("opening","Kịch bản mở đầu mỗi hiệp",TAC.opening.map(o=>`<div class="sec"><h4>${esc(o.h)}</h4><ol class="tl">${o.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`).join(""),"đòn dò đầu tiên, cách đọc");
   h+=tblock("quick","Bảng chọn nhanh",`<div class="tblwrap"><table class="qt"><thead><tr><th>Kiểu đối thủ</th><th>Combo mặc định</th></tr></thead><tbody>${TAC.quick.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table></div>`,"nhìn kiểu là ra combo");
+  h+=`<p class="eyebrow">Gặp ở lớp</p>`;
+  for(const x of TAC.seen)h+=tblock("seen_"+x.id,x.name,`<div class="sec"><h4>Họ làm gì</h4><ol class="tl">${x.what.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div>
+    <div class="sec"><h4>Tín hiệu</h4><p>${esc(x.cue)}</p></div>
+    <div class="sec"><h4>Chỗ hở</h4>${ul(x.weak)}</div>
+    <div class="sec"><h4>Chị làm gì</h4>${x.plan.map(comboHtml).join("")}</div>
+    <div class="sec"><h4>Đỡ đòn</h4>${ul(x.guard)}</div>
+    <div class="sec"><h4>Cần kiểm lại</h4><p>${esc(x.unsure)}</p><p class="muted small">${esc(x.extra)}</p></div>`,"bài học mới");
   h+=`<p class="eyebrow">Theo bộ đứng × chân ra đòn</p>`;
   const lbl=[["cong","Mình công"],["thu","Thủ"],["doi","Nhảy đổi chân"],["phan","Phản công"]];
   for(const m of TAC.matrix){
