@@ -65,6 +65,7 @@ p{margin:0}
 .tbody{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px}
 .combo{background:var(--sunk);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .combo+.combo{margin-top:8px}
+.risk{color:var(--danger)}
 .seq{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-bottom:2px}
 .mv{font-weight:700;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:3px 8px;font-size:14px}
 .arr{color:var(--accent);font-weight:700}
@@ -882,14 +883,15 @@ function vForm(id){
   return h;
 }
 
-/* ===== chiến thuật đối kháng (chị đứng bộ trái) ===== */
+/* ===== chiến thuật đối kháng (chị đứng bộ phải) ===== */
 const c=(seq,when,tgt)=>({seq,when,tgt});
+const cx=(seq,when,tgt,risk,cover)=>({seq,when,tgt,risk,cover});
 const TAC={
   defaults:[
     {k:"Chuyền trước → lùi",t:"Mở màn, dò, hoặc khi chưa đọc được gì",d:"Ăn 1 cú vào sườn rồi ra khỏi tầm. Dùng được với mọi kiểu đối thủ."},
     {k:"Lùi → vòng cầu sau",t:"Chân họ vừa rơi xuống hoặc đang thu về",d:"Đòn phản chính. Cùng bộ: vào lưng. Khác bộ: vào bụng."},
     {k:"Đẩy đánh",t:"Bị ép sát, vịn được vai",d:"Không lùi thẳng nữa, vịn vai, lùi hông, vòng cầu ngắn vào sườn."},
-    {k:"Chẻ trước",t:"Họ lùi thẳng hoặc đứng thẳng người ở khoảng vừa",d:"Nhắm mặt. Đá xong thủ lại ngay."}
+    {k:"Chẻ trước",t:"Họ đang lùi thẳng",d:"Nhắm mặt. Cùng bộ mà họ đứng yên chờ thì đừng chẻ, dễ ăn đá sau xoay người."}
   ],
   opening:[
     {h:"Hiệp 1 · 10 giây đầu: chỉ đọc, chưa cần điểm",items:[
@@ -913,59 +915,44 @@ const TAC={
     ["Cò → đạp → chẻ","bỏ qua cò, lùi → vòng cầu sau"],
     ["Chưa đọc được","chuyền trước → lùi"]
   ],
-  matrix:[
-    {id:"Lt",title:"Họ bộ trái · ra đòn chân trước",tag:"Cùng bộ",
-     note:"Cùng bộ với chị. Vòng cầu sau của chị tạt vào lưng họ, chuyền trước vào bụng/sườn trước. Chân trước của họ đá tới phía bụng chị.",
-     cong:[c("chuyền trước → vòng cầu sau → lùi","Họ đứng yên, chân trước chưa nhấc. Chuyền trước làm họ co tay đỡ phía trước, vòng cầu sau tạt vào chỗ hở.","Sườn trước → lưng"),
-           c("giả → vòng cầu sau → chẻ trước","Họ hay nhấc chân trước để chặn. Giả cho họ nhấc, đợi chân rơi xuống mới vào. Sau vòng cầu sau, chân phải thành chân trước nên chẻ bằng chân phải.","Lưng → mặt"),
-           c("vòng cầu sau → đẩy đánh","Họ hay lao vào ôm sau khi trúng đòn.","Lưng → sườn")],
-     thu:[c("lùi nửa bước → nhún → lùi","Chân trước họ đang lên. Chỉ cho hụt, không đánh.","Không tạt"),
-          c("lệch trái → chẻ trước","Họ vừa tiến vừa đá chân trước liên tục. Ra khỏi đường đá rồi chẻ chặn bước tiếp theo.","Mặt"),
-          c("ép sát → đẩy đánh","Họ đá chân trước quá gần, không kịp lùi.","Sườn")],
-     doi:[c("(ngoài tầm) nhảy đổi chân → vòng cầu sau → lùi","Họ đứng chờ ở xa và đã quen canh chân phải của chị. Đổi xong là khác bộ, vòng cầu sau vào bụng.","Bụng"),
-          c("giả → nhảy đổi chân → chuyền trước","Họ lùi khi bị giả. Đổi xong chân phải ở trước, chuyền trước vào lưng.","Lưng")],
-     phan:[c("lùi → vòng cầu sau","Chân trước họ vừa đặt xuống hoặc đang thu về.","Lưng"),
-           c("lệch trái → chuyền trước → lùi","Họ đá xong còn đứng chồm về trước.","Bụng/sườn trước"),
-           c("ép sát → quẹt","Họ đá ở khoảng sát, chân vừa rơi.","Mặt")]},
-    {id:"Ls",title:"Họ bộ trái · ra đòn chân sau",tag:"Cùng bộ",
-     note:"Chân sau họ đá tới phía lưng chị, vung rộng và chậm hơn chân trước. Đá xong nếu họ đặt chân xuống phía trước thì họ thành bộ phải (khác bộ): lúc đó vòng cầu sau của chị vào bụng.",
-     cong:[c("chuyền trước → lùi","Họ đứng chờ để phản bằng chân sau. Đánh một cú rồi ra khỏi tầm ngay, không đứng lại.","Sườn trước"),
-           c("chuyền trước → chẻ trước → lùi","Họ lùi sau cú đầu.","Sườn → mặt"),
-           c("giả → vòng cầu sau → lùi","Họ giật mình nhấc chân sau định phản. Đợi chân rơi rồi mới vào.","Lưng")],
-     thu:[c("lùi chéo phải → nhún","Chân sau họ đang vung. Lùi chéo ra khỏi vòng cung cú đá.","Không tạt"),
-          c("lùi → chẻ trước","Họ đá xong vẫn tiếp tục tiến.","Mặt"),
-          c("ép sát → đẩy đánh","Thấy họ dồn trọng tâm lên chân trước để chuẩn bị đá, chân chưa nhấc.","Sườn")],
-     doi:[c("(ngoài tầm) nhảy đổi chân → vòng cầu sau","Họ đứng xa chờ. Đổi xong là khác bộ, vòng cầu sau vào bụng.","Bụng"),
-          c("giả → nhảy đổi chân → đấm tạt","Họ lùi sau cú giả rồi đứng lại ở khoảng vừa – sát.","Sườn")],
-     phan:[c("lùi → vòng cầu sau","Chân sau họ vừa đặt xuống phía trước (họ thành bộ phải = khác bộ).","Bụng"),
-           c("lùi → chuyền trước → lùi","Họ đá xong đứng lại, chưa thủ lại.","Lưng"),
-           c("lùi → bắn 4 (chốt)","Họ lao thẳng vào bằng chân sau lần thứ hai, đúng đường thẳng chị đã dự tính.","Bụng")]},
-    {id:"Rt",title:"Họ bộ phải · ra đòn chân trước",tag:"Khác bộ",
-     note:"Khác bộ với chị. Vòng cầu sau của chị vào bụng họ, chuyền trước tạt vào lưng họ. Chân trước họ đá tới phía lưng chị.",
-     cong:[c("chuyền trước → vòng cầu sau → lùi","Họ đứng yên ở khoảng vừa.","Lưng → bụng"),
-           c("vòng cầu sau → chẻ trước","Họ lùi thẳng sau cú đầu.","Bụng → mặt"),
-           c("chuyền trước → ngoài trong","Họ hạ tay xuống đỡ sườn sau cú chuyền trước.","Lưng → mặt")],
-     thu:[c("lệch phải → nhún","Chân trước họ đá tới từ phía trái chị (phía lưng chị).","Không tạt"),
-          c("lùi → chẻ trước","Họ vừa đá chân trước vừa tiến liên tục.","Mặt"),
-          c("ép sát → đẩy đánh","Họ đá chân trước quá gần.","Sườn")],
-     doi:[c("(ngoài tầm) nhảy đổi chân → vòng cầu sau → lùi","Họ quen đỡ vòng cầu sau vào bụng. Đổi xong là cùng bộ, vòng cầu sau tạt vào lưng.","Lưng"),
-          c("giả → nhảy đổi chân → chẻ trước","Họ lùi sau cú giả, đầu đưa ra trước.","Mặt")],
-     phan:[c("lùi → vòng cầu sau","Chân trước họ đang thu về.","Bụng"),
-           c("lệch phải → chuyền trước","Chân họ vừa rơi, chị đã ra ngoài đường đòn.","Lưng"),
-           c("ép sát → quẹt","Họ đá ở khoảng sát, chân vừa rơi.","Mặt")]},
-    {id:"Rs",title:"Họ bộ phải · ra đòn chân sau",tag:"Khác bộ",
-     note:"Chân sau họ đá tới phía bụng chị: đây là kiểu đổi đòn bụng – bụng quen thuộc. Đá xong nếu họ đặt chân xuống phía trước thì họ thành bộ trái (cùng bộ): lúc đó vòng cầu sau của chị vào lưng.",
-     cong:[c("chuyền trước → lùi","Họ chờ để phản bằng chân sau. Đánh xong ra ngay.","Lưng"),
-           c("giả → vòng cầu sau → lùi","Họ nhấc chân sau phản sớm. Đợi chân rơi rồi vào.","Bụng"),
-           c("đấm tạt → lùi","Họ đứng sát, chân sau không có chỗ để đá.","Sườn")],
-     thu:[c("lệch trái → lùi","Chân sau họ đang vung tới từ phía phải chị (phía bụng chị).","Không tạt"),
-          c("ép sát → đẩy đánh","Họ dồn trọng tâm lên chân trước để chuẩn bị đá, chân chưa nhấc.","Sườn"),
-          c("lùi → chẻ trước","Họ đá xong vẫn tiến.","Mặt")],
-     doi:[c("(ngoài tầm) nhảy đổi chân → vòng cầu sau","Đổi xong là cùng bộ, vòng cầu sau tạt vào lưng.","Lưng"),
-          c("giả → nhảy đổi chân → chuyền trước","Họ lùi sau cú giả. Đổi xong chân phải ở trước, chuyền trước vào bụng.","Bụng")],
-     phan:[c("lùi → vòng cầu sau","Chân sau họ vừa đặt xuống phía trước (họ thành bộ trái = cùng bộ).","Lưng"),
-           c("lùi → chẻ trước","Họ đá xong vẫn tiến tới.","Mặt"),
-           c("lùi → bắn 4 (chốt)","Họ lao thẳng vào lần thứ hai.","Bụng")]}
+  stanceRules:[
+    {h:"Đối thủ cùng bộ (họ cũng chân phải trước)",items:[
+      "Vòng cầu sau của chị (chân trái) tạt vào lưng họ. Chân trước của chị (cò, chuyền trước, chẻ) đi vào bụng hoặc mặt họ.",
+      "Đòn của họ: chân sau tới phía lưng chị, chân trước tới phía bụng chị.",
+      "Nguy hiểm nhất: chị đi thẳng đường giữa bằng chân trước (cò rồi chẻ mặt) khi họ đứng chờ. Họ chỉ cần xoay người đá sau là trúng bụng chị đang lao vào.",
+      "Quy tắc: cùng bộ thì đòn ăn điểm chính là vòng cầu sau đi vòng từ ngoài vào lưng. Cò chỉ để làm mồi. Chẻ chỉ khi họ đang lùi thẳng."]},
+    {h:"Đối thủ khác bộ (họ chân trái trước)",items:[
+      "Vòng cầu sau của chị tạt vào bụng họ. Chân trước của chị (chuyền trước) tạt vào lưng họ.",
+      "Đòn của họ: chân sau tới phía bụng chị, chân trước tới phía lưng chị.",
+      "Nguy hiểm nhất: đổi bụng. Chị vòng cầu sau thì họ cũng vòng cầu sau vào bụng chị cùng lúc, ai nhanh hơn ăn. Hoặc họ đạp chặn đúng lúc chị nhích vô.",
+      "Quy tắc: khác bộ thì đừng vòng cầu sau từ chỗ đứng yên. Cò hoặc giả trước cho họ phản ứng, chân họ rơi rồi mới vào."]}
+  ],
+  plays:[
+    {id:"AC",kind:"Tấn công",title:"Chị tấn công · đối thủ cùng bộ",tag:"họ chân phải trước",
+     combos:[
+      cx("vòng cầu sau → lùi chéo","Họ đứng yên ở khoảng vừa. Đòn an toàn nhất khi cùng bộ: đi vòng từ ngoài vào, không chạy thẳng đường giữa.","Lưng","Họ lùi nửa bước cho hụt rồi vòng cầu sau vào lưng chị lúc chị đặt chân.","Đá xong lùi chéo ngay, không đứng lại chỗ vừa đáp."),
+      cx("cò → vòng cầu sau → lùi","Cò ngắn để họ đưa tay hoặc nhấc chân trước đỡ. Chân họ rơi xuống thì vòng cầu sau.","Bụng (cò chạm nhẹ) → lưng","Cò sâu quá thì họ xoay đá sau trúng bụng chị.","Cò chỉ nửa chân, trọng tâm vẫn ở chân sau, cò xong rút về liền."),
+      cx("cò → (họ xoay) → vòng cầu sau","Họ có thói quen xoay đá sau. Cò làm mồi, không chẻ theo. Cú xoay hụt, lưng họ quay về chị thì vòng cầu sau.","Lưng","Họ không xoay mà đạp chặn hoặc chẻ.","Cò xong đứng ngoài tầm một nhịp, thấy họ xoay vai mới vào."),
+      cx("vòng cầu sau → chẻ trước","Vòng cầu sau trúng, họ lùi thẳng. Đá xong chân trái chị đặt xuống trước nên chị thành bộ trái (khác bộ với họ), chẻ bằng chân trái.","Lưng → mặt","Họ không lùi mà đứng lại: chẻ lúc này dễ ăn đòn phản.","Chỉ chẻ khi thấy họ đang lùi. Họ đứng lại thì thôi, lùi chéo."),
+      cx("(ngoài tầm) nhảy đổi chân → vòng cầu sau","Họ đã quen canh chân trái chị. Đổi xong chị bộ trái (khác bộ), vòng cầu sau vào bụng.","Bụng","Đổi chân trong tầm thì bị đá đúng lúc chân lơ lửng.","Chỉ đổi khi ngoài tầm hoặc ngay sau một cú giả.")]},
+    {id:"AK",kind:"Tấn công",title:"Chị tấn công · đối thủ khác bộ",tag:"họ chân trái trước",
+     combos:[
+      cx("cò → vòng cầu sau → chẻ","Bài mới. Cò làm họ hạ tay hoặc nhấc chân trước đỡ. Chân họ rơi thì vòng cầu sau vào bụng. Đá xong chân trái chị ở trước (chị thành bộ trái, cùng bộ với họ), họ lùi thẳng thì chẻ bằng chân trái.","Bụng → mặt","Lúc chị vòng cầu sau, họ đổi bụng bằng vòng cầu sau. Sau khi chị đáp xuống thành cùng bộ, chẻ vào người đang đứng chờ dễ bị xoay đá sau.","Chỉ vòng cầu sau khi chân họ đã rơi sau cú cò. Chẻ chỉ khi họ đang lùi; họ đứng yên thì bỏ chẻ, lùi chéo."),
+      cx("chuyền trước → lùi","Dò, ăn điểm nhanh khi họ đứng yên.","Lưng","Họ vòng cầu sau vào bụng chị lúc chị vừa đáp.","Chuyền xong lùi ngay, không đứng lại xem."),
+      cx("giả → vòng cầu sau → lùi","Họ hay phản bằng vòng cầu sau. Giả cho họ ra trước, chân họ rơi rồi mới vào.","Bụng","Họ không cắn mồi mà đứng chờ: lúc này vào là đổi bụng.","Giả mà họ không phản ứng thì đổi sang chuyền trước, đừng cố vòng cầu sau."),
+      cx("ép sát → đấm tạt","Họ đứng gần, tay để thấp.","Sườn","Họ vịn vai đẩy đánh trước.","Đấm trước khi họ kịp vịn, đá xong lùi chéo.")]},
+    {id:"DC",kind:"Phòng thủ",title:"Chị phòng thủ · đối thủ cùng bộ",tag:"họ chân phải trước",
+     combos:[
+      cx("lùi nửa bước → vòng cầu sau","Họ đá chân trước vào bụng chị. Lùi cho hụt, chân họ rơi xuống thì vào.","Lưng","Họ đá đôi, cú thứ hai bắt chị lúc chị vào.","Lùi đủ hai nhịp nếu thấy họ không thu chân về."),
+      cx("lùi 1 nhịp → đấm tạt","Bài mới. Họ đá chân sau (vào lưng chị) hoặc nhích vô, đá xong vẫn tiến vào sát. Lùi một nhịp cho hụt, họ vừa đặt chân ở gần là đấm tạt.","Sườn","Họ vịn vai đẩy đánh trước chị.","Đấm ngay lúc chân họ chạm đất, đừng đợi; xong lùi chéo."),
+      cx("lùi thẳng → vòng cầu sau","Họ xoay đá sau (bắn 4). Lùi một bước dài cho cú đá hụt. Họ quay lưng chưa kịp xoay về thì vòng cầu sau.","Lưng","Họ xoay rồi đá tiếp cú thứ hai.","Đừng tiến thẳng vào người đang xoay vai; lùi trước, vào sau."),
+      cx("ép sát → đẩy đánh","Họ chẻ hoặc dồn ép, chân còn dưới đất. Vào sát cho chân họ không có chỗ giơ lên.","Sườn","Họ giơ chân trước khi chị kịp vào.","Chân họ đã nhấc thì không vào nữa, lùi cho hụt.")]},
+    {id:"DK",kind:"Phòng thủ",title:"Chị phòng thủ · đối thủ khác bộ",tag:"họ chân trái trước",
+     combos:[
+      cx("lùi 1 nhịp → đấm tạt","Bài mới. Họ vòng cầu sau vào bụng chị (đổi bụng) rồi đáp xuống gần. Lùi một nhịp cho hụt, họ đặt chân là đấm tạt.","Sườn","Họ đá xong đặt chân xuống trước rồi đá tiếp bằng chân kia.","Đấm xong lùi chéo, không đứng lại trong tầm."),
+      cx("lùi → vòng cầu sau","Họ vòng cầu sau xong đặt chân xuống phía trước, thành bộ phải (cùng bộ với chị).","Lưng","Họ không đặt chân xuống trước mà thu về chỗ cũ.","Nhìn chân họ rơi ở đâu: rơi phía trước thì vào lưng, thu về thì vào bụng."),
+      cx("lệch → vòng cầu sau","Họ đá chân trước tới phía lưng chị. Lệch ra khỏi đường đá rồi vào.","Bụng","Họ đá chân trước xong vòng cầu sau tiếp.","Lệch xong đứng ngoài tầm một nhịp nếu chưa chắc."),
+      cx("đạp chặn → vòng cầu sau","Đòn đang học. Họ nhích vô hoặc dồn ép, chân chưa nhấc. Đạp chặn cho họ khựng rồi vào.","Bụng → bụng","Đạp chậm thì cú vòng cầu sau của họ tới trước.","Chưa vững thì dùng lùi chéo thay đạp chặn.")]}
   ],
   tempo:[
     {id:"cho",name:"Chờ phản",
@@ -1074,7 +1061,9 @@ const TAC={
     "Hướng lệch: Nhơn dùng quy tắc “lệch ra phía ngược với hướng cú đá tới” (đá tới từ bên phải thì lệch trái). Lệch trái hay phải trong từng tổ hợp cần thử chậm: bạn tập đá chậm, chị thử cả hai hướng, chọn hướng vừa né được vừa đứng sẵn cho vòng cầu sau.",
     "Lùi chéo: Nhơn chưa chắc lùi chéo về bên nào là tốt hơn trong từng trường hợp. Thử cùng bài trên.",
     "Đổi bộ sau cú đá chân sau: Nhơn giả định đá chân sau xong thì đặt chân xuống phía trước nên người đá đổi bộ (cả chị lẫn đối thủ). Nhiều người lại thu chân về chỗ cũ. Mười giây đầu, xem họ đặt chân xuống đâu.",
-    "Bắn 4: chiều xoay thân phụ thuộc chân đá. Nhơn không ghi chiều xoay, hỏi HLV cho chắc."
+    "Bắn 4: chiều xoay thân phụ thuộc chân đá. Nhơn không ghi chiều xoay, hỏi HLV cho chắc.",
+    "Chị mới đổi sang bộ phải: Nhơn suy hướng đòn bằng cách lật đối xứng bảng bộ trái cũ (cùng bộ thì vòng cầu sau vào lưng, khác bộ thì vào bụng). Thử chậm với bạn tập ở cả hai bộ trước khi học thuộc.",
+    "Đá sau xoay người khi cùng bộ: Nhơn theo ý chị là cò rồi chẻ mặt thẳng đường giữa dễ ăn cú xoay. Khác bộ thì Nhơn chưa chắc nguy cơ này nhỏ hơn bao nhiêu, nên chẻ ở bộ nào cũng chỉ dùng khi họ đang lùi."
   ]
 };
 function tacCards(){
@@ -1082,8 +1071,8 @@ function tacCards(){
   TAC.quick.forEach(([k,v],i)=>out.push({id:"q"+i,q:`Gặp kiểu “${k}”: combo mặc định?`,a:v}));
   TAC.defaults.forEach((d,i)=>out.push({id:"d"+i,q:`Đòn mặc định: ${d.t}?`,a:d.k}));
   TAC.seen.forEach(x=>{out.push({id:"x"+x.id,q:`Gặp kiểu \u201c${x.name}\u201d: tín hiệu là gì, chị làm gì?`,a:x.cue+"\n"+x.plan.map(p=>p.seq).join("\n")});out.push({id:"xg"+x.id,q:`\u201c${x.name}\u201d: đỡ 3 cú thế nào?`,a:x.guard.join("\n")})});
-  const lbl={cong:"Mình công",thu:"Thủ",doi:"Nhảy đổi chân",phan:"Phản công"};
-  TAC.matrix.forEach(m=>Object.keys(lbl).forEach(s=>out.push({id:"m"+m.id+s,q:`${m.title} → ${lbl[s]}?`,a:m[s].map(x=>x.seq).join("\n")})));
+  TAC.plays.forEach(m=>{out.push({id:"p"+m.id,q:`${m.title}: những bài nào?`,a:m.combos.map(x=>x.seq).join("\n")});out.push({id:"pr"+m.id,q:`${m.title}: coi chừng bị phản bằng gì?`,a:m.combos.map(x=>x.seq+": "+x.risk).join("\n")})});
+  TAC.stanceRules.forEach((r,i)=>out.push({id:"sr"+i,q:`${r.h}: đòn nào vào đâu, nguy hiểm nhất là gì?`,a:r.items.join("\n")}));
   [...TAC.tempo,...TAC.weapon].forEach(t=>{
     out.push({id:"s"+t.id,q:`Dấu hiệu nhận ra kiểu “${t.name}”?`,a:t.signs.join("\n")});
     out.push({id:"w"+t.id,q:`“${t.name}”: điểm yếu và khoảng cách nên đứng?`,a:t.weak.join("\n")+"\nKhoảng cách: "+t.dist});
@@ -1091,13 +1080,13 @@ function tacCards(){
   return out;
 }
 
-UI.tacMode="read";UI.tacOpen=new Set(["defaults","seen_nhich"]);UI.ci=0;UI.flip=false;UI.order=null;
+UI.tacMode="read";UI.tacOpen=new Set(["rules"]);UI.ci=0;UI.flip=false;UI.order=null;
 const tnote=key=>`<div class="tf tnote"><label for="tn-${key}">Ghi chú của chị</label><textarea id="tn-${key}" data-in="tnote" data-k="${key}" placeholder="Bạn tập nói gì, thử thấy sao…">${esc(S.tac.notes[key]||"")}</textarea></div>`;
 function tblock(key,title,body,sub){
   return `<details class="tsec" data-tk="${key}" ${UI.tacOpen.has(key)?"open":""}><summary><span class="tsum"><span class="tt">${title}</span>${sub?`<span class="ts">${sub}</span>`:""}</span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${body}${tnote(key)}</div></details>`;
 }
 function comboHtml(x){
-  return `<div class="combo"><div class="seq">${x.seq.split("→").map(m=>`<span class="mv">${esc(m.trim())}</span>`).join('<span class="arr">→</span>')}</div><p><b>Khi nào:</b> ${esc(x.when)}</p><p><b>Tạt vào:</b> ${esc(x.tgt)}</p></div>`;
+  return `<div class="combo"><div class="seq">${x.seq.split("→").map(m=>`<span class="mv">${esc(m.trim())}</span>`).join('<span class="arr">→</span>')}</div><p><b>Khi nào:</b> ${esc(x.when)}</p><p><b>Tạt vào:</b> ${esc(x.tgt)}</p>${x.risk?`<p class="risk"><b>Coi chừng:</b> ${esc(x.risk)}</p><p><b>Che:</b> ${esc(x.cover)}</p>`:""}</div>`;
 }
 const ul=a=>`<ul class="tl">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
 function typeBody(t){
@@ -1108,7 +1097,7 @@ function typeBody(t){
 }
 function vTac(){
   const cards=tacCards(),known=cards.filter(cd=>S.tac.prog[cd.id]&&S.tac.prog[cd.id].ok).length;
-  let h=`<section class="shead"><h1>Đối kháng</h1><span class="meta small muted">bộ trái</span></section>`;
+  let h=`<section class="shead"><h1>Đối kháng</h1><span class="meta small muted">chị đứng bộ phải</span></section>`;
   if(UI.tacMode!=="video")h+=nhonSay(UI.tacMode==="read"?"Học như học bài nha chị. Lên sân khỏi đoán, thấy dấu hiệu nào thì ra combo đó. Mấy chỗ Nhơn hổng chắc, Nhơn ghi ở cuối, chị đem hỏi bạn tập.":`Thuộc ${known}/${cards.length} thẻ rồi đó. Hứ, còn nhiêu đó nữa thôi.`);
   h+=`<div class="seg" role="group" aria-label="Chế độ">${[["read","Chiến thuật"],["learn","Học thuộc"],["video","Video"]].map(([k,l])=>`<button class="${UI.tacMode===k?"on":""}" data-act="tacmode" data-v="${k}">${l}</button>`).join("")}</div>`;
   if(UI.tacMode==="learn")return h+vLearn(cards);
@@ -1124,12 +1113,9 @@ function vTac(){
     <div class="sec"><h4>Chị làm gì</h4>${x.plan.map(comboHtml).join("")}</div>
     <div class="sec"><h4>Đỡ đòn</h4>${ul(x.guard)}</div>
     <div class="sec"><h4>Cần kiểm lại</h4><p>${esc(x.unsure)}</p><p class="muted small">${esc(x.extra)}</p></div>`,"bài học mới");
-  h+=`<p class="eyebrow">Theo bộ đứng × chân ra đòn</p>`;
-  const lbl=[["cong","Mình công"],["thu","Thủ"],["doi","Nhảy đổi chân"],["phan","Phản công"]];
-  for(const m of TAC.matrix){
-    const body=`<p class="hint">${esc(m.note)}</p>`+lbl.map(([k,l])=>`<div class="sec"><h4>${l}${k==="doi"?" · chỉ khi ngoài tầm hoặc sau cú giả":""}</h4>${m[k].map(comboHtml).join("")}</div>`).join("");
-    h+=tblock("m"+m.id,m.title,body,m.tag);
-  }
+  h+=`<p class="eyebrow">Chị bộ phải: tấn công / phòng thủ theo bộ đối thủ</p>`;
+  h+=tblock("rules","Cùng bộ hay khác bộ: đòn nào vào đâu",TAC.stanceRules.map(r=>`<div class="sec"><h4>${esc(r.h)}</h4>${ul(r.items)}</div>`).join(""),"đọc cái này trước");
+  for(const m of TAC.plays)h+=tblock("p"+m.id,m.title,m.combos.map(comboHtml).join(""),m.tag);
   h+=`<p class="eyebrow">Theo nhịp độ</p>`;
   for(const t of TAC.tempo)h+=tblock("t"+t.id,t.name,typeBody(t),"");
   h+=`<p class="eyebrow">Theo đòn sở trường</p>`;
