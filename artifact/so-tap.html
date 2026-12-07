@@ -9,6 +9,7 @@
   --bg:#F4F5F8; --surface:#FFFFFF; --sunk:#EBEDF2; --ink:#15171C; --muted:#5A6070; --line:#D8DBE3;
   --accent:#2A55D9; --accent-tint:#E3E9FB; --on-accent:#FFFFFF;
   --amber:#9A5B00; --danger:#B42318; --warn-bg:#FFF3E2; --warn-ink:#6E4200;
+  --g-rh:#2A55D9; --g-back:#B4461B; --g-spin:#8A3FB8; --g-hook:#0F8A7A; --g-axe:#B0841A; --g-hand:#6B7280; --g-cut:#C03A6B;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:14px;
@@ -16,11 +17,13 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1115; --surface:#181B21; --sunk:#22262E; --ink:#ECEEF2; --muted:#9BA1AE; --line:#2C313B;
   --accent:#86A4FF; --accent-tint:#1F2A47; --on-accent:#0F1115;
-  --amber:#F2B24C; --danger:#FF7A6E; --warn-bg:#33270F; --warn-ink:#FFD996; color-scheme:dark}}
+  --amber:#F2B24C; --danger:#FF7A6E; --warn-bg:#33270F; --warn-ink:#FFD996;
+  --g-rh:#86A4FF; --g-back:#FF9A6B; --g-spin:#C89BFF; --g-hook:#4FD1BE; --g-axe:#F0C85A; --g-hand:#A3A9B6; --g-cut:#FF8DB3; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1115; --surface:#181B21; --sunk:#22262E; --ink:#ECEEF2; --muted:#9BA1AE; --line:#2C313B;
   --accent:#86A4FF; --accent-tint:#1F2A47; --on-accent:#0F1115;
-  --amber:#F2B24C; --danger:#FF7A6E; --warn-bg:#33270F; --warn-ink:#FFD996; color-scheme:dark}
+  --amber:#F2B24C; --danger:#FF7A6E; --warn-bg:#33270F; --warn-ink:#FFD996;
+  --g-rh:#86A4FF; --g-back:#FF9A6B; --g-spin:#C89BFF; --g-hook:#4FD1BE; --g-axe:#F0C85A; --g-hand:#A3A9B6; --g-cut:#FF8DB3; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -65,6 +68,11 @@ p{margin:0}
 .tbody{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px}
 .combo{background:var(--sunk);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .combo+.combo{margin-top:8px}
+.cgroup{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.cgroup .combo{border-left:4px solid var(--gc);margin:0}
+.glabel{font-size:12px;font-weight:700;color:var(--gc);letter-spacing:.02em}
+.g-rh{--gc:var(--g-rh)} .g-back{--gc:var(--g-back)} .g-spin{--gc:var(--g-spin)} .g-hook{--gc:var(--g-hook)} .g-axe{--gc:var(--g-axe)} .g-hand{--gc:var(--g-hand)} .g-cut{--gc:var(--g-cut)}
+
 .combo>summary{list-style:none;cursor:pointer}
 .cue{font-size:12.5px;color:var(--muted);margin-top:4px}
 .combo[open] .cue{display:none}
@@ -1003,6 +1011,21 @@ UI.hideLrn=lsGet("sotap.hidelrn")==="1";UI.tacMode="read";UI.tacSide="A";UI.tacS
 const tnote=key=>`<div class="tf tnote"><label for="tn-${key}">Ghi chú của chị</label><textarea id="tn-${key}" data-in="tnote" data-k="${key}" placeholder="Bạn tập nói gì, thử thấy sao…">${esc(S.tac.notes[key]||"")}</textarea></div>`;
 const isLearning=x=>/^Đòn đang học/.test(x.when);
 const cueOf=x=>{const t=x.when.replace(/^(Đòn đang học[^.]*\.|Bài mới\.)\s*/,"").replace(/^(Đòn đang học[^.]*\.|Bài mới\.)\s*/,"");const m=t.match(/^[^.]*\./);return (m?m[0]:t).replace(/\.$/,"")};
+const GROUPS=[["rh","Vòng cầu sau"],["back","Đá sau"],["spin","Xoay đá lái"],["hook","Lái chân trước"],["axe","Chẻ"],["cut","Chuyền trước"],["hand","Tay và áp sát"]];
+function groupOf(x){
+  const mv=x.seq.split("→").map(m=>m.replace(/\(.*?\)/g,"").trim()).filter(m=>m&&!/^(lùi|lệch|giả|cò|ép sát|tiến)/.test(m));
+  const last=(mv[mv.length-1]||"");
+  if(/xoay đá lái/.test(last))return "spin";
+  if(/^đá sau/.test(last))return "back";
+  if(/lái chân trước/.test(last))return "hook";
+  if(/^chẻ/.test(last))return "axe";
+  if(/đấm|đẩy đánh|quẹt/.test(last))return "hand";
+  if(/chuyền trước/.test(last))return "cut";
+  return "rh";
+}
+function comboList(list){
+  return GROUPS.map(([g,l])=>{const xs=list.filter(x=>groupOf(x)===g);return xs.length?`<div class="cgroup g-${g}"><p class="glabel">${l} · ${xs.length}</p>${xs.map(comboHtml).join("")}</div>`:""}).join("");
+}
 function comboHtml(x){
   return `<details class="combo"><summary><div class="seq">${x.seq.split("→").map(m=>`<span class="mv">${esc(m.trim())}</span>`).join('<span class="arr">→</span>')}${isLearning(x)?`<span class="tag t-tired lrn">đang học</span>`:""}</div><div class="cue">${esc(cueOf(x))}</div></summary><p><b>Khi nào:</b> ${esc(x.when)}</p><p><b>Tạt vào:</b> ${esc(x.tgt)}</p>${x.risk?`<p class="risk"><b>Coi chừng:</b> ${esc(x.risk)}</p><p><b>Che:</b> ${esc(x.cover)}</p>`:""}</details>`;
 }
@@ -1020,7 +1043,7 @@ function vTac(){
   const tipsHtml=`<details class="tsec" data-tk="tips" ${UI.tacOpen.has("tips")?"open":""}><summary><span class="tsum"><span class="tt">Ghi nhớ khi đấu</span><span class="ts">từ sách The Complete Guide to Taekwondo và Taekwondo Kyorugi</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${TAC.tips.map(t=>`<div class="sec"><h4>${esc(t.h)}</h4>${ul(t.items)}</div>`).join("")}</div></details>`;
   h+=`<button class="tog ${UI.hideLrn?"on":""}" data-act="hidelrn" aria-pressed="${!!UI.hideLrn}" style="width:100%"><span class="box">${UI.hideLrn?"✓":""}</span>Ẩn đòn đang học (khi đi thi)</button>`;
   const whenHtml=`<details class="tsec" data-tk="when" ${UI.tacOpen.has("when")?"open":""}><summary><span class="tsum"><span class="tt">Khi nào dùng đòn</span><span class="ts">đá sau, đá lái chân trước, xoay đá lái</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${whenBody}</div></details>`;
-  h+=`<section class="card"><p class="def">${side==="A"?"Hai bên đang đứng, chị ra đòn trước.":"Họ ra đòn trước, chị phản xạ."}</p><p class="hint">${esc(m.note)}</p>${m.combos.filter(x=>!(UI.hideLrn&&isLearning(x))).map(comboHtml).join("")}${tnote("p"+m.id)}</section>`+whenHtml+tipsHtml;
+  h+=`<section class="card"><p class="def">${side==="A"?"Hai bên đang đứng, chị ra đòn trước.":"Họ ra đòn trước, chị phản xạ."}</p><p class="hint">${esc(m.note)}</p>${comboList(m.combos.filter(x=>!(UI.hideLrn&&isLearning(x))))}${tnote("p"+m.id)}</section>`+whenHtml+tipsHtml;
   return h;
 }
 function vLearn(cards){
