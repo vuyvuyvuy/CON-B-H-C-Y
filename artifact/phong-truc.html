@@ -1312,8 +1312,8 @@ function rtLesson(code, l, items, t0) {
   const books = stCodesOf(code).flatMap((sc) => S.stories[sc].books.filter((b) => b.anki === l.id).map((b) => ({ sc, b })));
   if (books.length) {
     const chs = [];
-    for (const { sc, b } of books) { const done = stState(sc).chDone || {};
-      b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) chs.push({ sc, f: b.f, i: x.i, at: done[b.f + ":" + c] || 0 }); }); }
+    for (const { sc, b } of books)
+      b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) chs.push({ sc, f: b.f, i: x.i, at: stChAt(sc, b, c) }); });
     const nx = chs.find((c) => !c.at);
     chs.forEach((c) => { last = Math.max(last, c.at); });
     if (chs.length) steps.push({ k: "read", icon: "📖", label: "Đọc truyện", unit: "chương", done: chs.filter((c) => c.at).length, n: chs.length, go: nx ? { sc: nx.sc, f: nx.f, i: nx.i } : { sc: chs[0].sc, f: chs[0].f, i: chs[0].i } });
@@ -1440,7 +1440,7 @@ function viewRoute() {
         ${isOpen ? `<div class="rt-steps">${steps}</div>` : ""}</div></div>`;
   }).join("");
   return `<section class="panel stack">
-    <div class="row between" style="align-items:baseline"><p class="eyebrow">🧭 Lộ trình từng bước <span style="opacity:.5">· bản 7/12-d</span></p><span class="note mono">${nDone}/${P.lessons.length} bài · ${pct}%</span></div>
+    <div class="row between" style="align-items:baseline"><p class="eyebrow">🧭 Lộ trình từng bước <span style="opacity:.5">· bản 7/12-e</span></p><span class="note mono">${nDone}/${P.lessons.length} bài · ${pct}%</span></div>
     <div class="rt-prog"><i style="width:${pct}%"></i></div>
     <div class="rt-phases">${ph.map(([t, sub], i) => `<div class="rt-ph ${P.phase === i + 1 ? "on" : P.phase > i + 1 ? "past" : ""}"><b>${t}</b>${sub}</div>`).join("")}</div>
     <button class="rt-next ${nx.calm ? "calm" : ""}" ${nx.act}><span>▶ ${nx.t}</span><small>${nx.sub}</small></button>
@@ -2837,10 +2837,17 @@ const stState = (code) => { let st = S.story[code] ||= { pos: null, read: {}, ma
   st.qz ||= {}; st.hl ||= []; return st; };   // qz: {id câu: {v 1 nhớ / 0 quên, at}}
 /* Mọi câu trong bảng ôn tập của một bộ: id câu -> {b quyển, t id bảng, q, a (HTML)} */
 const stIsChapter = (b, x) => b.chapters.some((n) => norm(n) === norm(stPlain(x.h)));
+/* Lúc xong chương c (chỉ số ##) của quyển b. Không có dấu thì suy ra: đã xong một chương sau trong cùng quyển, hoặc đã đọc
+   hết quyển (đọc trước khi app biết ghi chương xong) thì coi như xong. */
+function stChAt(code, b, c) {
+  const st = stState(code), d = st.chDone || {}, own = d[b.f + ":" + c]; if (own) return own;
+  let later = 0; for (const k in d) { const [f, j] = k.split(":"); if (f === b.f && +j > c) later = Math.max(later, d[k]); }
+  return later || ((st.read || {})[b.f] >= 0.999 ? 1 : 0);
+}
 function stDebtChapters(subj) {
   const out = [];
-  for (const sc of stCodesOf(subj)) { const done = stState(sc).chDone || {};
-    for (const b of S.stories[sc].books) b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) out.push({ key: b.f + ":" + c, at: done[b.f + ":" + c] || 0 }); }); }
+  for (const sc of stCodesOf(subj))
+    for (const b of S.stories[sc].books) b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) out.push({ key: b.f + ":" + c, at: stChAt(sc, b, c) }); });
   return out;
 }
 const stRowsCache = {};
@@ -2900,15 +2907,15 @@ function stForgotPanel(code) {
 }
 // Các chương thật của quyển: [{k: chỉ số ##, i: id khối}] (k khớp khoá chDone "<quyển>:<k>")
 const stChaps = (b) => b.blocks.filter((x) => x.t === "h2").map((x, k) => ({ k, i: x.i, x })).filter((c) => stIsChapter(b, c.x));
-const stChDone = (code, b) => { const d = stState(code).chDone || {}; return stChaps(b).filter((c) => d[b.f + ":" + c.k]).length; };
+const stChDone = (code, b) => stChaps(b).filter((c) => stChAt(code, b, c.k)).length;
 function stNext(code, pos) {   // chương chưa xong đầu tiên kể từ chỗ đang đọc; null nếu chỗ đang đọc chưa xong
   const s = S.stories[code], d = stState(code).chDone || {};
   const b = pos && stBook(code, pos.b); if (!b) return null;
   const blk = b.blocks.find((x) => x.i === pos.i) || b.blocks[pos.n || 0];
   const k = b.blocks.filter((x) => x.t === "h2").findIndex((x) => blk && x.c === blk.c);
-  if (k < 0 || (!d[b.f + ":" + k] && stIsChapter(b, b.blocks.filter((x) => x.t === "h2")[k]))) return null;
+  if (k < 0 || (!stChAt(code, b, k) && stIsChapter(b, b.blocks.filter((x) => x.t === "h2")[k]))) return null;
   for (const bb of s.books.slice(s.books.indexOf(b))) for (const c of stChaps(bb))
-    if (!d[bb.f + ":" + c.k] && (bb !== b || c.k > k)) return { b: bb.f, i: c.i, n: 0, f: 0 };
+    if (!stChAt(code, bb, c.k) && (bb !== b || c.k > k)) return { b: bb.f, i: c.i, n: 0, f: 0 };
   return null;
 }
 function viewStories(codes = Object.keys(S.stories)) {
