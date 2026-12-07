@@ -66,6 +66,7 @@ p{margin:0}
 .combo{background:var(--sunk);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .combo+.combo{margin-top:8px}
 .risk{color:var(--danger)}
+.vstack{display:flex;flex-direction:column;gap:10px}
 .lrn{align-self:flex-start;margin-bottom:2px}
 .def{font-weight:700;font-size:14px}
 .seq{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-bottom:2px}
@@ -655,6 +656,7 @@ function sessHtml(d,it,ph){
   const s=SESS[it.s],dd=day(d);
   if(s.kind==="spar"){
     return `<section class="card sess spar"><div class="shead"><span class="tag t-spar">Đối kháng</span><span class="meta">1 giờ 30 phút</span></div>
+      <p class="hint">Khởi động động trước, giãn tĩnh sau. Mang bảo vệ răng, nhớ uống nước. Chi tiết ở tab Khác.</p>
       <button class="bigtick ${dd.spar?"on":""}" data-act="spar" aria-pressed="${!!dd.spar}">${dd.spar?"✓ Đã tập. Ừa, cũng hổng tệ.":"Tick khi tập xong"}</button></section>`;
   }
   const [k,t]=sessProgress(d,it),done=sessDone(d,it);
@@ -1050,8 +1052,30 @@ function drillRows(d,sk){
 }
 
 /* ===== khác ===== */
+const NOTEBOOK=[
+  {k:"warm",t:"Khởi động và giãn cơ",s:"trước buổi động, sau buổi tĩnh",items:[
+    "Trước buổi: khởi động động 10–15 phút. Vẩy chân trước, sau, ngang; xoay hông, gối, cổ chân. Đưa chân có kiểm soát, chỉ hơi căng (đau 1–3/10), không giật quá tầm.",
+    "Mới tập: mỗi động tác 5–10 giây, nghỉ 5–10 giây, làm 2 lần.",
+    "Sau buổi: giãn tĩnh, giữ yên không nhún. Mức mới: giữ 5–10 giây, nghỉ 5–10 giây, 2–3 lần mỗi động tác; 15–20 phút; 2–3 buổi mỗi tuần.",
+    "Sau 4 tuần lên mức vừa: giữ 15–20 giây, 3–4 lần, 20–30 phút.",
+    "Đừng giãn tĩnh lâu ngay trước khi đá. Lỡ làm thì khởi động động lại rồi mới vào bài.",
+    "Thở đều khi giãn: cúi xuống thì thở ra, không nín thở. Thở không nổi là đang ép quá, giảm lại."]},
+  {k:"breath",t:"Thở",s:"khi ra đòn, khi bị đá, trước trận",items:[
+    "Ra đòn: thở ra ngắn đúng lúc chạm mục tiêu.",
+    "Bị đá vào bụng: siết bụng, thở ra mạnh. Nín thở làm đau hơn.",
+    "Trước trận và giữa hiệp: thở chậm, sâu bằng mũi, thở ra dài hơn hít vào.",
+    "Run trước trận: đắp khăn ướt lạnh lên mặt một lúc cho tim chậm lại."]},
+  {k:"injury",t:"Phòng chấn thương",s:"đỡ đòn, bảo hộ, uống nước",items:[
+    "Đỡ đòn là cách phòng chấn thương quan trọng nhất: gần như mọi ca chấn động đầu ở giải lớn đều do không đỡ.",
+    "Mu bàn chân đá trúng khuỷu tay đang đỡ là kiểu chấn thương bàn chân hay gặp. Đá đúng kỹ thuật, nhắm thân; còn khi chị đỡ thì khép khuỷu, nắm chặt tay.",
+    "Đòn mới học đúng từ HLV rồi mới đá mạnh. Chẻ cần đủ dẻo, chưa dẻo dễ chấn thương.",
+    "Mang bảo vệ răng. Từng đau tay, cổ chân, ngón chân thì quấn băng trước khi đấu.",
+    "Uống nước trước, trong và sau buổi: mất nước 2–4% cân nặng là sức đã giảm.",
+    "Trúng đầu mà choáng, đau đầu, buồn nôn hoặc nhìn mờ: ngừng ngay, không tập lại trong ngày, đi khám."]}
+];
 function vMore(){
   let h=`<h1>Khác</h1>
+  <section class="vstack"><p class="eyebrow">Sổ tay tập · từ sách The Complete Guide to Taekwondo</p>${NOTEBOOK.map(n=>`<details class="tsec" data-tk="nb_${n.k}" ${UI.tacOpen.has("nb_"+n.k)?"open":""}><summary><span class="tsum"><span class="tt">${n.t}</span><span class="ts">${n.s}</span></span><span class="chev" aria-hidden="true">›</span></summary><div class="tbody">${ul(n.items)}</div></details>`).join("")}</section>
   <section class="card"><h3>Sao lưu</h3><p class="hint">Dữ liệu chính nằm trong kho của trang, đồng bộ theo tài khoản trên mọi thiết bị. File JSON chỉ để phòng hờ. Video không nằm trong file, chỉ có mã tham chiếu.</p>
     <div class="btnrow"><button class="btn" data-act="export">Xuất JSON</button><button class="btn" data-act="import">Nhập JSON</button></div>`;
   if(UI.importData){const c=UI.importData;h+=`<div class="banner"><b>Sẵn sàng nhập:</b>${Object.keys(c.days||{}).length} ngày, ${Object.keys(c.metrics||{}).length} tuần chỉ số, ${Object.keys(c.forms||{}).length} bài poomsae. Mục trùng sẽ bị ghi đè.<div class="btnrow" style="margin-top:8px"><button class="btn pri sm" data-act="importgo">Nhập luôn</button><button class="btn sm" data-act="importcancel">Thôi</button></div></div>`}
