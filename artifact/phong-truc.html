@@ -1454,7 +1454,7 @@ function viewRoute() {
         ${isOpen ? `<div class="rt-steps">${steps}</div>` : ""}</div></div>`;
   }).join("");
   return `<section class="panel stack">
-    <div class="row between" style="align-items:baseline"><p class="eyebrow">🧭 Lộ trình từng bước</p><span class="note mono">${nDone}/${P.lessons.length} bài · ${pct}%</span></div>
+    <div class="row between" style="align-items:baseline"><p class="eyebrow">🧭 Lộ trình từng bước <span style="opacity:.5">· bản 7/12-c</span></p><span class="note mono">${nDone}/${P.lessons.length} bài · ${pct}%</span></div>
     <div class="rt-prog"><i style="width:${pct}%"></i></div>
     ${P.sprint ? `<div class="rt-sprint"><div class="row between" style="align-items:baseline"><b>⚡ Nước rút</b>${sprintBtn}</div>
       <p class="note">${P.final ? "2 ngày cuối: không học bài mới, chỉ làm đề nguyên bộ + ôn câu sai." : `Vẫn đọc full truyện theo đúng mạch và học hết thẻ Anki. Khác ở chỗ: mỗi bài làm luôn 📝 đề cũ của bài sau khi học thẻ, còn ✍️ LT và 🩺 ca thành tuỳ chọn (làm khi dư sức).`}</p>
