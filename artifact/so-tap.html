@@ -288,6 +288,9 @@ h1{font-size:26px}
 .seg button{border-radius:999px;border-width:1px;min-height:40px}
 .seg.seg2{grid-template-columns:1fr 1fr}
 .seg.seg4{grid-template-columns:1fr 1fr}
+.daychips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.daychips button{min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:600}
+.daychips button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .chart-empty{background:none;border:1px dashed var(--line)}
 .drow{grid-template-columns:52px 1fr auto}
 .dname{min-width:0}
@@ -1164,12 +1167,12 @@ function vDrill(id){
   if(!E){
     h+=`<section class="card"><h3>Các bước</h3>${stepsHtml(d.steps,hasV)}${d.notes?`<div class="sec"><h4>Lỗi hay gặp / ghi chú</h4>${ul(String(d.notes).split("\n").map(x=>x.trim()).filter(Boolean))}</div>`:""}</section>`;
   }
-  h+=`<section class="card"><h3>Gắn vào buổi tự tập</h3><div class="seg seg4">${Object.entries(ATTACH).map(([k,l])=>`<button class="${(d.attach||"")===k?"on":""}" data-act="dattach" data-v="${k}">${l}</button>`).join("")}</div><p class="hint">Gắn rồi thì bài này hiện trong buổi đó ở tab Ngày, có ô tick riêng.</p></section>`;
+  h+=`<section class="card"><h3>Gắn vào buổi tự tập</h3><div class="seg seg4">${Object.entries(ATTACH).map(([k,l])=>`<button class="${(d.attach||"")===k?"on":""}" data-act="dattach" data-v="${k}">${l}</button>`).join("")}</div>${d.attach?`<p class="small muted" style="margin-top:6px">Chỉ hiện vào (bỏ trống = mọi ngày có buổi đó):</p><div class="daychips">${DS.map((n,i)=>`<button class="${(d.days||[]).includes(i)?"on":""}" data-act="dday" data-v="${i}" aria-pressed="${(d.days||[]).includes(i)}">${n}</button>`).join("")}</div>`:""}<p class="hint">Gắn rồi thì bài này hiện trong buổi đó ở tab Ngày, có ô tick riêng.</p></section>`;
   if(E)h+=`<button class="btn warn" data-act="ddel">${UI.confirm==="dd"?"Bấm lần nữa: xoá bài và video":"Xoá bài này"}</button>`;
   return h;
 }
 function drillRows(d,sk){
-  const dd=day(d),L=Object.entries(S.drills).filter(([,x])=>x.attach===sk);
+  const dd=day(d),L=Object.entries(S.drills).filter(([,x])=>x.attach===sk&&(!Array.isArray(x.days)||!x.days.length||x.days.includes(dow(d))));
   if(!L.length)return "";
   return `<div class="ex"><div class="exp">Bài thêm từ video</div>${L.map(([id,x])=>{const on=!!(dd.dr&&dd.dr[id]);return `<div class="srow drow ${on?"done":""}"><button class="tick" data-act="drtick" data-id="${esc(id)}" aria-pressed="${on}" aria-label="Xong ${esc(x.title)}">${on?"✓":""}</button><div class="dname"><div class="exn">${esc(x.title||"Bài thêm")}</div>${x.dose?`<div class="exp">${esc(x.dose)}</div>`:""}</div><button class="btn sm" data-act="gotodrill" data-id="${esc(id)}">Video</button></div>`}).join("")}</div>`;
 }
@@ -1271,6 +1274,7 @@ main.addEventListener("click",async e=>{
     case "dback":UI.drill=null;UI.dedit=false;render();break;
     case "dedit":UI.dedit=!UI.dedit;if(!UI.dedit&&UI.drill)flush("drills/"+UI.drill);render();break;
     case "dtab":{const dr=S.drills[UI.drill];dr.tab=b.dataset.v;saveDrill(UI.drill);render();break}
+    case "dday":{const dr=S.drills[UI.drill],v=+b.dataset.v;const a=new Set(dr.days||[]);a.has(v)?a.delete(v):a.add(v);dr.days=[...a].sort();saveDrill(UI.drill);render();break}
     case "dattach":{const dr=S.drills[UI.drill];dr.attach=b.dataset.v;saveDrill(UI.drill);render();toast(dr.attach?"Gắn vô "+ATTACH[dr.attach]+" rồi đó. Tới ngày đó nhớ tập nghen.":"Gỡ ra rồi.");break}
     case "ddel":{if(!twoTap("dd"))break;const id=UI.drill,dr=S.drills[id];delete S.drills[id];saveDrill(id);delAssets(dr&&dr.media);UI.drill=null;UI.dedit=false;render();toast("Xoá rồi đó.");break}
     case "drtick":{const dd=mday(d);dd.dr=dd.dr||{};const id=b.dataset.id;if(dd.dr[id])delete dd.dr[id];else dd.dr[id]=true;if(!Object.keys(dd.dr).length)delete dd.dr;saveDay(d);render();if(dd.dr&&dd.dr[id])cheer(d,"tick");break}
