@@ -340,6 +340,8 @@ html.st-lock:has(#st-bot:not([hidden]), #st-panel:not([hidden])) #pomo { display
 .rt-bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 6px; } .rt-bar i { display: block; height: 100%; background: var(--ecg); }
 
 .rt-sprint { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.rt-pct { font-weight: 500; font-size: 11px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.rt-pct.hot { color: var(--alarm); border-color: var(--alarm); }
 .rt-step.opt { opacity: .75; border-style: dashed; }
 /* ---------- Đọc truyện: lật trang ngang, mỗi trang là một cột của khối nhiều cột ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iOS không tự phóng chữ (làm tràn cột khi đọc truyện) */
@@ -1328,7 +1330,7 @@ function rtLesson(code, l, items, t0, sprint = false) {
   add("case", "🩺", "Ca tình huống", "câu", items.filter(isCase));
   const exams = items.filter((q) => !isAnki(q) && !isLT(q) && !isCase(q));
   const hot = items.filter((q) => isAnki(q) && q.prio === 3);
-  const w = exams.reduce((a, q) => a + Math.max(1, repN(q)), 0) + 0.2 * hot.length;
+  const ex = exams.reduce((a, q) => a + Math.max(1, repN(q)), 0), w = ex + 0.2 * hot.length;   // ex: số lượt ra đề (câu lặp nhiều đề tính nhiều lượt)
   const fullDone = steps.length > 0 && steps.every((x) => x.done >= x.n);
   if (sprint) {   // nước rút: vẫn đọc full truyện theo mạch + hết thẻ Anki, nhưng làm đề cũ của bài ngay sau đó; LT/ca thành tuỳ chọn
     const ss = steps.filter((x) => x.k === "read" || x.k === "notes" || x.k === "anki");
@@ -1338,9 +1340,9 @@ function rtLesson(code, l, items, t0, sprint = false) {
     const req = ss.filter((x) => !x.opt);
     const done = req.length > 0 && req.every((x) => x.done >= x.n);
     for (const q of exams) if (q.firstSeenAt) last = Math.max(last, q.firstSeenAt);
-    return { ...l, name: rtName(l.name), steps: ss, fullDone, done, w, sprint: true, today: done && last >= t0, touched: last >= t0, cur: req.find((x) => x.done < x.n) };
+    return { ...l, name: rtName(l.name), steps: ss, fullDone, done, w, ex, sprint: true, today: done && last >= t0, touched: last >= t0, cur: req.find((x) => x.done < x.n) };
   }
-  return { ...l, name: rtName(l.name), steps, done: fullDone, fullDone, w, today: fullDone && last >= t0, touched: last >= t0, cur: steps.find((x) => x.done < x.n) };
+  return { ...l, name: rtName(l.name), steps, done: fullDone, fullDone, w, ex, today: fullDone && last >= t0, touched: last >= t0, cur: steps.find((x) => x.done < x.n) };
 }
 function routePlan(code, now = new Date()) {
   const s = S.subjects[code]; if (!s) return null;
@@ -1358,6 +1360,9 @@ function routePlan(code, now = new Date()) {
   const ov = S.stats.rtSprint?.[code];
   const sprint = ov === "on" ? true : ov === "off" ? false : autoSprint;
   if (sprint) lessons = mk(true);   // giữ đúng thứ tự bài = mạch truyện
+  // tỉ trọng ra đề từng bài: % lượt câu đề cũ (tính cả câu lặp) rơi vào bài đó; ≥ 1,5× mức trung bình thì 🔥 học kĩ
+  const exTot = lessons.reduce((a, l) => a + l.ex, 0), nEx = lessons.filter((l) => l.ex).length;
+  for (const l of lessons) { l.pct = exTot ? l.ex / exTot * 100 : 0; l.hotEx = nEx > 2 && l.pct >= 150 / nEx; }
   const left = lessons.filter((l) => !l.done), doneToday = lessons.filter((l) => l.today).length;
   let reserve = 0, lessonDays = null, perDay = null;
   if (daysLeft != null) {
@@ -1444,7 +1449,7 @@ function viewRoute() {
     return `${dayHdr}<div class="rt-l ${l.done ? "done" : isCur ? "cur" : ""} ${k === P.lessons.length - 1 ? "last" : ""}" id="rt-${l.id}">
       <span class="rt-dot">${l.done ? "✓" : l.no}</span>
       <div style="min-width:0"><button class="rt-head" data-act="rt-open" data-id="${l.id}" aria-expanded="${isOpen}">
-        <span class="rt-name">${esc(l.name)}</span>
+        <span class="rt-name">${esc(l.name)}${l.pct ? ` <small class="rt-pct ${l.hotEx ? "hot" : ""}">${l.hotEx ? "🔥 " : ""}${l.pct < 1 ? "<1" : Math.round(l.pct)}% đề</small>` : ""}</span>
         <span class="rt-mini">${l.steps.map((x) => `<span class="${x.done >= x.n ? "ok" : ""}">${x.icon} ${x.n > 1 ? `${x.done}/${x.n}` : x.done ? "✓" : "–"}</span>`).join("")}</span></button>
         ${isOpen ? `<div class="rt-steps">${steps}</div>` : ""}</div></div>`;
   }).join("");
@@ -1460,7 +1465,7 @@ function viewRoute() {
   </section>
   ${todo.length ? `<section class="panel stack"><p class="eyebrow">✅ Việc hôm nay</p><div class="rt-today">${todo.map(([ok, t, act]) => `<div class="rt-todo ${ok ? "ok" : ""}"><span class="ck">${ok ? "✓" : ""}</span><span class="t">${esc(t)}</span>${act ? `<button class="btn small ghost" ${act}>Mở</button>` : ""}</div>`).join("")}</div></section>` : ""}
   <section class="panel stack"><p class="eyebrow">① Các bài · bấm một bài để xem từng bước</p>
-    <p class="note">${P.sprint ? "Đi đúng thứ tự truyện. Mỗi bài: 📖 đọc truyện → 🃏 hết thẻ Anki → 📝 đề cũ của bài. Bước viền nét đứt là tuỳ chọn." : "Mỗi bài: 📖 đọc 1 lượt → 🃏 thẻ Anki → ✍️ trắc nghiệm LT → 🩺 ca tình huống. Đọc thì nhớ ít; tự trả lời mới nhớ lâu, nên phần làm câu là chính."}</p>
+    <p class="note">${P.sprint ? "Đi đúng thứ tự truyện. Mỗi bài: 📖 đọc truyện → 🃏 hết thẻ Anki → 📝 đề cũ của bài. Bước viền nét đứt là tuỳ chọn." : "Mỗi bài: 📖 đọc 1 lượt → 🃏 thẻ Anki → ✍️ trắc nghiệm LT → 🩺 ca tình huống. Đọc thì nhớ ít; tự trả lời mới nhớ lâu, nên phần làm câu là chính."}${P.lessons.some((l) => l.pct) ? " <b>% đề</b> = phần trăm câu đề cũ các năm rơi vào bài đó; 🔥 = ra nhiều, học kĩ." : ""}</p>
     <div class="rt-list">${rows}</div></section>
   <section class="panel stack"><p class="eyebrow">② Luyện đề + ôn</p>
     ${P.exams.length ? `<div class="rt-step ${P.examSeen >= P.exams.length ? "ok" : ""}"><span class="n">📝</span><div style="min-width:0"><p><b>Đề cũ</b></p><p class="note">${P.examSeen}/${P.exams.length} câu đã làm${P.examWrong ? ` · ${P.examWrong} câu từng sai` : ""}</p><div class="rt-bar"><i style="width:${Math.round(P.examSeen / P.exams.length * 100)}%"></i></div></div>
