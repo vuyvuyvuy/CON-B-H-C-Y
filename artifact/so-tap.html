@@ -9,7 +9,7 @@
   --bg:#F4F5F8; --surface:#FFFFFF; --sunk:#EBEDF2; --ink:#15171C; --muted:#5A6070; --line:#D8DBE3;
   --accent:#2A55D9; --accent-tint:#E3E9FB; --on-accent:#FFFFFF;
   --amber:#9A5B00; --danger:#B42318; --warn-bg:#FFF3E2; --warn-ink:#6E4200;
-  --g-rh:#2A55D9; --g-back:#B4461B; --g-spin:#8A3FB8; --g-hook:#0F8A7A; --g-axe:#B0841A; --g-hand:#6B7280; --g-cut:#C03A6B;
+  --g-chain:#15171C; --g-rh:#2A55D9; --g-back:#B4461B; --g-spin:#8A3FB8; --g-hook:#0F8A7A; --g-axe:#B0841A; --g-hand:#6B7280; --g-cut:#C03A6B;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:14px;
@@ -18,12 +18,12 @@
   --bg:#0F1115; --surface:#181B21; --sunk:#22262E; --ink:#ECEEF2; --muted:#9BA1AE; --line:#2C313B;
   --accent:#86A4FF; --accent-tint:#1F2A47; --on-accent:#0F1115;
   --amber:#F2B24C; --danger:#FF7A6E; --warn-bg:#33270F; --warn-ink:#FFD996;
-  --g-rh:#86A4FF; --g-back:#FF9A6B; --g-spin:#C89BFF; --g-hook:#4FD1BE; --g-axe:#F0C85A; --g-hand:#A3A9B6; --g-cut:#FF8DB3; color-scheme:dark}}
+  --g-chain:#ECEEF2; --g-rh:#86A4FF; --g-back:#FF9A6B; --g-spin:#C89BFF; --g-hook:#4FD1BE; --g-axe:#F0C85A; --g-hand:#A3A9B6; --g-cut:#FF8DB3; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1115; --surface:#181B21; --sunk:#22262E; --ink:#ECEEF2; --muted:#9BA1AE; --line:#2C313B;
   --accent:#86A4FF; --accent-tint:#1F2A47; --on-accent:#0F1115;
   --amber:#F2B24C; --danger:#FF7A6E; --warn-bg:#33270F; --warn-ink:#FFD996;
-  --g-rh:#86A4FF; --g-back:#FF9A6B; --g-spin:#C89BFF; --g-hook:#4FD1BE; --g-axe:#F0C85A; --g-hand:#A3A9B6; --g-cut:#FF8DB3; color-scheme:dark}
+  --g-chain:#ECEEF2; --g-rh:#86A4FF; --g-back:#FF9A6B; --g-spin:#C89BFF; --g-hook:#4FD1BE; --g-axe:#F0C85A; --g-hand:#A3A9B6; --g-cut:#FF8DB3; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -71,7 +71,7 @@ p{margin:0}
 .cgroup{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .cgroup .combo{border-left:4px solid var(--gc);margin:0}
 .glabel{font-size:12px;font-weight:700;color:var(--gc);letter-spacing:.02em}
-.g-rh{--gc:var(--g-rh)} .g-back{--gc:var(--g-back)} .g-spin{--gc:var(--g-spin)} .g-hook{--gc:var(--g-hook)} .g-axe{--gc:var(--g-axe)} .g-hand{--gc:var(--g-hand)} .g-cut{--gc:var(--g-cut)}
+.g-rh{--gc:var(--g-rh)} .g-back{--gc:var(--g-back)} .g-spin{--gc:var(--g-spin)} .g-hook{--gc:var(--g-hook)} .g-axe{--gc:var(--g-axe)} .g-hand{--gc:var(--g-hand)} .g-cut{--gc:var(--g-cut)} .g-chain{--gc:var(--g-chain)}
 
 .combo>summary{list-style:none;cursor:pointer}
 .tfig{margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
@@ -906,6 +906,7 @@ function vForm(id){
 
 /* ===== chiến thuật đối kháng (chị đứng bộ phải) ===== */
 const cx=(seq,when,tgt,risk,cover)=>({seq,when,tgt,risk,cover});
+const cl=(...a)=>({...cx(...a),chain:true});
 const TAC={
   tips:[
     {h:"Trên sàn",items:[
@@ -954,7 +955,11 @@ const TAC={
       cx("vòng cầu sau → xoay đá lái","Đòn đang học, dùng làm đòn chốt. Vòng cầu sau vào lưng, họ lùi thẳng ra sau thì xoay đá lái quét lên mặt: vòng cung của nó với tới người đang lùi.","Lưng → mặt","Xoay hụt thì lưng chị quay về họ, dễ ăn vòng cầu vào lưng.","Chỉ xoay khi thấy họ lùi thẳng và tay hạ. Họ đứng lại thủ thì thôi, lùi chéo."),
       cx("lái chân trước → xoay đá lái","Đòn đang học. Hai bên đang đứng, họ thủ thấp hoặc đứng thẳng người. Lái chân trước quét trái qua phải; họ che phía đó hoặc ngửa ra sau thì đặt chân phải xuống, xoay đá lái quét phải qua trái vào phía mặt còn hở.","Mặt → mặt (hai phía)","Hai cú lên mặt mất thời gian: họ vòng cầu sau vào lưng hoặc xoay đá sau lúc chị đang xoay.","Chỉ xoay khi cú lái đầu làm họ phản ứng (che hoặc lùi). Họ đứng yên chờ phản thì sau cú lái lùi luôn."),
       cx("đạp chặn → chẻ","Đòn đang học. Hai bên đang đứng, chị đạp chặn trước; họ cũng giơ chân trước chặn, hai chân trước chạm nhau. Chân chị còn ở trên thì chẻ thẳng xuống mặt luôn.","Mặt","Họ rút chân về nhanh rồi vòng cầu sau vào lưng chị.","Chẻ liền lúc hai chân còn chạm nhau; chân họ đã rút thì đặt chân xuống, lùi."),
-      cx("cò → đá sau","Đòn đang học. Hai bên đang đứng, chị cò chân trước cho họ phản ứng (đỡ, phản hoặc bước vào), rồi xoay đá sau vào thân. Kiểu giả này sách Kyorugi ghi là phổ biến nhất.","Bụng","Họ không phản ứng với cú cò mà đứng chờ: đá sau dễ hụt.","Cò mà họ không nhúc nhích thì đừng xoay, đổi sang vòng cầu sau vào lưng.")]},
+      cx("cò → đá sau","Đòn đang học. Hai bên đang đứng, chị cò chân trước cho họ phản ứng (đỡ, phản hoặc bước vào), rồi xoay đá sau vào thân. Kiểu giả này sách Kyorugi ghi là phổ biến nhất.","Bụng","Họ không phản ứng với cú cò mà đứng chờ: đá sau dễ hụt.","Cò mà họ không nhúc nhích thì đừng xoay, đổi sang vòng cầu sau vào lưng."),
+      cl("cò → vòng cầu sau → vòng cầu sau → lùi chéo","Hai bên đang đứng. Cò cho họ kéo tay về trước; vòng cầu sau vào lưng; chân trái đáp xuống trước nên chị thành khác chân, vòng cầu sau chân phải vào bụng liền; xong lùi chéo ra.","Lưng → bụng","Họ xoay đá sau đúng lúc chị đáp cú đầu.","Thấy họ xoay vai sau cú đầu thì dừng, lùi chéo luôn."),
+      cl("cò → vòng cầu sau → chẻ → lùi","Lưng trước, mặt sau. Cò, vòng cầu sau vào lưng; họ lùi thẳng thì chẻ bằng chân vừa đáp xuống trước; xong lùi.","Lưng → mặt","Họ không lùi mà đứng lại: chẻ lúc này dễ ăn đòn phản.","Chỉ chẻ khi thấy họ đang lùi; họ đứng lại thì bỏ chẻ, lùi."),
+      cl("vòng cầu sau → vòng cầu sau → đấm tạt","Dồn liên tục. Hai vòng cầu sau đổi chân đẩy họ lùi; họ đứng lại hoặc áp vào sát thì đấm tạt vào sườn.","Lưng → bụng → sườn","Họ vịn vai đẩy đánh khi chị vào sát.","Đấm ngay khi vừa áp sát, xong lùi chéo."),
+      cl("cò → vòng cầu sau → đá sau","Đòn đang học. Cò, vòng cầu sau vào lưng. Chị đáp xuống thành khác chân nên họ hay phản bằng vòng cầu sau vào bụng: thấy cú đó tới là xoay đá sau.","Lưng → bụng","Họ không phản mà lùi: đá sau hụt.","Chỉ xoay khi thấy chân họ đang tới bụng.")]},
     {id:"AK",kind:"Tấn công",title:"Tấn công · khác chân",note:"Họ chân trái trước. Vòng cầu sau của chị vào bụng họ, chuyền trước vào lưng. Lưng trước, bụng sau: chuyền trước vào lưng rồi vòng cầu sau nối liền. Coi chừng đổi bụng: đừng vòng cầu sau từ chỗ đứng yên.",
      combos:[
       cx("cò → vòng cầu sau → chẻ","Bài mới. Cò làm họ hạ tay hoặc nhấc chân trước đỡ. Chân họ rơi thì vòng cầu sau vào bụng. Đá xong chân trái chị ở trước (chị thành bộ trái, cùng bộ với họ), họ lùi thẳng thì chẻ bằng chân trái.","Bụng → mặt","Lúc chị vòng cầu sau, họ đổi bụng bằng vòng cầu sau. Sau khi chị đáp xuống thành cùng bộ, chẻ vào người đang đứng chờ dễ bị xoay đá sau.","Chỉ vòng cầu sau khi chân họ đã rơi sau cú cò. Chẻ chỉ khi họ đang lùi; họ đứng yên thì bỏ chẻ, lùi chéo."),
@@ -969,7 +974,11 @@ const TAC={
       cx("đạp chặn → vòng cầu sau","Đòn đang học. Hai chân trước chạm nhau, họ còn đứng một chân. Đặt chân trước xuống là vòng cầu sau vào bụng liền.","Bụng","Họ cũng nối vòng cầu sau cùng lúc (đổi bụng).","Ra đòn ngay khi chân vừa chạm đất, đừng chờ."),
       cx("lái chân trước → vòng cầu sau","Đòn đang học. Mặt trước, bụng sau: lái chân trước lên mặt cho họ giơ tay che đầu, chân vừa đặt xuống là vòng cầu sau vào bụng đang hở.","Mặt → bụng","Lúc chị đứng một chân để lái, họ đổi bụng bằng vòng cầu sau.","Lái nhanh, chân đặt xuống là ra vòng cầu sau liền. Thấy họ nhấc chân sau thì bỏ cú hai, lùi."),
       cx("vòng cầu sau → (rút về) → vòng cầu sau","Họ đỡ hoặc lùi né cú đầu. Rút chân về thế cũ rồi đá lại đúng chân đó, lần hai vào chỗ họ vừa hở.","Bụng → bụng hoặc mặt","Lúc rút về, họ đổi bụng bằng vòng cầu sau.","Cú hai phải ra liền khi chân vừa chạm đất; họ đã nhấc chân thì lùi."),
-      cx("chẻ → vòng cầu sau","Mặt trước, bụng sau: chẻ chân trước lên mặt cho họ giơ tay che đầu, chân vừa đặt xuống là vòng cầu sau vào bụng.","Mặt → bụng","Họ đứng yên chờ: chẻ đi thẳng đường giữa dễ ăn đòn phản.","Chẻ khi họ đang lùi hoặc đang bước; họ đứng yên thì thôi.")]},
+      cx("chẻ → vòng cầu sau","Mặt trước, bụng sau: chẻ chân trước lên mặt cho họ giơ tay che đầu, chân vừa đặt xuống là vòng cầu sau vào bụng.","Mặt → bụng","Họ đứng yên chờ: chẻ đi thẳng đường giữa dễ ăn đòn phản.","Chẻ khi họ đang lùi hoặc đang bước; họ đứng yên thì thôi."),
+      cl("chuyền trước → vòng cầu sau → chẻ → lùi","Lưng trước, bụng sau, mặt cuối. Chuyền trước tạt lưng, vòng cầu sau vào bụng, họ lùi thẳng thì chẻ; xong lùi.","Lưng → bụng → mặt","Họ đổi bụng bằng vòng cầu sau lúc chị đáp cú hai.","Thấy họ nhấc chân sau thì dừng sau cú hai, lùi."),
+      cl("cò → vòng cầu sau → vòng cầu sau → lùi","Cò cho họ hạ tay; vòng cầu sau vào bụng; đáp xuống chị thành cùng chân, vòng cầu sau chân kia vào lưng; xong lùi.","Bụng → lưng","Họ đổi bụng ngay cú đầu.","Cò phải làm họ phản ứng trước; họ đứng yên chờ thì đừng vào."),
+      cl("đạp chặn → vòng cầu sau → đấm tạt","Đòn đang học. Đạp chặn cho họ khựng, vòng cầu sau vào bụng, họ áp vào sát thì đấm tạt.","Bụng → bụng → sườn","Đạp chặn chậm thì vòng cầu sau của họ tới trước.","Chưa vững đạp chặn thì mở bằng cò thay."),
+      cl("chuyền trước → vòng cầu sau → xoay đá lái","Đòn đang học, dùng làm đòn chốt. Lưng rồi bụng; họ lùi thẳng để né thì xoay đá lái quét lên mặt.","Lưng → bụng → mặt","Họ không lùi mà đổi bụng: xoay lúc đó là ăn đòn.","Chỉ xoay khi thấy họ đang lùi và tay hạ.")]},
     {id:"DC",kind:"Phòng thủ",title:"Phòng thủ · cùng chân",note:"Họ cũng chân phải trước. Chân sau họ tới lưng chị, chân trước tới bụng chị. Chân họ đang lên thì không vào; chân rơi xuống mới vào.",
      combos:[
       cx("lùi nửa bước → vòng cầu sau","Họ đá chân trước vào bụng chị. Lùi cho hụt, chân họ rơi xuống thì vào.","Lưng","Họ đá đôi, cú thứ hai bắt chị lúc chị vào.","Lùi đủ hai nhịp nếu thấy họ không thu chân về."),
@@ -987,7 +996,11 @@ const TAC={
       cx("vòng cầu sau (đón tại chỗ)","Họ vòng cầu sau vào thân chị. Không lùi, đá vòng cầu sau cùng lúc vào lưng họ (sách Kyorugi tập bài này ở thế cùng chân).","Lưng","Chị ra chậm hơn họ thì ăn đòn trước.","Thấy họ dồn người lên chân trước là ra liền; chậm thì lùi trượt rồi mới vòng cầu sau."),
       cx("lệch chéo → vòng cầu sau","Họ vòng cầu sau lên mặt chị. Bước chéo ra khỏi đường đá rồi vòng cầu sau vào thân họ.","Lưng","Họ đá đôi, cú hai bắt lúc chị đang vào.","Lệch xong thấy họ còn đá tiếp thì lùi thêm một nhịp."),
       cx("đỡ → đấm tạt","Họ vòng cầu sau vào thân ở khoảng gần. Đỡ bằng cẳng tay trước (thấp), rồi đấm tạt.","Sườn","Họ nối cú thứ hai bằng chân kia.","Đỡ xong ra đòn liền, đừng đứng đỡ tiếp."),
-      cx("chẻ trước (ngắn)","Họ dồn ép bằng bước chân, liên tục áp vào. Chẻ ngắn bằng chân trước chặn ngay mặt.","Mặt","Họ đã nhấc chân đá thì không chẻ nữa.","Chẻ ngắn, gọn; không giơ chân quá cao.")]},
+      cx("chẻ trước (ngắn)","Họ dồn ép bằng bước chân, liên tục áp vào. Chẻ ngắn bằng chân trước chặn ngay mặt.","Mặt","Họ đã nhấc chân đá thì không chẻ nữa.","Chẻ ngắn, gọn; không giơ chân quá cao."),
+      cl("lùi → vòng cầu sau → vòng cầu sau","Họ đá hụt, chân rơi xuống. Vòng cầu sau vào lưng cho họ quay che, đáp xuống chị thành khác chân, vòng cầu sau chân kia vào bụng.","Lưng → bụng","Họ nối thêm cú thứ hai lúc chị đang vào.","Lùi đủ cho hụt hẳn; chân họ chưa rơi thì chưa vào."),
+      cl("ép sát → đẩy đánh → quẹt → lùi","Họ dồn ép, áp vào sát. Vịn vai đẩy đánh, họ còn sát thì quẹt lên mặt, xong lùi ra.","Sườn → mặt","Họ vịn vai chị trước.","Vào sát ngay lúc họ vừa bước tới, chân chưa nhấc."),
+      cl("đá sau → vòng cầu sau → chẻ","Đòn đang học. Họ đá vào bụng, chị đá sau đón; họ bị đẩy lùi thì vòng cầu sau, họ tiếp tục lùi thẳng thì chẻ.","Bụng → lưng hoặc bụng → mặt","Đá sau hụt mà vẫn nối tiếp thì lưng chị hở.","Chỉ nối khi đá sau đã trúng."),
+      cl("đỡ → đấm tạt → lùi chéo → vòng cầu sau","Họ vòng cầu sau vào thân ở khoảng gần. Đỡ bằng cẳng tay, đấm tạt, lùi chéo ra; họ đuổi theo thì vòng cầu sau.","Sườn → lưng","Họ nối cú thứ hai bằng chân kia lúc chị đang đỡ.","Đỡ xong ra đòn liền, không đứng đỡ tiếp.")]},
     {id:"DK",kind:"Phòng thủ",title:"Phòng thủ · khác chân",note:"Họ chân trái trước. Chân sau họ tới bụng chị, chân trước tới lưng chị. Chân họ đang lên thì không vào; chân rơi xuống mới vào.",
      combos:[
       cx("lùi 1 nhịp → đấm tạt","Bài mới. Họ vòng cầu sau vào bụng chị (đổi bụng) rồi đáp xuống gần. Lùi một nhịp cho hụt, họ đặt chân là đấm tạt.","Sườn","Họ đá xong đặt chân xuống trước rồi đá tiếp bằng chân kia.","Đấm xong lùi chéo, không đứng lại trong tầm."),
@@ -1001,7 +1014,11 @@ const TAC={
       cx("lệch → lái chân trước → xoay đá lái","Đòn đang học. Họ đá chân trước tới phía lưng chị: lệch ra, lái chân trước lên mặt; họ lùi né thì xoay đá lái quét phía bên kia.","Mặt → mặt","Họ nối vòng cầu sau vào bụng lúc chị đang xoay.","Sau cú lái mà họ đã đứng vững thì không xoay, lùi ra."),
       cx("đạp chặn → chẻ","Đòn đang học. Họ nhích vô, chị đạp chặn, hai chân trước chạm nhau, họ khựng lại. Chẻ mặt trước khi họ đặt chân vững.","Mặt","Họ đặt chân xuống nhanh rồi vòng cầu sau vào bụng chị.","Họ đã đứng vững thì bỏ chẻ, lùi."),
       cx("vòng cầu sau (lúc họ đang xoay)","Họ xoay lưng để đá sau hoặc xoay đá lái. Lưng họ vừa quay về chị là vòng cầu sau vào lưng, phá cú xoay.","Lưng (hoặc đầu)","Đánh trễ thì cú xoay của họ tới trước.","Chưa kịp thì lùi thẳng cho hụt, rồi vào lúc họ quay lại."),
-      cx("lùi trượt → đá sau","Đòn đang học. Họ chẻ bằng chân sau. Lùi trượt cả hai chân cho chẻ hụt, họ còn chồm tới thì xoay đá sau vào thân.","Bụng","Họ chẻ xong lùi về ngay: đá sau hụt.","Chân chẻ rơi mà họ còn tiến tới mới xoay.")]}
+      cx("lùi trượt → đá sau","Đòn đang học. Họ chẻ bằng chân sau. Lùi trượt cả hai chân cho chẻ hụt, họ còn chồm tới thì xoay đá sau vào thân.","Bụng","Họ chẻ xong lùi về ngay: đá sau hụt.","Chân chẻ rơi mà họ còn tiến tới mới xoay."),
+      cl("lùi 1 nhịp → đấm tạt → vòng cầu sau","Họ đổi bụng rồi áp vào. Lùi một nhịp cho hụt, đấm tạt khi họ vừa đặt chân, họ lùi lại thì vòng cầu sau.","Sườn → bụng hoặc lưng","Họ vịn vai đẩy đánh trước.","Đấm ngay khi chân họ chạm đất."),
+      cl("lùi chéo → vòng cầu sau → vòng cầu sau","Họ nhích vô rồi vòng cầu sau vào bụng. Lùi chéo cho hụt; chân họ rơi phía trước thì vòng cầu sau, đáp xuống nối vòng cầu sau chân kia.","Lưng → bụng","Họ nối đẩy đánh hoặc xỉa lên mặt.","Thấy họ đặt chân xuống trước và dồn người lên thì giơ tay sau che mặt trước khi vào."),
+      cl("đá sau → vòng cầu sau → vòng cầu sau","Đòn đang học. Họ vòng cầu sau vào bụng, chị đá sau đón; họ loạng choạng thì nối hai vòng cầu sau đổi chân.","Bụng → bụng → lưng","Đá sau hụt mà vẫn nối thì hở lưng.","Chỉ nối khi đá sau đã trúng hoặc họ đang mất thăng bằng."),
+      cl("đạp chặn → chẻ → vòng cầu sau","Đòn đang học. Họ nhích vô: đạp chặn cho khựng, chẻ lên mặt, họ giơ tay che đầu thì vòng cầu sau vào bụng.","Mặt → bụng","Họ đặt chân xuống nhanh rồi vòng cầu sau vào bụng chị.","Họ đã đứng vững sau cú đạp thì bỏ chẻ, lùi.")]}
   ]
 };
 function tacCards(){
@@ -1058,7 +1075,8 @@ async function loadTacImgs(root){
   }
 }
 function comboList(list,pid){
-  return GROUPS.map(([g,l])=>{const xs=list.filter(x=>groupOf(x)===g);return xs.length?`<div class="cgroup g-${g}"><p class="glabel">${l} · ${xs.length}</p>${xs.map(x=>comboHtml(x,pid)).join("")}</div>`:""}).join("");
+  const ch=list.filter(x=>x.chain);
+  return (ch.length?`<div class="cgroup g-chain"><p class="glabel">Liên hoàn 3–4 đòn · ${ch.length}</p>${ch.map(x=>comboHtml(x,pid)).join("")}</div>`:"")+GROUPS.map(([g,l])=>{const xs=list.filter(x=>!x.chain&&groupOf(x)===g);return xs.length?`<div class="cgroup g-${g}"><p class="glabel">${l} · ${xs.length}</p>${xs.map(x=>comboHtml(x,pid)).join("")}</div>`:""}).join("");
 }
 function comboHtml(x,pid){
   const imgs=TACIMG[pid+"|"+x.seq]||[];
