@@ -1336,18 +1336,18 @@ function rtLesson(code, l, items, t0, sprint = false) {
   const hot = items.filter((q) => isAnki(q) && q.prio === 3);
   const w = exams.reduce((a, q) => a + Math.max(1, repN(q)), 0) + 0.2 * hot.length;
   const fullDone = steps.length > 0 && steps.every((x) => x.done >= x.n);
-  if (sprint) {   // nước rút: đề cũ của bài trước → thẻ ★★★ + thẻ dính câu sai → LT về thẻ ★★★; truyện Chỉ bảng tuỳ chọn
+  if (sprint) {   // nước rút: đọc truyện (gấp thì Chỉ bảng) → thẻ ★★★ (+ thẻ dính câu sai) → đề cũ của bài; LT ý ★★★ tuỳ chọn
     const ss = [], qq = S.questions[code] || {};
-    if (exams.length) ss.push({ k: "exam", icon: "📝", label: "Đề cũ của bài (làm trước)", unit: "câu", done: exams.filter((q) => q.seen).length, n: exams.length });
+    const rd = steps.find((x) => x.k === "read" || x.k === "notes");
+    if (rd) ss.push({ ...rd, sprintRead: true });
     const fix = new Set(hot.map((q) => q.id));
     for (const q of exams) if (q.wrong > 0) for (const id of rtFixIds(code, q)) fix.add(id);
     if (!fix.size && !exams.length) for (const q of items) if (isAnki(q)) fix.add(q.id);
     const fixL = [...fix].map((id) => qq[id]).filter(Boolean);
-    if (fixL.length) ss.push({ k: "fix", icon: "🃏", label: "Thẻ ★★★ + thẻ của câu sai", unit: "thẻ", done: fixL.filter((q) => q.seen).length, n: fixL.length, ids: fixL.map((q) => q.id) });
+    if (fixL.length) ss.push({ k: "fix", icon: "🃏", label: "Thẻ ★★★ (+ thẻ của câu đề sai)", unit: "thẻ", done: fixL.filter((q) => q.seen).length, n: fixL.length, ids: fixL.map((q) => q.id) });
+    if (exams.length) ss.push({ k: "exam", icon: "📝", label: "Đề cũ của bài", unit: "câu", done: exams.filter((q) => q.seen).length, n: exams.length });
     const lt3 = items.filter((q) => isLT(q) && !isLtX(q) && (q.cards || []).some((id) => fix.has(id)));
-    if (lt3.length) ss.push({ k: "lt3", icon: "✍️", label: "Trắc nghiệm LT ý ★★★", unit: "câu", done: lt3.filter((q) => q.seen).length, n: lt3.length, ids: lt3.map((q) => q.id) });
-    const rd = steps.find((x) => x.k === "read");
-    if (rd) ss.push({ ...rd, k: "tb", icon: "📖", label: "Truyện · Chỉ bảng (tuỳ chọn)", opt: true });
+    if (lt3.length) ss.push({ k: "lt3", icon: "✍️", label: "Trắc nghiệm LT ý ★★★ (tuỳ chọn)", unit: "câu", done: lt3.filter((q) => q.seen).length, n: lt3.length, ids: lt3.map((q) => q.id), opt: true });
     const req = ss.filter((x) => !x.opt);
     const done = req.length > 0 && req.every((x) => x.done >= x.n);
     for (const q of [...exams, ...fixL, ...lt3]) if (q.firstSeenAt) last = Math.max(last, q.firstSeenAt);
@@ -1449,7 +1449,7 @@ function viewRoute() {
       const ok = x.done >= x.n, pc = Math.round(x.done / x.n * 100);
       return `<div class="rt-step ${ok ? "ok" : l.cur === x ? "now" : ""} ${x.opt ? "opt" : ""}"><span class="n">${ok ? "✓" : x.opt ? "+" : i + 1}</span>
         <div style="min-width:0"><p><b>${x.icon} ${x.label}</b></p><p class="note">${x.k === "notes" ? (ok ? "đã đọc" : "đọc 1 lượt, xong bấm ✓") : `${x.done}/${x.n} ${x.unit}`}</p>${x.n > 1 ? `<div class="rt-bar"><i style="width:${pc}%"></i></div>` : ""}</div>
-        <div class="row" style="gap:6px;flex-wrap:nowrap">${x.k === "notes" ? `<button class="btn small ghost" data-act="rt-readmark" data-code="${P.code}" data-l="${l.id}" title="Đánh dấu đã đọc">${ok ? "↺" : "✓"}</button>` : ""}${rtStepBtn(P.code, l, x)}</div></div>`;
+        <div class="row" style="gap:6px;flex-wrap:nowrap">${x.k === "notes" ? `<button class="btn small ghost" data-act="rt-readmark" data-code="${P.code}" data-l="${l.id}" title="Đánh dấu đã đọc">${ok ? "↺" : "✓"}</button>` : ""}${x.sprintRead && x.k === "read" && !ok ? `<button class="btn small ghost" data-act="rt-go" data-code="${P.code}" data-l="${l.id}" data-k="tb" title="Gấp: chỉ đọc các bảng tóm tắt">Chỉ bảng</button>` : ""}${rtStepBtn(P.code, l, x)}</div></div>`;
     }).join("");
     return `${dayHdr}<div class="rt-l ${l.done ? "done" : isCur ? "cur" : ""} ${k === P.lessons.length - 1 ? "last" : ""}" id="rt-${l.id}">
       <span class="rt-dot">${l.done ? "✓" : l.no}</span>
@@ -1463,15 +1463,15 @@ function viewRoute() {
     <div class="rt-prog"><i style="width:${pct}%"></i></div>
     ${P.sprint ? `<div class="rt-sprint"><div class="row between" style="align-items:baseline"><b>⚡ Nước rút · đã phủ ${P.cover}% điểm đề cũ</b>${sprintBtn}</div>
       <div class="rt-bar"><i style="width:${P.cover}%"></i></div>
-      <p class="note">${P.final ? "2 ngày cuối: không học bài mới, chỉ làm đề nguyên bộ + ôn câu sai." : `Bài xếp theo độ hay thi (số câu đề cũ, câu lặp 🔁, thẻ ★★★). Mỗi bài: 📝 làm đề trước → 🃏 thẻ ★★★ + thẻ của câu sai → ✍️ LT ý ★★★. Thẻ ★★/★ để sau, không mất.`}</p>
-      ${P.quota && !P.final ? `<p class="note">Chỉ tiêu mỗi ngày: <b>${P.quota.ex} câu đề</b> + <b>${P.quota.fix} thẻ</b>${P.quota.lt ? ` + <b>${P.quota.lt} câu LT</b>` : ""}, tối làm 1 đề trộn các bài trong ngày.</p>` : ""}</div>` : sprintBtn ? `<div class="row">${sprintBtn}</div>` : ""}
+      <p class="note">${P.final ? "2 ngày cuối: không học bài mới, chỉ làm đề nguyên bộ + ôn câu sai." : `Bài xếp theo độ hay thi (số câu đề cũ, câu lặp 🔁, thẻ ★★★). Mỗi bài: 📖 đọc truyện (gấp thì bấm Chỉ bảng) → 🃏 thẻ ★★★ → 📝 đề cũ của bài; câu sai thì thẻ liên quan tự vào ôn. Thẻ ★★/★ để sau: phủ xong mọi bài thì app gợi ý học tiếp, còn dư thời gian thì tắt nước rút.`}</p>
+      ${P.quota && !P.final ? `<p class="note">Chỉ tiêu mỗi ngày: <b>${P.perDay} bài</b> · <b>${P.quota.fix} thẻ ★★★</b> + <b>${P.quota.ex} câu đề</b>, tối làm 1 đề trộn các bài trong ngày.</p>` : ""}</div>` : sprintBtn ? `<div class="row">${sprintBtn}</div>` : ""}
     <div class="rt-phases">${ph.map(([t, sub], i) => `<div class="rt-ph ${P.phase === i + 1 ? "on" : P.phase > i + 1 ? "past" : ""}"><b>${t}</b>${sub}</div>`).join("")}</div>
     <button class="rt-next ${nx.calm ? "calm" : ""}" ${nx.act}><span>▶ ${nx.t}</span><small>${nx.sub}</small></button>
     ${P.examAt && P.left.length ? `<p class="note">${P.daysLeft > 3 ? `Học xong lượt đầu trước thi ${P.reserve} ngày để còn thời gian ôn giãn cách. ` : ""}Nhịp cần giữ: <b>${P.perDay} bài/ngày</b>.${P.sprint ? "" : P.urgent ? " Sát ngày thi: làm đề cũ trước, bài nào sai nhiều thì quay lại học bài đó." : late ? " Hơi gấp: ưu tiên thẻ ★★★ (hay thi) trước." : ""}</p>` : ""}
   </section>
   ${todo.length ? `<section class="panel stack"><p class="eyebrow">✅ Việc hôm nay</p><div class="rt-today">${todo.map(([ok, t, act]) => `<div class="rt-todo ${ok ? "ok" : ""}"><span class="ck">${ok ? "✓" : ""}</span><span class="t">${esc(t)}</span>${act ? `<button class="btn small ghost" ${act}>Mở</button>` : ""}</div>`).join("")}</div></section>` : ""}
   <section class="panel stack"><p class="eyebrow">① Các bài · bấm một bài để xem từng bước</p>
-    <p class="note">${P.sprint ? "Thứ tự theo độ hay thi, bài nặng điểm trước. Phần 📖 truyện chỉ bảng là tuỳ chọn, gấp thì bỏ qua." : "Mỗi bài: 📖 đọc 1 lượt → 🃏 thẻ Anki → ✍️ trắc nghiệm LT → 🩺 ca tình huống. Đọc thì nhớ ít; tự trả lời mới nhớ lâu, nên phần làm câu là chính."}</p>
+    <p class="note">${P.sprint ? "Thứ tự theo độ hay thi (số câu đề cũ thật), bài nặng điểm trước. Bước có viền nét đứt là tuỳ chọn." : "Mỗi bài: 📖 đọc 1 lượt → 🃏 thẻ Anki → ✍️ trắc nghiệm LT → 🩺 ca tình huống. Đọc thì nhớ ít; tự trả lời mới nhớ lâu, nên phần làm câu là chính."}</p>
     <div class="rt-list">${rows}</div></section>
   <section class="panel stack"><p class="eyebrow">② Luyện đề + ôn</p>
     ${P.exams.length ? `<div class="rt-step ${P.examSeen >= P.exams.length ? "ok" : ""}"><span class="n">📝</span><div style="min-width:0"><p><b>Đề cũ</b></p><p class="note">${P.examSeen}/${P.exams.length} câu đã làm${P.examWrong ? ` · ${P.examWrong} câu từng sai` : ""}</p><div class="rt-bar"><i style="width:${Math.round(P.examSeen / P.exams.length * 100)}%"></i></div></div>
@@ -1481,14 +1481,14 @@ function viewRoute() {
     <p class="note">Tuần cuối không học bài mới: chỉ làm đề nguyên bộ (mục Đề cũ) và ôn lại chỗ sai.</p></section>`;
 }
 function rtGo(code, lid, k) {
-  const sp = ["exam", "fix", "lt3", "tb"].includes(k);
+  const sp = ["exam", "fix", "lt3"].includes(k);
   const l = rtLesson(code, (S.subjects[code]?.lessons || []).find((x) => x.id === lid) || { id: lid }, qsAll(code).filter((q) => q.lesson === lid && !q.deleted && !isRel(q)), 0, sp);
-  const x = l.steps.find((y) => y.k === k); if (!x) return;
+  const x = l.steps.find((y) => y.k === (k === "tb" ? "read" : k)); if (!x) return;
   if (k === "exam") { const left = x.n - x.done; return left ? startPractice(code, lid, "new", Math.min(15, left), "exam", 0, "new") : startPractice(code, lid, qs(code).some((q) => q.lesson === lid && q.wrong > 0 && !isAnki(q) && !isLT(q)) ? "wrong" : "all", 20, "exam"); }
   if (k === "fix") { const ids = x.ids.filter((id) => { const q = S.questions[code]?.[id]; return q && (x.done >= x.n || !q.seen || isDue(q)); }); return startDeck(code, lid, new Set(ids.length ? ids : x.ids), "Nước rút · ★★★"); }
   if (k === "lt3") { const left = x.n - x.done; return startPractice(code, lid, left ? "new" : "all", left || 20, "lt", 0, "new", new Set(x.ids)); }
   if (k === "tb") { stPref.mode = "tb"; stPrefSave(); return stOpen(x.go.sc, x.go.f, { i: x.go.i, f: 0 }); }
-  if (k === "read") return stOpen(x.go.sc, x.go.f, { i: x.go.i, f: 0 });
+  if (k === "read") { if (stPref.mode === "tb") { stPref.mode = "story"; stPrefSave(); } return stOpen(x.go.sc, x.go.f, { i: x.go.i, f: 0 }); }
   if (k === "notes") { S.reader = { code, lesson: lid, page: 1, q: "" }; return go("reader"); }
   if (k === "anki") {
     const ids = qs(code).filter((q) => isAnki(q) && q.lesson === lid);
