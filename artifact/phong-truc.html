@@ -302,6 +302,43 @@ html.st-lock #pomo .pm-pill { padding: 2px 10px 2px 2px; font-size: 13px; opacit
 html.st-lock #pomo .pm-pill .pm-cat { width: 28px; height: 28px; }
 html.st-lock:has(#st-bot:not([hidden]), #st-panel:not([hidden])) #pomo { display: none; }
 
+/* ---------- Lộ trình: từng bước mỗi môn ---------- */
+.rt-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rt-ph { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); min-width: 0; }
+.rt-ph b { display: block; font-size: 14px; color: var(--fg); }
+.rt-ph.on { border-color: var(--alarm); background: color-mix(in srgb, var(--alarm) 12%, transparent); }
+.rt-ph.past { opacity: .55; } .rt-ph.past b::after { content: " ✓"; color: var(--ecg); }
+.rt-prog { height: 8px; border-radius: 8px; background: var(--panel-2); overflow: hidden; } .rt-prog i { display: block; height: 100%; background: var(--ecg); }
+.rt-next { display: grid; gap: 2px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 12px; border: 0; background: var(--alarm); color: #fff; cursor: pointer; font: 600 16px var(--font-body); }
+.rt-next small { font-weight: 400; font-size: 13px; opacity: .9; }
+.rt-next.calm { background: var(--ecg); color: var(--ink-on-light); }
+.rt-today { display: grid; gap: 6px; }
+.rt-todo { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); font-size: 14px; }
+.rt-todo .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 12px; }
+.rt-todo.ok .ck { background: var(--ecg); border-color: var(--ecg); color: var(--ink-on-light); } .rt-todo.ok span.t { color: var(--muted); text-decoration: line-through; }
+.rt-list { display: grid; }
+.rt-day { font: 600 12px var(--font-mono); color: var(--muted); margin: 6px 0 6px 46px; text-transform: uppercase; letter-spacing: .5px; }
+.rt-day.today { color: var(--alarm); }
+.rt-l { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 14px; }
+.rt-l::before { content: ""; position: absolute; left: 16px; top: 36px; bottom: 0; width: 2px; background: var(--line); }
+.rt-l.last::before { display: none; }
+.rt-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--font-mono); border: 2px solid var(--line); background: var(--panel); color: var(--muted); }
+.rt-l.done .rt-dot { background: var(--ecg); border-color: var(--ecg); color: var(--ink-on-light); }
+.rt-l.cur .rt-dot { border-color: var(--alarm); color: var(--alarm); box-shadow: 0 0 0 4px color-mix(in srgb, var(--alarm) 22%, transparent); }
+.rt-l.done .rt-name { color: var(--muted); }
+.rt-head { all: unset; cursor: pointer; display: grid; gap: 4px; min-width: 0; padding-top: 6px; }
+.rt-name { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.rt-mini { display: flex; gap: 10px; flex-wrap: wrap; font: 12px var(--font-mono); color: var(--muted); }
+.rt-mini .ok { color: var(--ecg); }
+.rt-steps { display: grid; gap: 8px; margin-top: 10px; }
+.rt-step { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid transparent; }
+.rt-step.now { border-color: var(--alarm); }
+.rt-step.ok { opacity: .6; }
+.rt-step .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); font: 600 13px var(--font-mono); }
+.rt-step.ok .n { background: var(--ecg); color: var(--ink-on-light); border-color: var(--ecg); }
+.rt-step p { margin: 0; } .rt-step .note { font-size: 12px; }
+.rt-bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 6px; } .rt-bar i { display: block; height: 100%; background: var(--ecg); }
+
 /* ---------- Đọc truyện: lật trang ngang, mỗi trang là một cột của khối nhiều cột ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iOS không tự phóng chữ (làm tràn cột khi đọc truyện) */
 html.st-lock, html.st-lock body { overflow: hidden; }
@@ -797,8 +834,8 @@ function liveStreak() {
 /* ------------------------------------------------------------------ */
 /* Thanh trên cùng chỉ có thứ dùng chung mọi môn; đề cũ, tình huống, cấp cứu, nạp đề nằm trong từng môn. */
 const TABS = [["home", "Các môn"], ["review", "Thắp nhang"], ["ask", "Hỏi bài"], ["graves", "Nghĩa trang"]];
-const SUBTABS = [["subject", "Bài học"], ["cases", "Tình huống"], ["exams", "Đề cũ"], ["lt", "Trắc nghiệm LT"], ["anki", "Thẻ Anki"]];
-const SUBVIEWS = ["subject", "cases", "practice", "er", "import", "reader", "sread"];
+const SUBTABS = [["route", "Lộ trình"], ["subject", "Bài học"], ["cases", "Tình huống"], ["exams", "Đề cũ"], ["lt", "Trắc nghiệm LT"], ["anki", "Thẻ Anki"]];
+const SUBVIEWS = ["route", "subject", "cases", "practice", "er", "import", "reader", "sread"];
 const inSubject = () => !!S.subject && !!S.subjects[S.subject] && SUBVIEWS.includes(S.tab);
 /* Mục con nào đang sáng: Cấp cứu nằm trong Tình huống, Nạp đề nằm trong Đề cũ. */
 const curSub = () => S.tab === "practice" ? (S.practice?.kind === "exam" ? "exams" : S.practice?.kind === "lt" ? "lt" : "anki") : S.tab === "import" ? "exams" : S.tab === "er" ? "cases" : S.tab === "reader" ? "subject" : S.tab;
@@ -835,7 +872,7 @@ function go(tab) {
 function render() {
   renderNav();
   const app = $("#app");
-  const view = { home: viewHome, cases: viewCases, subject: viewSubject, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories, sread: () => viewStories(stCodesOf(S.subject)) }[S.tab] || viewHome;
+  const view = { home: viewHome, cases: viewCases, subject: viewSubject, route: viewRoute, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories, sread: () => viewStories(stCodesOf(S.subject)) }[S.tab] || viewHome;
   app.innerHTML = resumeBar() + (inSubject() ? subjectBar() : "") + view();
   afterRender();
   saveRun();
@@ -1258,6 +1295,151 @@ function viewSubject() {
     ${(s.exams || []).map((e, i) => `<div class="row between"><span>${esc(e.title)} · <span class="mono">${fmtDate(e.at)}</span></span><label class="row note"><input type="checkbox" data-act="exam-done" data-code="${s.code}" data-idx="${i}" ${e.done ? "checked" : ""}> đã thi</label></div>`).join("") || `<p class="note">Chưa có.</p>`}
     <form class="row" data-form="add-exam" data-code="${s.code}"><input type="text" id="exam-title" placeholder="Tên kỳ thi" value="${esc(s.name)}" style="flex:1;min-width:140px" required><input type="datetime-local" id="exam-at" required style="width:auto"><button class="btn small">+ Thêm lịch thi</button></form>
   </section>`;
+}
+/* ------------------------------------------------------------------ */
+/* Lộ trình: mỗi môn đi từng bước. Giai đoạn 1 học từng bài (đọc → thẻ Anki → trắc nghiệm LT → ca), xong lượt đầu
+   trước ngày thi ~40% thời gian còn lại (tối đa 3 tuần); giai đoạn 2 làm đề cũ + ôn câu sai; giai đoạn 3 thi.
+   Tiến độ lấy từ trạng thái sẵn có (seen của câu/thẻ, chDone của truyện); bài soạn không có truyện thì tự bấm "Đã đọc". */
+/* ------------------------------------------------------------------ */
+const rtName = (n) => String(n || "").replace(/^\s*(Bài\s*)?\d+\s*[·.:\-–]\s*/i, "");
+const rtReadMark = (code, l) => S.stats.rtRead?.[code]?.[l] || 0;
+function rtLesson(code, l, items, t0) {
+  const steps = [];
+  let last = 0;
+  const books = stCodesOf(code).flatMap((sc) => S.stories[sc].books.filter((b) => b.anki === l.id).map((b) => ({ sc, b })));
+  if (books.length) {
+    const chs = [];
+    for (const { sc, b } of books) { const done = stState(sc).chDone || {};
+      b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) chs.push({ sc, f: b.f, i: x.i, at: done[b.f + ":" + c] || 0 }); }); }
+    const nx = chs.find((c) => !c.at);
+    chs.forEach((c) => { last = Math.max(last, c.at); });
+    if (chs.length) steps.push({ k: "read", icon: "📖", label: "Đọc truyện", unit: "chương", done: chs.filter((c) => c.at).length, n: chs.length, go: nx ? { sc: nx.sc, f: nx.f, i: nx.i } : { sc: chs[0].sc, f: chs[0].f, i: chs[0].i } });
+  } else if (S.pack[code]?.notes?.[l.id]) {
+    const at = rtReadMark(code, l.id); last = Math.max(last, at);
+    steps.push({ k: "notes", icon: "📖", label: "Đọc bài soạn", unit: "", done: at ? 1 : 0, n: 1 });
+  }
+  const add = (k, icon, label, unit, list) => { if (!list.length) return;
+    for (const q of list) if (q.firstSeenAt) last = Math.max(last, q.firstSeenAt);
+    steps.push({ k, icon, label, unit, done: list.filter((q) => q.seen).length, n: list.length }); };
+  add("anki", "🃏", "Thẻ Anki", "thẻ", items.filter(isAnki));
+  add("lt", "✍️", "Trắc nghiệm LT", "câu", items.filter((q) => isLT(q) && !isLtX(q)));
+  add("case", "🩺", "Ca tình huống", "câu", items.filter(isCase));
+  const done = steps.length > 0 && steps.every((x) => x.done >= x.n);
+  return { ...l, name: rtName(l.name), steps, done, today: done && last >= t0, cur: steps.find((x) => x.done < x.n) };
+}
+function routePlan(code, now = new Date()) {
+  const s = S.subjects[code]; if (!s) return null;
+  const t0 = Date.parse(ymd(now)) - 7 * 3600e3;   // 0 giờ hôm nay (giờ VN)
+  const by = {};
+  for (const q of qsAll(code)) if (!q.deleted && !isRel(q)) (by[q.lesson || "_none"] ||= []).push(q);
+  const lessons = (s.lessons || []).map((l, k) => ({ ...rtLesson(code, l, by[l.id] || [], t0), no: k + 1 })).filter((l) => l.steps.length);
+  const exams = qsAll(code).filter((q) => !q.deleted && !isRel(q) && !isAnki(q) && !isLT(q) && !isCase(q));
+  const examAt = nextExamAt(code), daysLeft = examAt ? daysUntil(new Date(examAt).toISOString(), now) : null;
+  const left = lessons.filter((l) => !l.done), doneToday = lessons.filter((l) => l.today).length;
+  let reserve = 0, lessonDays = null, perDay = null;
+  if (daysLeft != null) {
+    reserve = daysLeft <= 2 ? 0 : Math.min(21, Math.max(daysLeft <= 7 ? 1 : 3, Math.round(daysLeft * 0.4)));
+    lessonDays = Math.max(1, daysLeft - reserve);
+    perDay = Math.max(1, Math.ceil((left.length + doneToday) / lessonDays));
+    left.forEach((l, k) => { l.slot = Math.floor((k + doneToday) / perDay); });
+  }
+  const ankiDue = qs(code).filter((q) => isAnki(q) && q.seen && isDue(q));
+  const thap = dueList().filter((q) => q.code === code);
+  return { s, code, lessons, left, doneToday, exams, examSeen: exams.filter((q) => q.seen).length, examWrong: exams.filter((q) => q.wrong > 0).length,
+    examAt, daysLeft, reserve, lessonDays, perDay, t0, ankiDue, thap,
+    urgent: daysLeft != null && daysLeft <= 5 && left.length > 0,
+    phase: !left.length ? 2 : daysLeft != null && daysLeft <= reserve ? 2 : 1 };
+}
+const rtDate = (t0, d) => new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, weekday: "short", day: "numeric", month: "numeric" }).format(new Date(t0 + d * DAY + 12 * 3600e3));
+const rtDayLabel = (P, d) => d === 0 ? "Hôm nay" : d === 1 ? "Ngày mai · " + rtDate(P.t0, d) : rtDate(P.t0, d);
+function rtStepBtn(code, l, x) {
+  const ok = x.done >= x.n;
+  const lab = x.k === "read" ? (ok ? "Đọc lại" : x.done ? "Đọc tiếp" : "Đọc") : x.k === "notes" ? "Mở" : ok ? "Ôn lại" : x.done ? "Làm tiếp" : "Bắt đầu";
+  return `<button class="btn small ${ok ? "ghost" : "red"}" data-act="rt-go" data-code="${code}" data-l="${l.id}" data-k="${x.k}">${lab}</button>`;
+}
+function rtNext(P) {   // bước kế tiếp duy nhất: trả nợ ôn trước, rồi bài đang học, rồi đề cũ
+  if (P.ankiDue.length) return { t: `Ôn ${P.ankiDue.length} thẻ đến hạn`, sub: "Trả nợ trước, học mới sau: thẻ để quá hạn là quên.", act: `data-act="rt-due" data-code="${P.code}"` };
+  if (P.thap.length) return { t: `Thắp nhang ${P.thap.length} câu từng sai`, sub: "Câu sai đến hạn ôn lại.", act: `data-act="rt-thap" data-code="${P.code}"` };
+  const exNew = P.exams.length - P.examSeen;
+  if (P.urgent && exNew) return { t: `Làm đề cũ · còn ${exNew} câu chưa làm`, sub: `Còn ${P.daysLeft} ngày: đề cũ trước, câu sai thì mở bài xem lại.`, act: `data-act="rt-exam" data-code="${P.code}"` };
+  const l = P.left[0];
+  if (l) return { t: `Bài ${l.no} · ${l.cur.icon} ${l.cur.label}`, sub: `${esc(l.name)}${l.cur.n > 1 ? ` · còn ${l.cur.n - l.cur.done} ${l.cur.unit}` : ""}`, act: `data-act="rt-go" data-code="${P.code}" data-l="${l.id}" data-k="${l.cur.k}"` };
+  if (P.exams.length && P.examSeen < P.exams.length) return { t: `Làm đề cũ · còn ${P.exams.length - P.examSeen} câu chưa làm`, sub: "Đã học xong lượt đầu mọi bài. Giờ luyện đề cho quen dạng câu.", act: `data-act="rt-exam" data-code="${P.code}"` };
+  return { t: "Hết việc hôm nay 🎉", sub: P.examWrong ? `Muốn thêm thì làm lại ${P.examWrong} câu đề từng sai.` : "Mọi bài và đề đã làm. Nghỉ cho não ghi nhớ.", act: P.examWrong ? `data-act="rt-exwrong" data-code="${P.code}"` : "", calm: true };
+}
+function viewRoute() {
+  const P = routePlan(S.subject);
+  if (!P) { S.tab = "home"; return viewHome(); }
+  setTimeout(() => backfillCards(P.code), 0);
+  if (!P.lessons.length) return `<section class="panel stack"><p class="eyebrow">🧭 Lộ trình</p><h2>Môn này chưa có bài để học</h2><p class="note">Gửi slide bài giảng cho Claude để soạn bài + thẻ Anki. Có bài là lộ trình tự hiện ở đây.</p>${P.exams.length ? `<button class="btn red" data-act="rt-exam" data-code="${P.code}">Làm đề cũ (${P.exams.length} câu)</button>` : ""}</section>`;
+  const nDone = P.lessons.filter((l) => l.done).length, pct = Math.round(nDone / P.lessons.length * 100);
+  const d1 = P.lessonDays != null ? P.lessonDays - 1 : null;
+  const ph = [
+    ["① Học từng bài", P.examAt ? `đến ${rtDate(P.t0, Math.max(0, d1))}` : `${nDone}/${P.lessons.length} bài`],
+    ["② Luyện đề + ôn", P.examAt ? (P.reserve ? `${rtDate(P.t0, P.lessonDays)} → trước thi` : "dồn chung với ①") : "sau khi học xong"],
+    ["③ Thi", P.examAt ? `${rtDate(P.t0, P.daysLeft)} · còn ${P.daysLeft} ngày` : "chưa có lịch"]];
+  const nx = rtNext(P);
+  const todays = P.left.filter((l) => l.slot === 0);
+  const late = P.examAt && P.perDay >= 4;
+  const todo = [
+    ...(P.ankiDue.length ? [[false, `Ôn ${P.ankiDue.length} thẻ đến hạn`, `data-act="rt-due" data-code="${P.code}"`]] : []),
+    ...(P.thap.length ? [[false, `Thắp nhang ${P.thap.length} câu sai`, `data-act="rt-thap" data-code="${P.code}"`]] : []),
+    ...P.lessons.filter((l) => l.today).map((l) => [true, `Bài ${l.no} · ${l.name}`, ""]),
+    ...todays.map((l) => [false, `Bài ${l.no} · ${l.name}`, `data-act="rt-open" data-id="${l.id}"`]),
+    ...(P.phase === 2 && P.exams.length > P.examSeen ? [[false, `Đề cũ: ${Math.min(40, P.exams.length - P.examSeen)} câu mới`, `data-act="rt-exam" data-code="${P.code}"`]] : [])];
+  const open = S.rtOpen !== undefined && S.rtOpen !== null ? S.rtOpen : P.left[0]?.id;
+  let lastSlot = null;
+  const rows = P.lessons.map((l, k) => {
+    const isCur = l.id === P.left[0]?.id, isOpen = l.id === open;
+    const dayHdr = !l.done && P.examAt && l.slot !== lastSlot ? `<p class="rt-day ${l.slot === 0 ? "today" : ""}">${rtDayLabel(P, l.slot)}</p>` : "";
+    if (!l.done && P.examAt) lastSlot = l.slot;
+    const steps = l.steps.map((x, i) => {
+      const ok = x.done >= x.n, pc = Math.round(x.done / x.n * 100);
+      return `<div class="rt-step ${ok ? "ok" : l.cur === x ? "now" : ""}"><span class="n">${ok ? "✓" : i + 1}</span>
+        <div style="min-width:0"><p><b>${x.icon} ${x.label}</b></p><p class="note">${x.k === "notes" ? (ok ? "đã đọc" : "đọc 1 lượt, xong bấm ✓") : `${x.done}/${x.n} ${x.unit}`}</p>${x.n > 1 ? `<div class="rt-bar"><i style="width:${pc}%"></i></div>` : ""}</div>
+        <div class="row" style="gap:6px;flex-wrap:nowrap">${x.k === "notes" ? `<button class="btn small ghost" data-act="rt-readmark" data-code="${P.code}" data-l="${l.id}" title="Đánh dấu đã đọc">${ok ? "↺" : "✓"}</button>` : ""}${rtStepBtn(P.code, l, x)}</div></div>`;
+    }).join("");
+    return `${dayHdr}<div class="rt-l ${l.done ? "done" : isCur ? "cur" : ""} ${k === P.lessons.length - 1 ? "last" : ""}" id="rt-${l.id}">
+      <span class="rt-dot">${l.done ? "✓" : l.no}</span>
+      <div style="min-width:0"><button class="rt-head" data-act="rt-open" data-id="${l.id}" aria-expanded="${isOpen}">
+        <span class="rt-name">${esc(l.name)}</span>
+        <span class="rt-mini">${l.steps.map((x) => `<span class="${x.done >= x.n ? "ok" : ""}">${x.icon} ${x.n > 1 ? `${x.done}/${x.n}` : x.done ? "✓" : "–"}</span>`).join("")}</span></button>
+        ${isOpen ? `<div class="rt-steps">${steps}</div>` : ""}</div></div>`;
+  }).join("");
+  return `<section class="panel stack">
+    <div class="row between" style="align-items:baseline"><p class="eyebrow">🧭 Lộ trình từng bước</p><span class="note mono">${nDone}/${P.lessons.length} bài · ${pct}%</span></div>
+    <div class="rt-prog"><i style="width:${pct}%"></i></div>
+    <div class="rt-phases">${ph.map(([t, sub], i) => `<div class="rt-ph ${P.phase === i + 1 ? "on" : P.phase > i + 1 ? "past" : ""}"><b>${t}</b>${sub}</div>`).join("")}</div>
+    <button class="rt-next ${nx.calm ? "calm" : ""}" ${nx.act}><span>▶ ${nx.t}</span><small>${nx.sub}</small></button>
+    ${P.examAt && P.left.length ? `<p class="note">${P.daysLeft > 3 ? `Học xong lượt đầu trước thi ${P.reserve} ngày để còn thời gian ôn giãn cách. ` : ""}Nhịp cần giữ: <b>${P.perDay} bài/ngày</b>.${P.urgent ? " Sát ngày thi: làm đề cũ trước, bài nào sai nhiều thì quay lại học bài đó." : late ? " Hơi gấp: ưu tiên thẻ ★★★ (hay thi) trước." : ""}</p>` : ""}
+  </section>
+  ${todo.length ? `<section class="panel stack"><p class="eyebrow">✅ Việc hôm nay</p><div class="rt-today">${todo.map(([ok, t, act]) => `<div class="rt-todo ${ok ? "ok" : ""}"><span class="ck">${ok ? "✓" : ""}</span><span class="t">${esc(t)}</span>${act ? `<button class="btn small ghost" ${act}>Mở</button>` : ""}</div>`).join("")}</div></section>` : ""}
+  <section class="panel stack"><p class="eyebrow">① Các bài · bấm một bài để xem từng bước</p>
+    <p class="note">Mỗi bài: 📖 đọc 1 lượt → 🃏 thẻ Anki → ✍️ trắc nghiệm LT → 🩺 ca tình huống. Đọc thì nhớ ít; tự trả lời mới nhớ lâu, nên phần làm câu là chính.</p>
+    <div class="rt-list">${rows}</div></section>
+  <section class="panel stack"><p class="eyebrow">② Luyện đề + ôn</p>
+    ${P.exams.length ? `<div class="rt-step ${P.examSeen >= P.exams.length ? "ok" : ""}"><span class="n">📝</span><div style="min-width:0"><p><b>Đề cũ</b></p><p class="note">${P.examSeen}/${P.exams.length} câu đã làm${P.examWrong ? ` · ${P.examWrong} câu từng sai` : ""}</p><div class="rt-bar"><i style="width:${Math.round(P.examSeen / P.exams.length * 100)}%"></i></div></div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">${P.examWrong ? `<button class="btn small ghost" data-act="rt-exwrong" data-code="${P.code}">Câu sai</button>` : ""}<button class="btn small red" data-act="rt-exam" data-code="${P.code}">${P.examSeen >= P.exams.length ? "Trộn đề" : "Làm"}</button></div></div>` : `<p class="note">Môn này chưa có đề cũ. Có đề thì gửi Claude nhập.</p>`}
+    <div class="rt-step ${P.thap.length + P.ankiDue.length ? "" : "ok"}"><span class="n">🕯️</span><div><p><b>Ôn câu sai + thẻ đến hạn</b></p><p class="note">${P.ankiDue.length} thẻ · ${P.thap.length} câu sai đến hạn</p></div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">${P.ankiDue.length ? `<button class="btn small" data-act="rt-due" data-code="${P.code}">Thẻ</button>` : ""}${P.thap.length ? `<button class="btn small amber" data-act="rt-thap" data-code="${P.code}">Câu sai</button>` : ""}</div></div>
+    <p class="note">Tuần cuối không học bài mới: chỉ làm đề nguyên bộ (mục Đề cũ) và ôn lại chỗ sai.</p></section>`;
+}
+function rtGo(code, lid, k) {
+  const l = rtLesson(code, (S.subjects[code]?.lessons || []).find((x) => x.id === lid) || { id: lid }, qsAll(code).filter((q) => q.lesson === lid && !q.deleted && !isRel(q)), 0);
+  const x = l.steps.find((y) => y.k === k); if (!x) return;
+  if (k === "read") return stOpen(x.go.sc, x.go.f, { i: x.go.i, f: 0 });
+  if (k === "notes") { S.reader = { code, lesson: lid, page: 1, q: "" }; return go("reader"); }
+  if (k === "anki") {
+    const ids = qs(code).filter((q) => isAnki(q) && q.lesson === lid);
+    const pick2 = x.done >= x.n ? ids : ids.filter((q) => !q.seen || isDue(q));
+    return startDeck(code, lid, new Set(pick2.map((q) => q.id)), "Lộ trình");
+  }
+  if (k === "lt") { const left = x.n - x.done; return left ? startPractice(code, lid, "new", left, "lt", 0, "new") : startPractice(code, lid, "mix", 20, "lt"); }
+  if (k === "case") {
+    const cs = S.cases[code]?.[lid] || [];
+    const c = cs.find((c) => c.qs.some((y) => !S.questions[code]?.[y.id]?.seen)) || cs[0];
+    if (c) playCase(c.id);
+  }
 }
 function qItem(s, q) {
   const lessonOpts = (s.lessons || []).map((l) => `<option value="${l.id}" ${l.id === q.lesson ? "selected" : ""}>${esc(l.name)}</option>`).join("");
@@ -2355,10 +2537,17 @@ document.addEventListener("click", async (ev) => {
     case "ask-sugg": askSend(d.q); break;
     case "ask-stop": S.ask?.ctl?.abort(); break;
     case "ask-clear": if (S.ask && !S.ask.busy) { S.ask.turns = []; askSave(); render(); } break;
-    case "open-subject": S.subject = d.code; S.openLesson = null; go("subject"); break;
+    case "open-subject": S.subject = d.code; S.openLesson = null; S.rtOpen = null; go("route"); break;
     case "toggle-lesson": S.openLesson = S.openLesson === d.id ? null : d.id; S.openLimit = 40; render(); break;
     case "practice-subject": S.subject = d.code; go("anki"); break;
     case "sub": go(d.id); break;
+    case "rt-open": S.rtOpen = (S.rtOpen ?? routePlan(S.subject)?.left[0]?.id) === d.id ? "" : d.id; render(); requestAnimationFrame(() => $("#rt-" + d.id)?.scrollIntoView({ block: "nearest" })); break;
+    case "rt-go": rtGo(d.code, d.l, d.k); break;
+    case "rt-readmark": { const m = ((S.stats.rtRead ||= {})[d.code] ||= {}); if (m[d.l]) delete m[d.l]; else m[d.l] = Date.now(); saveStats(); render(); break; }
+    case "rt-due": { const ids = qs(d.code).filter((q) => isAnki(q) && q.seen && isDue(q)); if (ids.length) startDeck(d.code, "", new Set(ids.map((q) => q.id)), "Thẻ đến hạn"); else toast("Không còn thẻ đến hạn."); break; }
+    case "rt-thap": S.subject = d.code; go("review"); startReview(d.code); break;
+    case "rt-exam": startPractice(d.code, "", "new", 40, "exam", 0, "new"); break;
+    case "rt-exwrong": startPractice(d.code, "", "wrong", 40, "exam"); break;
     case "pay-debt": stashRun(); S.subject = d.code; if (d.id === "exams" || d.id === "anki" || d.id === "lt") { S.practice = { code: d.code, kind: d.id === "exams" ? "exam" : d.id }; } go(d.id); break;
     case "practice-lesson": startPractice(d.code, d.id === "_none" ? "" : d.id, "all", 20); break;
     case "import-subject": S.subject = d.code; S.imp = { code: d.code, source: "", text: "", items: null }; go("import"); break;
