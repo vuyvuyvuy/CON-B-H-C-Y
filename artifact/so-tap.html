@@ -921,6 +921,10 @@ const TAC={
       "Đòn của họ: chân sau tới phía lưng chị, chân trước tới phía bụng chị.",
       "Nguy hiểm nhất: chị đi thẳng đường giữa bằng chân trước (cò rồi chẻ mặt) khi họ đứng chờ. Họ chỉ cần xoay người đá sau là trúng bụng chị đang lao vào.",
       "Quy tắc: cùng bộ thì đòn ăn điểm chính là vòng cầu sau đi vòng từ ngoài vào lưng. Cò chỉ để làm mồi. Chẻ chỉ khi họ đang lùi thẳng."]},
+    {h:"Lưng trước, bụng sau (khi tấn công)",items:[
+      "Đòn đầu tạt vào lưng: họ quay người hoặc kéo tay về phía lưng để che, phía bụng và mặt mở ra.",
+      "Đòn thứ hai nối liền vào bụng hoặc mặt vừa mở, đừng nghỉ giữa hai đòn: nghỉ là họ kịp quay lại thủ hoặc phản.",
+      "Cùng bộ: vòng cầu sau vào lưng → vòng cầu sau tiếp (chân kia) vào bụng. Khác bộ: chuyền trước vào lưng → vòng cầu sau vào bụng."]},
     {h:"Đối thủ khác bộ (họ chân trái trước)",items:[
       "Vòng cầu sau của chị tạt vào bụng họ. Chân trước của chị (chuyền trước) tạt vào lưng họ.",
       "Đòn của họ: chân sau tới phía bụng chị, chân trước tới phía lưng chị.",
@@ -933,11 +937,13 @@ const TAC={
       cx("vòng cầu sau → lùi chéo","Họ đứng yên ở khoảng vừa. Đòn an toàn nhất khi cùng bộ: đi vòng từ ngoài vào, không chạy thẳng đường giữa.","Lưng","Họ lùi nửa bước cho hụt rồi vòng cầu sau vào lưng chị lúc chị đặt chân.","Đá xong lùi chéo ngay, không đứng lại chỗ vừa đáp."),
       cx("cò → vòng cầu sau → lùi","Cò ngắn để họ đưa tay hoặc nhấc chân trước đỡ. Chân họ rơi xuống thì vòng cầu sau.","Bụng (cò chạm nhẹ) → lưng","Cò sâu quá thì họ xoay đá sau trúng bụng chị.","Cò chỉ nửa chân, trọng tâm vẫn ở chân sau, cò xong rút về liền."),
       cx("cò → (họ xoay) → vòng cầu sau","Họ có thói quen xoay đá sau. Cò làm mồi, không chẻ theo. Cú xoay hụt, lưng họ quay về chị thì vòng cầu sau.","Lưng","Họ không xoay mà đạp chặn hoặc chẻ.","Cò xong đứng ngoài tầm một nhịp, thấy họ xoay vai mới vào."),
+      cx("vòng cầu sau → vòng cầu sau","Lưng trước, bụng sau. Cú đầu vào lưng cho họ quay che. Chân trái đáp xuống trước, chị thành bộ trái (khác bộ với họ), nên cú thứ hai bằng chân phải đi vào bụng. Đá liền, không nghỉ.","Lưng → bụng","Họ không quay che mà xoay đá sau đúng lúc chị đáp chân.","Cú thứ hai ra ngay khi chân trái chạm đất. Thấy họ xoay vai thì bỏ cú hai, lùi chéo."),
       cx("vòng cầu sau → chẻ trước","Vòng cầu sau trúng, họ lùi thẳng. Đá xong chân trái chị đặt xuống trước nên chị thành bộ trái (khác bộ với họ), chẻ bằng chân trái.","Lưng → mặt","Họ không lùi mà đứng lại: chẻ lúc này dễ ăn đòn phản.","Chỉ chẻ khi thấy họ đang lùi. Họ đứng lại thì thôi, lùi chéo."),
       cx("(ngoài tầm) nhảy đổi chân → vòng cầu sau","Họ đã quen canh chân trái chị. Đổi xong chị bộ trái (khác bộ), vòng cầu sau vào bụng.","Bụng","Đổi chân trong tầm thì bị đá đúng lúc chân lơ lửng.","Chỉ đổi khi ngoài tầm hoặc ngay sau một cú giả.")]},
     {id:"AK",kind:"Tấn công",title:"Chị tấn công · đối thủ khác bộ",tag:"họ chân trái trước",
      combos:[
       cx("cò → vòng cầu sau → chẻ","Bài mới. Cò làm họ hạ tay hoặc nhấc chân trước đỡ. Chân họ rơi thì vòng cầu sau vào bụng. Đá xong chân trái chị ở trước (chị thành bộ trái, cùng bộ với họ), họ lùi thẳng thì chẻ bằng chân trái.","Bụng → mặt","Lúc chị vòng cầu sau, họ đổi bụng bằng vòng cầu sau. Sau khi chị đáp xuống thành cùng bộ, chẻ vào người đang đứng chờ dễ bị xoay đá sau.","Chỉ vòng cầu sau khi chân họ đã rơi sau cú cò. Chẻ chỉ khi họ đang lùi; họ đứng yên thì bỏ chẻ, lùi chéo."),
+      cx("chuyền trước → vòng cầu sau","Lưng trước, bụng sau. Chuyền trước tạt lưng cho họ quay che, phía bụng mở ra, vòng cầu sau vào liền.","Lưng → bụng","Họ đổi bụng bằng vòng cầu sau đúng lúc chị đáp chuyền trước.","Chuyền trước nhanh và nhẹ, vòng cầu sau ra ngay khi chân trước chạm đất. Họ đã nhấc chân sau thì bỏ cú hai, lùi."),
       cx("chuyền trước → lùi","Dò, ăn điểm nhanh khi họ đứng yên.","Lưng","Họ vòng cầu sau vào bụng chị lúc chị vừa đáp.","Chuyền xong lùi ngay, không đứng lại xem."),
       cx("giả → vòng cầu sau → lùi","Họ hay phản bằng vòng cầu sau. Giả cho họ ra trước, chân họ rơi rồi mới vào.","Bụng","Họ không cắn mồi mà đứng chờ: lúc này vào là đổi bụng.","Giả mà họ không phản ứng thì đổi sang chuyền trước, đừng cố vòng cầu sau."),
       cx("ép sát → đấm tạt","Họ đứng gần, tay để thấp.","Sườn","Họ vịn vai đẩy đánh trước.","Đấm trước khi họ kịp vịn, đá xong lùi chéo.")]},
