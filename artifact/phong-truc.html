@@ -1636,12 +1636,14 @@ function relatedCards(code, q, max = 6) {
   if (!ix.n) return extra;
   // chữ trong đáp án đúng nặng gấp 2,5; chia theo độ dài thẻ để thẻ dài không ăn điểm vì dài; thẻ chứa chữ của đáp án
   // đúng (vd "etomidat") đứng trước, thẻ không chứa phải mạnh ≥ 80% thẻ đầu; thẻ yếu < 40% thẻ đầu thì bỏ
-  const right = (q.options || []).find((o) => o.k === q.answer)?.t || q.answer || "";
+  // câu hỏi phủ định (KHÔNG / NGOẠI TRỪ / sai): đáp án là ý lạc đề, không ưu tiên chữ của nó
+  const neg = /KHÔNG|NGOẠI TRỪ|ngoại trừ|\bSAI\b|không đúng/.test(q.stem || "");
+  const right = neg ? "" : (q.options || []).find((o) => o.k === q.answer)?.t || q.answer || "";
   const rg = relTerms(plainTxt(right)), qg = new Set([...relTerms(plainTxt(`${q.stem} ${q.explanation || q.why || ""}`)), ...rg]);
   const scored = [];
   for (const c of ix.cards) {
     let sc = 0, hit = 0;
-    for (const g of qg) if (c.g.has(g)) { sc += Math.log(1 + ix.n / ix.df.get(g)) * (rg.has(g) ? 2.5 : 1); if (rg.has(g)) hit = 1; }
+    for (const g of qg) if (c.g.has(g)) { const w = Math.log(1 + ix.n / ix.df.get(g)); sc += w * (rg.has(g) ? 2.5 : 1); if (rg.has(g) && ix.df.get(g) <= 12) hit = 1; }
     sc /= Math.sqrt(Math.max(8, c.g.size) / 8);
     if (c.lesson === q.lesson) sc *= 1.3;
     if (sc >= 3) scored.push([sc, c.id, hit]);
