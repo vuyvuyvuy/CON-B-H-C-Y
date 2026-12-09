@@ -23,3 +23,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-09 · GMHS0058 · Đổi thêm 20 câu đề cũ hỏi mơ hồ (không có lựa chọn) thành trắc nghiệm, 2 câu viết lại thành "Kể…".
 - 2026-12-09 · GMHS0058 · Sửa đáp án/giải thích 2 câu Michael Jackson (propofol + lorazepam, midazolam).
 - 2026-12-09 · GMHS0058 · Đổi đáp án câu hen + thuốc giảm đau (Y2019AB c17) từ C sang B (ibuprofen), ghi aiAnswer + lý do.
+- 2026-12-09 · GMHS0058 · Rà 382 câu đề cũ còn lại: đổi đáp án 3 câu (c283 B→C, c75/c102 B→A), viết lại đề c155, sửa c199, thêm ⚠ Chưa chắc cho c80, c244, c249, c354.
