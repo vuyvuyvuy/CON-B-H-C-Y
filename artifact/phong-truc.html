@@ -1598,7 +1598,7 @@ function feedbackBlock(q, ans, code) {
     <p class="roast">${bad ? `−${ans.penalty} HP · ` : ""}${esc(ans.roast)}</p>
     ${bad || ans.rating === "hard" ? `<p class="note mono">${ans.requeued ? "Câu này sẽ quay lại sau vài câu nữa trong phiên này, và nằm" : "Đã thêm"} vào Thắp nhang: gặp lại sau ${ans.card ? Math.max(1, Math.round((ans.card.due - Date.now()) / MIN)) : 1} phút.</p>` : ""}
     ${bad && S.pack[code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><div class="lecture"><span class="eyebrow">📖 Bài soạn</span>Đang tìm đoạn liên quan…</div></div>` : ""}
-    ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>` : bad || q.explanation ? `<div class="explain" id="explain">${q.explanation ? esc(q.explanation) : ans.explaining ? "Đang gọi Claude nêu lại kiến thức…" : S.sample ? `<button class="btn small" data-act="explain">Nhờ Claude giảng lại câu này</button>` : "Chưa có giải thích cho câu này."}</div>` : ""}${isCase(q) ? "" : eImg(q)}
+    ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>` : bad || q.explanation ? `<div class="explain" id="explain">${q.explanation ? esc(q.explanation) : ans.explaining ? "Đang gọi Claude nêu lại kiến thức…" : S.sample ? `<button class="btn small" data-act="explain">Nhờ Claude giảng lại câu này</button>` : "Chưa có giải thích cho câu này."}</div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, code)}
     ${isCase(q) ? caseExtras(q, code, bad) : ""}
     ${relatedPanel(q, code, bad)}
     ${q.aiAnswer ? `<p class="note">⚠ Đáp án câu này do AI giải, đề gốc không có đáp án. Thấy sai thì sửa trong trang môn.</p>` : ""}
@@ -1652,6 +1652,23 @@ function relatedCards(code, q, max = 6) {
   const top = scored[0];
   const keep = scored.filter((x) => top[2] && !x[2] ? x[0] >= top[0] * 0.8 : x[0] >= top[0] * 0.4);
   return [...extra, ...keep.slice(0, Math.max(0, max - extra.length)).map(([, id]) => S.questions[code][id])];
+}
+/* Phần giải thích (khung xanh) → 1 thẻ bổ sung (rel) id "x_<câu>", vào Thắp nhang ngay. */
+function xcardBtn(q, code) {
+  if (!q || isAnki(q) || isCase(q) || !q.explanation) return "";
+  const c = S.questions[code]?.["x_" + q.id];
+  return c && !c.deleted ? `<p class="note mono">🃏 Giải thích này đã thành thẻ Anki (ở Thắp nhang).</p>`
+    : `<button class="btn small" data-act="xcard" data-code="${code}" data-id="${q.id}" style="justify-self:start">🃏 Đưa phần giải thích thành thẻ Anki</button>`;
+}
+function xcardMake(code, qid) {
+  const q = S.questions[code]?.[qid]; if (!q?.explanation) return;
+  const right = (q.options || []).find((o) => o.k === q.answer)?.t || q.answer || "";
+  const now = Date.now();
+  saveQuestion(code, { id: "x_" + qid, kind: "anki", rel: true, forQ: [qid], lesson: q.lesson,
+    front: esc(q.stem), back: `<b>${esc(right)}</b><br>${esc(q.explanation).replace(/\n/g, "<br>")}`,
+    createdAt: now, thap: now, card: newCard(now) });
+  toast("Đã làm thẻ từ phần giải thích, nằm trong Thắp nhang.");
+  render();
 }
 /* Đúng hay sai đều cho chọn từng thẻ đưa vào Thắp nhang (không ép đưa hết). */
 function relatedPanel(q, code, open) {
@@ -2194,7 +2211,7 @@ function viewReview() {
     ${R.flipped ? `
       ${!q.options?.length ? `<div class="back rich">${qBack(q)}</div>` : ""}
       ${S.pack[it.code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><button class="btn small ghost" data-act="show-lecture" style="justify-self:start">📖 Xem đoạn bài soạn</button></div>` : ""}
-      ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>${q.aiNote ? `<div class="explain">${esc(q.aiNote)}</div>` : ""}` : q.explanation ? `<div class="explain">${esc(q.explanation)}</div>` : S.sample ? `<div class="explain" id="explain"><button class="btn small" data-act="explain-review">Nhờ Claude giảng lại</button></div>` : ""}${isCase(q) ? "" : eImg(q)}
+      ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>${q.aiNote ? `<div class="explain">${esc(q.aiNote)}</div>` : ""}` : q.explanation ? `<div class="explain">${esc(q.explanation)}</div>` : S.sample ? `<div class="explain" id="explain"><button class="btn small" data-act="explain-review">Nhờ Claude giảng lại</button></div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, it.code)}
       ${isAnki(q) ? "" : relatedPanel(q, it.code, false)}
       <div class="row">
         <button class="btn red" data-act="rate" data-r="again">Quên <span class="kbd">1</span></button>
@@ -2647,6 +2664,7 @@ document.addEventListener("click", async (ev) => {
     case "explain-deep": { const it = S.practice.items[S.practice.i]; explainQuestion(it.code, it.id, S.practice.answered?.choice, "aiNote"); break; }
     case "cover-review": queueCovers(d.code, d.id); break;
     case "thap-add": thapAdd(d.code, d.id); break;
+    case "xcard": xcardMake(d.code, d.id); break;
     case "thap-check-all": document.querySelectorAll("#relcards .relbox:not(:disabled)").forEach((x) => { x.checked = true; }); break;
     case "play-case": playCase(d.id); break;
     case "case-wrong": playWrong(d.code, d.lesson); break;
