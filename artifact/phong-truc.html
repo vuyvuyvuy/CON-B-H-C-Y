@@ -2055,7 +2055,7 @@ function viewAsk() {
   if (S.sample === undefined) return `<h1>Hỏi bài</h1><div class="empty"><p class="eyebrow">Đang gọi trực…</p></div>`;
   if (!S.sample) return `<h1>Hỏi bài</h1><div class="empty"><p class="muted">Trang chưa được phép dùng Claude nên chưa chat được. Mở bằng app/web Claude và cho phép khi được hỏi.</p></div>`;
   const sugg = ["Còn ít ngày, bài nào nên học trước?", "Có nên bỏ bài K vòm – K thanh quản không?", "Cho mẹo nhớ phân độ khó thở thanh quản", "Phần nào hay ra thi nhất trong VTG?", "Chấm điểm độ lười của tôi tuần này"];
-  const bubble = (t, i) => `<div class="msg ${t.role}">${t.role === "assistant" ? `<div class="rich" ${i === A.turns.length - 1 && A.busy ? 'id="ask-live"' : ""}>${askFmt(t.content) || `<span class="dim">${esc(A.status || "Đang nghĩ…")}</span>`}</div>` : esc(t.content).replace(/\n/g, "<br>")}</div>`;
+  const bubble = (t, i) => `<div class="msg ${t.role}">${t.role === "assistant" ? `<div class="rich" ${i === A.turns.length - 1 && A.busy ? 'id="ask-live"' : ""}>${askFmt(t.content) || `<span class="dim">${esc(A.status || "Đang nghĩ…")}</span>`}</div>${askCardBtn(A, t, i, "act")}` : esc(t.content).replace(/\n/g, "<br>")}</div>`;
   return `<div class="row between"><div><h1>Hỏi bài</h1><p class="muted">Trực đêm có người giải đáp, kèm chửi miễn phí. Hỏi kiến thức, xin mẹo nhớ, hỏi nên học gì${code ? ` · môn ${esc(S.subjects[code]?.name || code)}` : ""}. Claude đọc được bài soạn, đề cũ và tiến độ của bạn.</p></div>
     ${A.turns.length ? `<button class="btn small ghost" data-act="ask-clear" ${A.busy ? "disabled" : ""}>Xoá đoạn chat</button>` : ""}</div>
   <section class="panel chat">
@@ -2064,6 +2064,48 @@ function viewAsk() {
     <form class="row ask-form" data-form="ask"><textarea id="ask-in" rows="2" placeholder="Hỏi gì đó… (Enter để gửi, Shift+Enter xuống dòng)" ${A.busy ? "disabled" : ""}>${esc(A.draft || "")}</textarea>
       ${A.busy ? `<button type="button" class="btn" data-act="ask-stop">Dừng</button>` : `<button class="btn red">Gửi</button>`}</form>
   </section>`;
+}
+/* Câu trả lời trong Hỏi bài → Claude tách thành thẻ hỏi–đáp (thẻ bổ sung, id u_…), vào Thắp nhang ngay. */
+function askCardBtn(A, t, i, how) {
+  if (t.role !== "assistant" || !t.content || (A.busy && i === A.turns.length - 1)) return "";
+  const at = how === "st" ? `data-st="ask-card"` : `data-act="ask-card"`;
+  return t.carded ? `<p class="note mono" style="margin-top:6px">🃏 Đã thành ${t.carded} thẻ Anki (ở Thắp nhang).</p>`
+    : t.carding ? `<p class="note mono" style="margin-top:6px">🃏 Đang tách thành thẻ…</p>`
+    : `<button class="btn small ghost" ${at} data-i="${i}" style="margin-top:6px">🃏 Thành thẻ Anki</button>`;
+}
+async function askCard(i) {
+  const A = askLoad(), t = A.turns[i]; if (!t?.content || t.carding || t.carded || !S.sample) return;
+  const code = t.code || askCode(); if (!code || !S.subjects[code]) { toast("Chưa biết môn nào để gắn thẻ."); return; }
+  const redraw = () => { if (ST.open && ST.ask) stAskPanel(); else render(); };
+  t.carding = true; redraw();
+  const lessons = (S.subjects[code].lessons || []).map((l) => `${l.id}: ${l.name}`).join("\n");
+  const prompt = `Tách đoạn trả lời dưới đây thành thẻ Anki hỏi–đáp để sinh viên y ôn thi môn ${S.subjects[code].name}.
+- Mỗi thẻ 1 ý: mặt trước là câu hỏi ngắn, rõ hỏi gì; mặt sau ngắn gọn, giữ đúng số liệu, liều, ngưỡng; **đậm** keyword. Mẹo nhớ có trong đoạn thì đưa vào mặt sau của thẻ liên quan.
+- Bỏ câu đùa, câu dẫn. Không thêm kiến thức ngoài đoạn. 2–15 thẻ tùy độ dài.
+- "lesson": id bài phù hợp nhất trong danh sách (hoặc "" nếu không bài nào khớp).
+Danh sách bài:
+${lessons}
+
+Câu hỏi của sinh viên: ${A.turns[i - 1]?.content || ""}
+
+Đoạn trả lời:
+${t.content}
+
+Chỉ trả về JSON: {"cards":[{"front":"...","back":"...","lesson":"..."}]}`;
+  try {
+    const res = await S.sample.json(prompt, { ...ASK_MODEL, cache: false });
+    const cards = (res?.cards || []).filter((c) => c?.front && c?.back).slice(0, 20);
+    if (!cards.length) throw { code: "invalid_json" };
+    const ok = new Set((S.subjects[code].lessons || []).map((l) => l.id));
+    const now = Date.now(), stamp = now.toString(36);
+    cards.forEach((c, k) => {
+      const lesson = ok.has(c.lesson) ? c.lesson : "";
+      saveQuestion(code, { id: `u_${lesson || "x"}_${stamp}${k}`, kind: "anki", rel: true, forQ: [], lesson,
+        front: esc(c.front), back: askFmt(c.back), createdAt: now, thap: now, card: newCard(now) });
+    });
+    t.carded = cards.length; toast(`Đã thêm ${cards.length} thẻ vào Thắp nhang.`);
+  } catch (e) { toast(sampleErr(e, "tách thẻ")); }
+  t.carding = false; askSave(); redraw();
 }
 function askFmt(t) {
   return esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#+\s*/gm, "").replace(/\n/g, "<br>");
@@ -2074,7 +2116,7 @@ async function askSend(text, opt = {}) {
   const code = opt.code || askCode();
   const root = () => (ST.open && ST.ask ? $("#st-panel") : document);
   const redraw = () => { render(); if (ST.open && ST.ask) stAskPanel(); };
-  A.turns.push({ role: "user", content: text }, { role: "assistant", content: "" });
+  A.turns.push({ role: "user", content: text }, { role: "assistant", content: "", code });
   A.busy = true; A.status = "Đang nghĩ…"; A.draft = ""; A.ctl = new AbortController();
   redraw(); askScroll();
   const live = () => root().querySelector("#ask-live");
@@ -2614,6 +2656,7 @@ document.addEventListener("click", async (ev) => {
     case "ask-sugg": askSend(d.q); break;
     case "ask-stop": S.ask?.ctl?.abort(); break;
     case "ask-clear": if (S.ask && !S.ask.busy) { S.ask.turns = []; askSave(); render(); } break;
+    case "ask-card": askCard(+d.i); break;
     case "open-subject": S.subject = d.code; S.openLesson = null; S.rtOpen = null; go("route"); break;
     case "toggle-lesson": S.openLesson = S.openLesson === d.id ? null : d.id; S.openLimit = 40; render(); break;
     case "practice-subject": S.subject = d.code; go("anki"); break;
@@ -3168,7 +3211,7 @@ function stAskCtx() {
 function stAskPanel(pre) {
   const A = askLoad(), panel = $("#st-panel"); ST.ask = true; panel.hidden = false;
   const code = S.stories[ST.code]?.anki;
-  const bubble = (t, i) => `<div class="msg ${t.role}">${t.role === "assistant" ? `<div class="rich" ${i === A.turns.length - 1 && A.busy ? 'id="ask-live"' : ""}>${askFmt(t.content) || `<span class="dim">${esc(A.status || "Đang nghĩ…")}</span>`}</div>` : esc(t.content).replace(/\n/g, "<br>")}</div>`;
+  const bubble = (t, i) => `<div class="msg ${t.role}">${t.role === "assistant" ? `<div class="rich" ${i === A.turns.length - 1 && A.busy ? 'id="ask-live"' : ""}>${askFmt(t.content) || `<span class="dim">${esc(A.status || "Đang nghĩ…")}</span>`}</div>${askCardBtn(A, t, i, "st")}` : esc(t.content).replace(/\n/g, "<br>")}</div>`;
   const draft = pre ?? $("#st-ask-in")?.value ?? "";
   panel.innerHTML = `<div class="row between"><b>💬 Hỏi bài${code ? ` · ${esc(S.subjects[code]?.name || "")}` : ""}</b><button class="st-x" data-st="ask-close" aria-label="Đóng">✕</button></div>
     ${!S.sample ? `<p class="note">Trang chưa được phép dùng Claude nên chưa hỏi được.</p>` : `
@@ -3287,6 +3330,7 @@ function stAct(a, d) {
     case "ask-send": stAskSend(); break;
     case "ask-stop": S.ask?.ctl?.abort(); break;
     case "ask-clear": if (S.ask && !S.ask.busy) { S.ask.turns = []; askSave(); stAskPanel(); } break;
+    case "ask-card": askCard(+d.i); break;
     case "jump": if (d.b === ST.book.f) { $("#st-panel").hidden = true; stGo(stPageOf({ i: d.i }), false); } else stOpen(ST.code, d.b, { i: d.i, f: 0 }); break;
     case "fs": stPref.fs = Math.max(14, Math.min(30, stPref.fs + +d.d)); stPrefSave(); stRelayout(); break;
     case "theme": stPref.theme = d.t; stPrefSave(); $("#story").dataset.theme = d.t; stBars(); break;
