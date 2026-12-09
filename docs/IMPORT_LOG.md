@@ -19,3 +19,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-03 · SPK0052 · Trắc nghiệm LT Bài 26–32: 117 câu (tổng LT Sản 739, đủ 32 bài)
 - 2026-12-09 · GMHS0058 · Viết lại 15 câu đề cũ "(Tiếp ca trên…)" thành câu tự đủ bệnh cảnh (chỉ sửa stem).
 - 2026-12-09 · GMHS0058 · Rà 80 câu đề cũ AI giải: giữ đáp án, thêm ghi chú "⚠ Chưa chắc" cho 9 câu.
+- 2026-12-09 · GMHS0058 · Đổi 4 câu đề cũ không có lựa chọn (đề nhớ lại có ghi các ý) thành câu trắc nghiệm A/B/C/D.
