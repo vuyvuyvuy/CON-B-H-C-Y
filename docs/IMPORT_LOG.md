@@ -25,3 +25,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-09 · GMHS0058 · Đổi đáp án câu hen + thuốc giảm đau (Y2019AB c17) từ C sang B (ibuprofen), ghi aiAnswer + lý do.
 - 2026-12-09 · GMHS0058 · Rà 382 câu đề cũ còn lại: đổi đáp án 3 câu (c283 B→C, c75/c102 B→A), viết lại đề c155, sửa c199, thêm ⚠ Chưa chắc cho c80, c244, c249, c354.
 - 2026-12-09 · GMHS0058 · Thêm 11 thẻ bổ sung tự soạn Bài 6 (u_gmhs6_01–11, giãn cơ/sugammadex) vào Thắp nhang.
+- 2026-12-10 · GMHS0058 · Sửa đáp án câu hình gây tê trục (c43) C→A cho khớp Hình 6.1 đang hiện.
