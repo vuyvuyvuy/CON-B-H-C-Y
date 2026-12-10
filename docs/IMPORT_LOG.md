@@ -27,3 +27,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-09 · GMHS0058 · Thêm 11 thẻ bổ sung tự soạn Bài 6 (u_gmhs6_01–11, giãn cơ/sugammadex) vào Thắp nhang.
 - 2026-12-10 · GMHS0058 · Sửa đáp án câu hình gây tê trục (c43) C→A cho khớp Hình 6.1 đang hiện.
 - 2026-12-10 · GMHS0058 · Thay 630 câu LT cũ (chưa làm) bằng 852 câu trắc nghiệm LT kiểu đề cũ (lt_gmhs_<bài>_b<n>), phủ mọi thẻ trừ thẻ liều thuốc.
+- 2026-12-10 · GMHS0058 · Đối chiếu 2 file đề Y2021CD (29/10/2025) + YVĐ2022: chỉ thiếu 1 câu (epinephrine phối hợp thuốc tê), thêm dc_gmhs_c463 (AI giải).
