@@ -29,3 +29,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-10 · GMHS0058 · Thay 630 câu LT cũ (chưa làm) bằng 852 câu trắc nghiệm LT kiểu đề cũ (lt_gmhs_<bài>_b<n>), phủ mọi thẻ trừ thẻ liều thuốc.
 - 2026-12-10 · GMHS0058 · Đối chiếu 2 file đề Y2021CD (29/10/2025) + YVĐ2022: chỉ thiếu 1 câu (epinephrine phối hợp thuốc tê), thêm dc_gmhs_c463 (AI giải).
 - 2026-12-11 · SPK0052 · Dọn LT tự soạn: xóa 60 câu vô ích (54 câu dịch thuật ngữ Anh/Đức, 6 câu hỏi về slide/đề), sửa lời 14 câu ghi "theo slide/vở"; còn 679 câu.
+- 2026-12-11 · SPK0052 · Thay bộ truyện Sản bằng bản v2 (32 quyển, 64 chương, 70 ảnh: dùng lại 69, tải mới 1); giữ tiến độ Chương 1 Quyển 1.
