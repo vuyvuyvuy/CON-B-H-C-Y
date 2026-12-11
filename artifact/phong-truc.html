@@ -413,24 +413,32 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 /* Giảng bảng */
 .wb { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; flex-direction: column; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; }
 .wb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.wb-board { background: #fbfaf5; max-height: 72vh; overflow: hidden; border-radius: 12px; box-shadow: inset 0 0 0 6px #d9d4c7, 0 8px 30px rgba(0,0,0,.4); width: 100%; max-width: 1100px; margin: 0 auto; }
+.wb-set[hidden] { display: none; }
+.wb-set { display: grid; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: 1100px; margin: 0 auto; width: 100%; }
+.wb-set label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wb-set select { max-width: 100%; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+.wb-board { background: #fbfaf5; border-radius: 12px; box-shadow: inset 0 0 0 6px #d9d4c7, 0 8px 30px rgba(0,0,0,.4); width: 100%; max-width: 1100px; margin: 0 auto; overflow: hidden; }
 .wb-board svg { display: block; width: 100%; height: auto; max-height: 72vh; }
 .wb-txt { font-family: "Patrick Hand", "Comic Sans MS", cursive; }
 .wb-in .wb-stroke { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wbdraw .7s ease-out forwards; }
-.wb-in .wb-txt { animation: wbfade .5s ease-out both; }
+.wb-in .wb-txt { animation: wbwrite .6s ease-out both; }
+.wb-in .wb-hl { animation: wbfade .4s ease-out both; }
+.wb.paused .wb-in * { animation-play-state: paused !important; }
+#wb-svg.wiping { opacity: 0; transition: opacity .3s; }
 @keyframes wbdraw { to { stroke-dashoffset: 0; } }
-@keyframes wbfade { from { opacity: 0; transform: translateY(4px); } }
+@keyframes wbwrite { from { clip-path: inset(0 100% 0 0); opacity: .3; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+@keyframes wbfade { from { opacity: 0; } }
 .wb-foot { display: flex; align-items: flex-end; gap: 12px; max-width: 1100px; margin: 0 auto; width: 100%; }
 .wb-pill { width: 92px; flex: none; transform-origin: 50% 100%; }
-.wb.talking .wb-pill .wb-body { animation: wbbob .45s ease-in-out infinite alternate; }
-.wb.talking .wb-mouth { animation: wbtalk .18s steps(2) infinite alternate; }
+.wb.talking:not(.paused) .wb-pill .wb-body { animation: wbbob .45s ease-in-out infinite alternate; }
+.wb.talking:not(.paused) .wb-mouth { animation: wbtalk .18s steps(2) infinite alternate; }
+.wb-mouth { transform-box: fill-box; transform-origin: center; }
 .wb-eyes { animation: wbblink 4s infinite; transform-origin: 60px 66px; }
 @keyframes wbbob { to { transform: translateY(-4px) rotate(-2deg); } }
 @keyframes wbtalk { to { transform: scaleY(3); } }
-.wb-mouth { transform-box: fill-box; transform-origin: center; }
 @keyframes wbblink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
 .wb-cap { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 14px 14px 14px 2px; padding: 12px 14px; font-size: 17px; line-height: 1.45; min-height: 58px; }
-@media (prefers-reduced-motion: reduce) { .wb-in .wb-stroke { animation-duration: .01s; } .wb.talking .wb-pill .wb-body, .wb.talking .wb-mouth { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wb-in .wb-stroke, .wb-in .wb-txt { animation-duration: .01s; } .wb.talking .wb-pill .wb-body, .wb.talking .wb-mouth { animation: none; } }
 </style>
 
 <header>
@@ -2007,34 +2015,56 @@ Giọng chuyên môn, chính xác, không đùa.
   }
 }
 /* ------------------------------------------------------------------ */
-/* Giảng bảng (câu trắc nghiệm LT): Claude soạn kịch bản → bảng trắng  */
-/* vẽ dần từng nét + đọc to (giọng máy), linh vật "Viên Thuốc Gắt"     */
-/* cà khịa. Kịch bản lưu vào câu (q.wb[lựa chọn]) để xem lại không tốn. */
+/* Giảng bảng (câu trắc nghiệm LT): Claude soạn kịch bản theo khối     */
+/* (tiêu đề, sơ đồ, so sánh sai–đúng, hình minh hoạ, mẹo) → app tự dàn */
+/* trang (không đè chữ), vẽ dần + đọc to, linh vật cà khịa. Kịch bản   */
+/* lưu vào câu (q.wb[lựa chọn], v:2) để xem lại không tốn.              */
 /* ------------------------------------------------------------------ */
-const WB = { run: 0, muted: false, voice: null };
-const wbAuto = () => { try { return localStorage.getItem("pt.wbAuto") !== "0"; } catch { return true; } };
+const WB = { run: 0, muted: false, paused: false, cut: false };
+const wbLS = (k, d) => { try { const v = localStorage.getItem("pt.wb." + k); return v == null ? d : v; } catch { return d; } };
+const wbSet = (k, v) => { try { localStorage.setItem("pt.wb." + k, v); } catch {} };
+const wbAuto = () => wbLS("auto", "1") !== "0";
 function wbBtn(q, code, choice) {
   if (!q || !S.sample || !String(q.id).startsWith("lt_") || !q.options?.length) return "";
   return `<button class="btn small" data-act="wb" data-code="${code}" data-id="${esc(q.id)}" data-choice="${esc(choice || "")}" style="justify-self:start">🎙️ Giảng bảng (cà khịa gắt)</button>`;
 }
-function wbVoice() {
-  if (WB.voice || !window.speechSynthesis) return WB.voice;
-  const vs = speechSynthesis.getVoices();
-  WB.voice = vs.find((v) => /^vi/i.test(v.lang) && /linh|premium|enhanced/i.test(v.name)) || vs.find((v) => /^vi/i.test(v.lang)) || null;
-  return WB.voice;
+/* ---- giọng đọc ---- */
+function wbVoices() {
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  const vi = vs.filter((v) => /^vi/i.test(v.lang));
+  return vi.length ? vi : vs;
 }
-function wbSay(text, run) {
+function wbVoice() {
+  const vs = wbVoices(), name = wbLS("voice", "");
+  return vs.find((v) => v.name === name) || vs.find((v) => /^vi/i.test(v.lang) && /enhanced|premium|nâng cao|cao cấp/i.test(v.name)) || vs.find((v) => /^vi/i.test(v.lang)) || null;
+}
+function wbSay(text) {
   return new Promise((done) => {
     const est = Math.max(1500, text.length * 70);
     if (WB.muted || !window.speechSynthesis || !text) return setTimeout(done, est * 0.8);
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "vi-VN"; const v = wbVoice(); if (v) u.voice = v; u.rate = 1.05;
+    u.lang = "vi-VN"; const v = wbVoice(); if (v) u.voice = v;
+    u.rate = +wbLS("rate", "1"); u.pitch = +wbLS("pitch", "1");
     let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
     u.onend = end; u.onerror = end;
-    setTimeout(end, est * 2 + 3000);          // iOS đôi khi không gọi onend
+    setTimeout(end, est * 2.5 + 3000);
     try { speechSynthesis.speak(u); } catch { end(); }
   });
 }
+async function wbWait(ms, run) {   // chờ có tính tạm dừng; false nếu đã bị huỷ
+  for (let t = 0; t < ms; ) { await new Promise((r) => setTimeout(r, 50)); if (run !== WB.run) return false; if (!WB.paused) t += 50; }
+  return run === WB.run;
+}
+async function wbSpeakStep(text, run) {   // dừng giữa câu → nói lại câu đó khi tiếp tục
+  for (;;) {
+    WB.cut = false;
+    await wbSay(text);
+    if (run !== WB.run) return false;
+    if (!WB.cut) return true;
+    while (WB.paused) { await new Promise((r) => setTimeout(r, 100)); if (run !== WB.run) return false; }
+  }
+}
+/* ---- linh vật ---- */
 const WB_PILL = `<svg viewBox="0 0 120 120" class="wb-pill" aria-hidden="true">
   <g class="wb-body"><rect x="22" y="14" width="76" height="96" rx="38" fill="#fff" stroke="#0c1517" stroke-width="4"/>
   <path d="M22 62 V52 a38 38 0 0 1 76 0 V62 Z" fill="#ff5a4f" stroke="#0c1517" stroke-width="4"/>
@@ -2043,47 +2073,201 @@ const WB_PILL = `<svg viewBox="0 0 120 120" class="wb-pill" aria-hidden="true">
   <g class="wb-eyes"><circle cx="47" cy="66" r="7" fill="#0c1517"/><circle cx="73" cy="66" r="7" fill="#0c1517"/><circle cx="49" cy="64" r="2.2" fill="#fff"/><circle cx="75" cy="64" r="2.2" fill="#fff"/></g>
   <ellipse class="wb-mouth" cx="60" cy="88" rx="11" ry="3" fill="#0c1517"/>
   <path d="M30 96 q-6 4 -2 10 M90 96 q6 4 2 10" stroke="#ff5a4f" stroke-width="3" fill="none" opacity=".7"/></g></svg>`;
+/* ---- hình minh hoạ vẽ tay (khung 100×100) ---- */
+const wbC = (x, y, r) => `M${x + r} ${y}a${r} ${r} 0 1 0 ${-2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0`;
+const WB_ICON = {
+  "tử cung": `M28 22 Q50 34 72 22 Q76 48 62 62 L60 84 L40 84 L38 62 Q24 48 28 22 Z M28 24 Q16 14 6 24 M72 24 Q84 14 94 24 ${wbC(8, 33, 6)} ${wbC(92, 33, 6)}`,
+  "thai trong tử cung": `M20 15 Q50 30 80 15 Q92 55 66 80 L62 95 L38 95 L34 80 Q8 55 20 15Z ${wbC(52, 38, 9)} M46 46 Q36 58 42 68 Q52 76 60 68 Q64 60 58 50 M50 70 Q56 78 52 86`,
+  "buồng trứng": `M20 50 Q20 25 50 25 Q80 25 80 50 Q80 75 50 75 Q20 75 20 50Z ${wbC(38, 46, 7)} ${wbC(60, 56, 9)} ${wbC(56, 37, 4)}`,
+  "thai nhi": `${wbC(58, 28, 16)} M46 40 Q28 58 38 76 Q52 92 70 78 Q78 64 66 46 M50 58 Q58 64 64 56 M44 74 Q56 72 60 82`,
+  "em bé": `${wbC(50, 28, 16)} M30 52 Q50 42 70 52 L66 88 Q50 94 34 88 Z M44 27 h1 M56 27 h1 M45 35 Q50 39 55 35`,
+  "thai phụ": `${wbC(46, 14, 9)} M45 23 L43 44 Q40 52 46 55 Q68 58 66 72 Q62 84 47 81 L45 97 M45 97 L58 97 M43 32 L58 44`,
+  "bánh nhau": `M15 45 Q15 25 50 25 Q85 25 85 45 Q85 65 50 65 Q15 65 15 45Z M50 45 L35 35 M50 45 L66 34 M50 45 L40 56 M50 45 L64 56 M50 65 Q44 78 54 86 Q62 94 50 99`,
+  "vú": `M14 30 Q10 80 50 82 Q90 80 86 30 ${wbC(50, 64, 5)}`,
+  "cổ tử cung": `${wbC(50, 50, 32)} M40 50 Q50 44 60 50 Q50 56 40 50Z`,
+  "khung chậu": `M20 30 Q8 60 30 82 Q50 72 70 82 Q92 60 80 30 Q65 40 50 38 Q35 40 20 30Z ${wbC(50, 58, 12)}`,
+  "tim": `M50 86 L18 52 Q4 36 20 24 Q36 12 50 32 Q64 12 80 24 Q96 36 82 52 Z`,
+  "não": `M30 76 Q12 70 16 52 Q8 38 22 30 Q26 14 44 18 Q56 8 68 18 Q86 16 86 34 Q96 48 84 60 Q86 76 66 76 Q50 84 30 76Z M50 18 Q46 46 52 80`,
+  "thận": `M60 18 Q28 14 24 46 Q22 76 50 82 Q72 84 66 66 Q58 56 66 48 Q76 40 70 28 Q66 20 60 18Z M66 52 L86 52`,
+  "gan": `M8 40 Q30 18 92 24 Q94 40 72 60 Q50 76 24 66 Q6 56 8 40Z`,
+  "phổi": `M50 12 L50 44 M50 44 Q40 44 36 52 M50 44 Q60 44 64 52 M36 30 Q12 40 14 76 Q24 86 42 76 L42 40 Z M64 30 Q88 40 86 76 Q76 86 58 76 L58 40 Z`,
+  "giọt máu": `M50 10 Q80 50 75 64 Q70 90 50 90 Q30 90 25 64 Q20 50 50 10Z`,
+  "viên thuốc": `M20 60 L50 30 Q62 18 74 30 Q86 42 74 54 L44 84 Q32 96 20 84 Q8 72 20 60Z M35 45 L59 69`,
+  "ống tiêm": `M16 64 L50 30 L70 50 L36 84 Z M26 74 L8 92 M60 40 L80 20 M74 14 L86 26 M30 50 L40 60 M38 42 L48 52`,
+  "chai dịch truyền": `M30 10 H70 V60 Q70 70 50 70 Q30 70 30 60Z M50 70 V80 M50 80 Q50 96 72 92 M36 30 H64`,
+  "vi khuẩn": `M24 50 Q24 34 50 34 Q76 34 76 50 Q76 66 50 66 Q24 66 24 50Z M76 50 Q86 40 96 48 M24 50 Q14 60 4 52 ${wbC(42, 50, 3)} ${wbC(58, 48, 3)}`,
+  "virus": `${wbC(50, 50, 22)} ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return `M${50 + 22 * c} ${50 + 22 * s} L${50 + 34 * c} ${50 + 34 * s} ${wbC(50 + 38 * c, 50 + 38 * s, 4)}`; }).join(" ")}`,
+  "đồng hồ": `${wbC(50, 50, 38)} M50 50 V26 M50 50 L68 60`,
+  "lịch": `M14 24 H86 V88 H14Z M14 40 H86 M32 14 V32 M68 14 V32 M28 56 h8 M46 56 h8 M64 56 h8 M28 72 h8 M46 72 h8`,
+  "cảnh báo": `M50 10 L94 88 H6 Z M50 38 V64 M50 74 v2`,
+  "dao mổ": `M10 90 L56 44 M56 44 Q78 14 94 8 Q88 30 62 50 Z`,
+  "nhiệt kế": `M44 14 Q44 6 50 6 Q56 6 56 14 V62 ${wbC(50, 74, 12)} M44 14 V62 M50 30 V70`,
+  "phụ nữ": `${wbC(50, 16, 10)} M50 26 V44 M30 40 L50 34 L70 40 M50 44 L32 78 H68 Z M44 78 V96 M56 78 V96`,
+  "monitor tim thai": `M4 40 L18 40 L24 20 L30 60 L36 40 L52 40 L58 30 L64 50 L70 40 L96 40 M4 84 Q28 84 38 70 Q50 58 62 70 Q72 84 96 84`,
+  "kính hiển vi": `M40 14 L58 14 L54 50 L44 50 Z M49 50 V66 M30 66 H68 M49 66 Q78 66 74 40 M22 90 H80 M40 90 V66`,
+  "dna": `${Array.from({ length: 5 }, (_, i) => `M${30 + (i % 2) * 40} ${10 + i * 20} Q50 ${20 + i * 20} ${70 - (i % 2) * 40} ${30 + i * 20}`).join(" ")} M34 22 H66 M34 42 H66 M34 62 H66 M34 82 H66`,
+};
+const WB_ICONS = Object.keys(WB_ICON);
+/* ---- nét vẽ tay ---- */
+function wbJit(a, b) { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return (s - Math.floor(s) - 0.5) * 5; }
+function wbLine(x1, y1, x2, y2) {
+  const mx = (x1 + x2) / 2 + wbJit(x1, y2), my = (y1 + y2) / 2 + wbJit(y1, x2);
+  return `M${x1 + wbJit(x1, y1) / 2} ${y1 + wbJit(y1, x1) / 2} Q${mx} ${my} ${x2} ${y2}`;
+}
+const WB_COL = { ink: "#22313a", red: "#e23b30", green: "#1f9e5a", blue: "#2563c9", purple: "#7b3fc4" };
+const wbP = (d, col = WB_COL.ink, sw = 4) => `<path class="wb-stroke" pathLength="1" d="${d}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const wbRect = (x, y, w, h, col, sw) => wbP([wbLine(x, y, x + w, y), wbLine(x + w, y, x + w, y + h), wbLine(x + w, y + h, x, y + h), wbLine(x, y + h, x, y)].join(" "), col, sw);
+const wbArrow = (x1, y1, x2, y2, col = WB_COL.ink) => { const a = Math.atan2(y2 - y1, x2 - x1), L = 14;
+  return wbP(`${wbLine(x1, y1, x2, y2)} M${x2 - L * Math.cos(a - 0.5)} ${y2 - L * Math.sin(a - 0.5)} L${x2} ${y2} L${x2 - L * Math.cos(a + 0.5)} ${y2 - L * Math.sin(a + 0.5)}`, col); };
+const wbCross = (x, y, s) => wbP(`${wbLine(x, y, x + s, y + s)} ${wbLine(x + s, y, x, y + s)}`, WB_COL.red, 6);
+const wbCheck = (x, y, s) => wbP(`M${x} ${y + s * 0.55} L${x + s * 0.38} ${y + s} L${x + s} ${y}`, WB_COL.green, 6);
+const wbIcon = (name, x, y, s, col = WB_COL.ink) => {
+  const key = WB_ICON[name] ? name : WB_ICONS.find((k) => String(name || "").toLowerCase().includes(k));
+  return key ? `<g transform="translate(${x} ${y}) scale(${s / 100})">${wbP(WB_ICON[key], col, 4 * 100 / s)}</g>` : "";
+};
+/* chữ: tự xuống dòng theo bề ngang (Patrick Hand ~0.47 cỡ chữ mỗi ký tự) */
+function wbWrap(text, size, maxW) {
+  const cap = Math.max(4, Math.floor(maxW / (size * 0.47))), out = [];
+  let line = "";
+  for (const w of String(text || "").split(/\s+/).filter(Boolean)) {
+    if (!line) line = w; else if ((line + " " + w).length <= cap) line += " " + w; else { out.push(line); line = w; }
+    while (line.length > cap) { out.push(line.slice(0, cap)); line = line.slice(cap); }
+  }
+  if (line) out.push(line);
+  return out;
+}
+const wbText = (lines, x, y, size, col = WB_COL.ink, anchor = "start") => lines.map((l, i) =>
+  `<text class="wb-txt" x="${x}" y="${y + size * 0.85 + i * size * 1.18}" font-size="${size}" fill="${col}" text-anchor="${anchor}">${esc(l)}</text>`).join("");
+const wbTH = (n, size) => n * size * 1.18;
+/* Mỗi khối → { h, parts: [svg theo thứ tự vẽ] } tại (x, y), rộng w */
+function wbBlock(b, x, y, w, tall) {
+  const k = b?.k, S1 = tall ? 30 : 32, parts = [];
+  if (k === "title") {
+    const ls = wbWrap(b.text, 38, w); parts.push(wbText(ls, x, y, 38, WB_COL.blue));
+    const yy = y + wbTH(ls.length, 38) + 6; parts.push(wbP(wbLine(x, yy, x + Math.min(w, Math.max(...ls.map((l) => l.length)) * 38 * 0.47), yy + 2), WB_COL.blue, 3));
+    return { h: yy - y + 14, parts };
+  }
+  if (k === "note" || k === "memo") {
+    const col = WB_COL[b.color] || (k === "memo" ? WB_COL.purple : WB_COL.ink);
+    const text = k === "memo" ? "Mẹo: " + String(b.text || "").replace(/^mẹo( nhớ)?:\s*/i, "") : b.text;
+    const ls = wbWrap(text, S1, w - (k === "memo" ? 24 : 0)), h = wbTH(ls.length, S1);
+    if (k === "memo") parts.push(`<rect class="wb-hl" x="${x}" y="${y}" width="${w}" height="${h + 16}" rx="6" fill="#ffe86b" opacity=".55"/>`);
+    parts.push(wbText(ls, x + (k === "memo" ? 12 : 0), y + (k === "memo" ? 8 : 0), S1, col));
+    return { h: h + (k === "memo" ? 22 : 8), parts };
+  }
+  if (k === "list") {
+    let yy = y;
+    for (const it of (b.items || []).slice(0, 6)) { const ls = wbWrap(it, S1 - 2, w - 30); parts.push(wbText(["•"], x, yy, S1 - 2, WB_COL.red) + wbText(ls, x + 26, yy, S1 - 2, WB_COL[b.color] || WB_COL.ink)); yy += wbTH(ls.length, S1 - 2) + 4; }
+    return { h: yy - y + 6, parts };
+  }
+  if (k === "vs") {
+    const cw = (w - 24) / 2, sz = tall ? 26 : 30;
+    const lw = wbWrap(b.wrong, sz, cw - 10), lr = wbWrap(b.right, sz, cw - 10);
+    const hd = 40, h = hd + Math.max(wbTH(lw.length, sz), wbTH(lr.length, sz)) + 10;
+    parts.push(wbText([b.wrongLabel || "Sai"], x + 46, y, 30, WB_COL.red) + wbText(lw, x + 4, y + hd, sz, WB_COL.red));
+    parts.push(wbCross(x + 4, y + 2, 30));
+    parts.push(wbP(wbLine(x + cw + 12, y, x + cw + 12, y + h), "#b9b3a5", 2));
+    parts.push(wbText([b.rightLabel || "Đúng"], x + cw + 70, y, 30, WB_COL.green) + wbText(lr, x + cw + 28, y + hd, sz, WB_COL.green));
+    parts.push(wbCheck(x + cw + 28, y + 2, 32));
+    return { h: h + 8, parts };
+  }
+  if (k === "flow" || k === "pics") {
+    const items = (b.items || []).slice(0, 6).map((it) => typeof it === "string" ? { text: it } : { text: it.text || it.label || "", icon: it.icon });
+    if (!items.length) return { h: 0, parts };
+    const per = Math.min(items.length, tall ? (k === "pics" ? 2 : 3) : (k === "pics" ? 3 : 4)), gap = k === "flow" ? 40 : 28;
+    const bw = (w - (per - 1) * gap) / per, sz = tall ? 24 : 26, isz = Math.min(tall ? 120 : 130, bw - 20);
+    let yy = y;
+    for (let r = 0; r < items.length; r += per) {
+      const row = items.slice(r, r + per), hasIc = row.some((it) => it.icon && wbIcon(it.icon, 0, 0, 10));
+      const lines = row.map((it) => wbWrap(it.text, sz, bw - 16)), th = Math.max(...lines.map((l) => wbTH(l.length, sz)));
+      const bh = (hasIc ? isz + 10 : 0) + th + 20;
+      if (r > 0) { parts.push(wbArrow(x + w / 2, yy - 30, x + w / 2, yy - 6)); }
+      row.forEach((it, j) => {
+        const bx = x + j * (bw + gap); let g = "";
+        if (k === "flow") g += wbRect(bx, yy, bw, bh, WB_COL[b.color] || WB_COL.ink, 3);
+        if (it.icon) g += wbIcon(it.icon, bx + (bw - isz) / 2, yy + 8, isz, WB_COL[it.color] || WB_COL.ink);
+        g += wbText(lines[j], bx + bw / 2, yy + (hasIc ? isz + 10 : 10), sz, WB_COL[it.color] || WB_COL.ink, "middle");
+        parts.push(g);
+        if (j < row.length - 1 && (k === "flow" || b.arrows)) parts.push(wbArrow(bx + bw + 4, yy + bh / 2, bx + bw + gap - 4, yy + bh / 2));
+      });
+      yy += bh + (r + per < items.length ? 36 : 0);
+    }
+    return { h: yy - y + 14, parts };
+  }
+  if (k === "pic") return wbBlock({ k: "pics", items: [{ icon: b.icon, text: b.text || b.label }] }, x, y, w, tall);
+  return { h: 0, parts };
+}
+/* ---- màn hình ---- */
 function wbOpen(code, id, choice) {
   const q = S.questions[code]?.[id]; if (!q) return;
   try { if (window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch {}
   $("#wb")?.remove();
+  WB.paused = false;
   const el = document.createElement("div");
   el.id = "wb"; el.className = "wb";
   el.innerHTML = `<div class="wb-top"><span class="eyebrow">🎙️ Giảng bảng · ${esc(lessonName(code, q.lesson))}</span>
-    <span class="row" style="gap:6px"><button class="btn small ghost" data-wb="mute">${WB.muted ? "🔇" : "🔊"}</button><button class="btn small ghost" data-wb="replay">↻ Xem lại</button><button class="btn small ghost" data-wb="new">🎲 Giảng kiểu khác</button><button class="btn small ghost" data-wb="auto">${wbAuto() ? "Tự mở khi sai: Bật" : "Tự mở khi sai: Tắt"}</button><button class="btn small" data-wb="close">✕</button></span></div>
+    <span class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" data-wb="pause" id="wb-pause">⏸ Dừng</button><button class="btn small ghost" data-wb="replay">↻ Xem lại</button><button class="btn small ghost" data-wb="new">🎲 Giảng kiểu khác</button><button class="btn small ghost" data-wb="set">⚙️ Giọng</button><button class="btn small ghost" data-wb="mute">${WB.muted ? "🔇" : "🔊"}</button><button class="btn small" data-wb="close">✕</button></span></div>
+    <div class="wb-set" id="wb-set" hidden></div>
     <div class="wb-board"><svg viewBox="0 0 1000 620" id="wb-svg"></svg></div>
     <div class="wb-foot">${WB_PILL}<div class="wb-cap" id="wb-cap">Đợi tí, đang lục bài soạn coi bạn sai cỡ nào…</div></div>`;
   document.body.appendChild(el);
   el.tabIndex = -1; el.focus();
-  el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" || e.key === "Enter") wbClose(); });
+  el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" || e.key === "Enter") wbClose(); if (e.key === " ") { e.preventDefault(); wbPause(); } });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-wb]"); if (!b) return;
     const a = b.dataset.wb;
     if (a === "close") wbClose();
-    else if (a === "mute") { WB.muted = !WB.muted; b.textContent = WB.muted ? "🔇" : "🔊"; if (WB.muted) try { speechSynthesis.cancel(); } catch {} }
-    else if (a === "replay") { const s = S.questions[code]?.[id]?.wb?.[choice || "_"]; if (s) wbPlay(s); }
+    else if (a === "pause") wbPause();
+    else if (a === "mute") { WB.muted = !WB.muted; b.textContent = WB.muted ? "🔇" : "🔊"; if (WB.muted) { WB.cut = true; try { speechSynthesis.cancel(); } catch {} } }
+    else if (a === "replay") { const s = S.questions[code]?.[id]?.wb?.[choice || "_"]; if (s?.v === 2) wbPlay(s); }
     else if (a === "new") wbLoad(code, id, choice, true);
-    else if (a === "auto") { const on = !wbAuto(); try { localStorage.setItem("pt.wbAuto", on ? "1" : "0"); } catch {} b.textContent = on ? "Tự mở khi sai: Bật" : "Tự mở khi sai: Tắt"; }
+    else if (a === "set") wbSettings();
+    else if (a === "auto") { const on = !wbAuto(); wbSet("auto", on ? "1" : "0"); b.textContent = on ? "Tự mở khi sai: Bật" : "Tự mở khi sai: Tắt"; }
+    else if (a === "try") { try { speechSynthesis.cancel(); } catch {} wbSay("Học hành kiểu gì vậy trời, câu này dễ ẹc mà cũng sai."); }
+  });
+  el.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.id === "wb-voice") wbSet("voice", t.value);
+    if (t.id === "wb-rate") { wbSet("rate", t.value); $("#wb-rate-v").textContent = (+t.value).toFixed(2) + "×"; }
+    if (t.id === "wb-pitch") { wbSet("pitch", t.value); $("#wb-pitch-v").textContent = (+t.value).toFixed(2); }
   });
   wbLoad(code, id, choice, false);
 }
-function wbClose() { WB.run++; try { speechSynthesis.cancel(); } catch {} $("#wb")?.remove(); }
+function wbSettings() {
+  const box = $("#wb-set"); if (!box) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  const vs = wbVoices(), cur = wbVoice()?.name || "";
+  box.innerHTML = `<label>Giọng <select id="wb-voice">${vs.length ? vs.map((v) => `<option value="${esc(v.name)}" ${v.name === cur ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("") : `<option>Máy chưa có giọng nào</option>`}</select></label>
+    <label>Tốc độ <input id="wb-rate" type="range" min="0.7" max="1.5" step="0.05" value="${wbLS("rate", "1")}"> <span id="wb-rate-v" class="mono">${(+wbLS("rate", "1")).toFixed(2)}×</span></label>
+    <label>Cao độ <input id="wb-pitch" type="range" min="0.7" max="1.4" step="0.05" value="${wbLS("pitch", "1")}"> <span id="wb-pitch-v" class="mono">${(+wbLS("pitch", "1")).toFixed(2)}</span></label>
+    <span class="row" style="gap:6px"><button class="btn small" data-wb="try">▶ Nghe thử</button><button class="btn small ghost" data-wb="auto">${wbAuto() ? "Tự mở khi sai: Bật" : "Tự mở khi sai: Tắt"}</button></span>
+    <p class="note">Giọng hay hơn: iPad/iPhone vào <b>Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt</b>, tải giọng <b>Linh (Nâng cao)</b>, rồi mở lại trang và chọn nó ở đây.</p>`;
+  box.hidden = false;
+}
+function wbPause() {
+  const b = $("#wb-pause"); if (!b) return;
+  WB.paused = !WB.paused;
+  b.textContent = WB.paused ? "▶ Tiếp" : "⏸ Dừng";
+  $("#wb")?.classList.toggle("paused", WB.paused);
+  if (WB.paused) { WB.cut = true; try { speechSynthesis.cancel(); } catch {} }
+}
+function wbClose() { WB.run++; WB.paused = false; try { speechSynthesis.cancel(); } catch {} $("#wb")?.remove(); }
 async function wbLoad(code, id, choice, fresh) {
   const q = S.questions[code]?.[id]; if (!q) return;
   const key = choice || "_";
-  if (!fresh && q.wb?.[key]?.steps?.length) return wbPlay(q.wb[key]);
+  if (!fresh && q.wb?.[key]?.v === 2 && q.wb[key].steps?.length) return wbPlay(q.wb[key]);
   const run = ++WB.run;
   try { speechSynthesis.cancel(); } catch {}
-  $("#wb-svg") && ($("#wb-svg").innerHTML = "");
+  if ($("#wb-svg")) $("#wb-svg").innerHTML = "";
   const cap = $("#wb-cap"); if (cap) cap.textContent = "Đợi tí, đang lục bài soạn coi bạn sai cỡ nào…";
   $("#wb")?.classList.add("talking");
-  const tall = innerWidth < 700, W = tall ? 600 : 1000, H = tall ? 860 : 620;
+  const tall = innerWidth < 700;
   const pages = await loadNotes(code, q.lesson);
   const ctx = pages ? passages(pages, q, 3).map((p) => p.text).join("\n\n").slice(0, 5000) : "";
   const right = q.options.find((o) => o.k === q.answer)?.t || "";
   const picked = choice ? q.options.find((o) => o.k === choice)?.t || "" : "";
-  const prompt = `Bạn là "Viên Thuốc Gắt": linh vật gia sư môn ${S.subjects[code]?.name || ""} (trường Y Việt Nam), dạy kiểu TikTok: vừa nói vừa vẽ bảng trắng, CÀ KHỊA RẤT GẮT nhưng kiến thức phải chuẩn.
-Giọng: xưng "tui", gọi sinh viên là "bạn"/"bà"; được chửi thề nhẹ kiểu "vãi", "đù má", "trời đất ơi", "học hành kiểu gì vậy", "tốt nghiệp kiểu gì"; châm chọc lựa chọn sai bằng so sánh đời thường hài hước. KHÔNG chửi tục nặng, KHÔNG xúc phạm ngoại hình/gia đình/giới tính.
+  const prompt = `Bạn là "Viên Thuốc Gắt": linh vật gia sư môn ${S.subjects[code]?.name || ""} (trường Y Việt Nam), dạy kiểu video TikTok: vừa nói vừa vẽ bảng trắng có HÌNH MINH HOẠ, CÀ KHỊA RẤT GẮT nhưng kiến thức phải chuẩn.
+Giọng: xưng "tui", gọi "bà"/"bạn"; được chửi thề nhẹ kiểu "vãi", "đù má", "trời đất ơi", "học hành kiểu gì vậy"; châm chọc lựa chọn sai bằng so sánh đời thường hài hước. KHÔNG chửi tục nặng, KHÔNG xúc phạm ngoại hình/gia đình/giới tính.
 
 CÂU HỎI: ${q.stem}
 ${q.options.map((o) => `${o.k}. ${o.t}`).join("\n")}
@@ -2092,26 +2276,24 @@ ${choice ? (choice === q.answer ? `SINH VIÊN CHỌN ĐÚNG (${choice}) — vẫ
 ${q.explanation ? `LỜI GIẢI NGẮN: ${q.explanation}` : ""}
 ${ctx ? `TRÍCH BÀI SOẠN (nguồn chính):\n"""\n${ctx}\n"""` : ""}
 
-Soạn kịch bản bảng trắng 4–7 bước. Mỗi bước: "say" = câu nói (1–2 câu, ≤ 35 chữ, tiếng Việt, đọc to được: viết số và ký hiệu thành chữ khi cần), "draw" = các nét vẽ hiện ra lúc nói câu đó.
-Bước đầu: cà khịa lựa chọn của sinh viên. Giữa: sơ đồ cơ chế/so sánh (khung, mũi tên, chữ ngắn ≤ 6 chữ/nhãn). Gần cuối: gạch chéo ✗ lựa chọn sai, đánh dấu ✓ đáp án đúng. Bước cuối: mẹo nhớ + một câu cà khịa chốt.
-Bảng ${tall ? "DỌC (điện thoại)" : "ngang"}: toạ độ x 0–${W}, y 0–${H} (gốc trên-trái). Chừa lề 25. Chữ to (cỡ 28–40), mỗi dòng chữ ≤ ${tall ? 22 : 34} ký tự, không đè chữ lên nhau, xếp từ trên xuống dàn đều cả bảng.
-Các loại nét (chỉ dùng đúng các khoá này):
-{"t":"title","x","y","text"}  tiêu đề góc trên trái, xanh dương, gạch chân
-{"t":"box","x","y","w","h","label"?}  khung chữ nhật vẽ tay, label ở giữa
-{"t":"oval","x","y","w","h","label"?}  hình bầu dục (cơ quan, nhóm…)
-{"t":"text","x","y","text","color"?:"ink|red|green|blue","size"?:28-44}  chữ viết tay, x,y là góc trái-đường chân chữ
-{"t":"arrow","x1","y1","x2","y2","color"?}
-{"t":"cross","x","y","w","h"}  dấu X đỏ to đè lên vùng
-{"t":"check","x","y","size"}  dấu ✓ xanh lá
-{"t":"circle","x","y","w","h"}  khoanh tròn đỏ quanh vùng
-{"t":"underline","x","y","w","color"?}
-Chỉ trả JSON: {"steps":[{"say":"...","draw":[...]}]}`;
+Soạn 4–6 bước. Mỗi bước: "say" = câu nói (1–2 câu, ≤ 35 chữ, đọc to được: viết ký hiệu/viết tắt thành chữ, ví dụ "CTC" đọc "cổ tử cung", "≥" đọc "lớn hơn hoặc bằng"), "rows" = 1–2 khối hiện trên bảng lúc nói. App TỰ DÀN TRANG, bạn KHÔNG cho toạ độ.
+Các loại khối (chữ trên bảng NGẮN, mỗi ô ≤ 8 chữ, dùng viết tắt y khoa được):
+{"k":"title","text":"…"}  tiêu đề (chỉ 1 lần, bước đầu)
+{"k":"pics","items":[{"icon":"…","text":"nhãn"}],"arrows":true|false}  1–3 hình minh hoạ có nhãn, có thể nối mũi tên
+{"k":"flow","items":[{"text":"…","icon":"…"?}]}  2–4 ô nối mũi tên (cơ chế, trình tự, nguyên nhân → hậu quả)
+{"k":"vs","wrong":"lựa chọn sai + vì sao (≤ 12 chữ)","right":"đáp án đúng + vì sao (≤ 12 chữ)"}  so sánh sai – đúng
+{"k":"list","items":["…","…"]}  2–4 ý gạch đầu dòng
+{"k":"note","text":"…","color":"ink|red|green|blue"}  một dòng ghi chú
+{"k":"memo","text":"…"}  mẹo nhớ (bước cuối)
+Hình minh hoạ chỉ chọn trong danh sách: ${WB_ICONS.join(", ")}.
+Bắt buộc: ít nhất 2 khối có hình (pics hoặc flow có icon), đúng 1 khối "vs" (nếu sinh viên chọn sai), kết thúc bằng "memo" + một câu cà khịa chốt.
+Chỉ trả JSON: {"steps":[{"say":"…","rows":[…]}]}`;
   try {
     const res = await S.sample.json(prompt, { ...ASK_MODEL, cache: false });
     if (run !== WB.run) return;
-    const steps = (res?.steps || []).filter((s) => s && (s.say || s.draw?.length)).slice(0, 9);
+    const steps = (res?.steps || []).filter((s) => s && (s.say || s.rows?.length)).slice(0, 8);
     if (!steps.length) throw { code: "invalid_json" };
-    const script = { steps, W, H, at: Date.now() };
+    const script = { v: 2, steps, tall, at: Date.now() };
     const cur = S.questions[code][id];
     saveQuestion(code, { ...cur, wb: { ...(cur.wb || {}), [key]: script } });
     wbPlay(script);
@@ -2121,62 +2303,41 @@ Chỉ trả JSON: {"steps":[{"say":"...","draw":[...]}]}`;
     if (cap) cap.textContent = sampleErr(e, "giảng bảng");
   }
 }
-/* Nét vẽ tay: đoạn thẳng có rung nhẹ, cố định theo toạ độ để xem lại không nhảy hình. */
-function wbJit(a, b) { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return (s - Math.floor(s) - 0.5) * 5; }
-function wbLine(x1, y1, x2, y2) {
-  const mx = (x1 + x2) / 2 + wbJit(x1, y2), my = (y1 + y2) / 2 + wbJit(y1, x2);
-  return `M${x1 + wbJit(x1, y1) / 2} ${y1 + wbJit(y1, x1) / 2} Q${mx} ${my} ${x2} ${y2}`;
-}
-const WB_COL = { ink: "#22313a", red: "#e23b30", green: "#1f9e5a", blue: "#2563c9" };
-function wbItem(d) {
-  const n = (v, def = 0) => (Number.isFinite(+v) ? +v : def);
-  const x = n(d.x), y = n(d.y), w = n(d.w, 160), h = n(d.h, 70);
-  const col = WB_COL[d.color] || (d.t === "cross" || d.t === "circle" ? WB_COL.red : d.t === "check" ? WB_COL.green : d.t === "title" ? WB_COL.blue : WB_COL.ink);
-  const path = (dd, sw = 4) => `<path class="wb-stroke" pathLength="1" d="${dd}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const label = (tx, cx, cy, size = 24) => tx ? `<text class="wb-txt" x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="${size}" fill="${WB_COL.ink}">${esc(tx)}</text>` : "";
-  switch (d.t) {
-    case "title": return `<text class="wb-txt" x="${x}" y="${y}" font-size="38" fill="${col}">${esc(d.text)}</text>` + path(wbLine(x, y + 10, x + Math.min(520, String(d.text || "").length * 17), y + 12), 3);
-    case "box": return path([wbLine(x, y, x + w, y), wbLine(x + w, y, x + w, y + h), wbLine(x + w, y + h, x, y + h), wbLine(x, y + h, x, y)].join(" ")) + label(d.label, x + w / 2, y + h / 2, n(d.size, 28));
-    case "oval": case "circle": {
-      const rx = w / 2, ry = h / 2, cx = x + rx, cy = y + ry;
-      const dd = `M${cx + rx} ${cy} A${rx} ${ry} 0 1 1 ${cx - rx} ${cy + 2} A${rx} ${ry} 0 1 1 ${cx + rx + 6} ${cy - 4}`;
-      return path(dd, d.t === "circle" ? 5 : 4) + (d.t === "oval" ? label(d.label, cx, cy, n(d.size, 28)) : "");
-    }
-    case "text": return `<text class="wb-txt" x="${x}" y="${y}" font-size="${Math.min(48, Math.max(24, n(d.size, 32)))}" fill="${col}">${esc(d.text)}</text>`;
-    case "arrow": {
-      const x1 = n(d.x1), y1 = n(d.y1), x2 = n(d.x2), y2 = n(d.y2), a = Math.atan2(y2 - y1, x2 - x1), L = 16;
-      const h1 = [x2 - L * Math.cos(a - 0.45), y2 - L * Math.sin(a - 0.45)], h2 = [x2 - L * Math.cos(a + 0.45), y2 - L * Math.sin(a + 0.45)];
-      return path(`${wbLine(x1, y1, x2, y2)} M${h1[0]} ${h1[1]} L${x2} ${y2} L${h2[0]} ${h2[1]}`);
-    }
-    case "cross": return path(`${wbLine(x, y, x + w, y + h)} ${wbLine(x + w, y, x, y + h)}`, 7);
-    case "check": { const s = n(d.size, 50); return path(`M${x} ${y + s * 0.5} L${x + s * 0.38} ${y + s * 0.9} L${x + s} ${y}`, 7); }
-    case "underline": return path(wbLine(x, y, x + w, y + 3), 4);
-  }
-  return "";
-}
 async function wbPlay(script) {
   const run = ++WB.run;
+  WB.paused = false; if ($("#wb-pause")) $("#wb-pause").textContent = "⏸ Dừng";
   try { speechSynthesis.cancel(); } catch {}
   const svg = $("#wb-svg"), cap = $("#wb-cap"), box = $("#wb");
   if (!svg) return;
-  svg.setAttribute("viewBox", `0 0 ${script.W || 1000} ${script.H || 620}`);
+  const tall = innerWidth < 700, W = tall ? 600 : 1000, H = tall ? 860 : 620, M = 26;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = "";
+  let y = M;
+  const add = (html) => { const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.setAttribute("class", "wb-in"); g.innerHTML = html; svg.appendChild(g); };
   for (const st of script.steps) {
     if (run !== WB.run || !$("#wb")) return;
     if (cap) cap.textContent = st.say || "";
     box.classList.add("talking");
-    const items = (st.draw || []).map(wbItem).filter(Boolean);
-    const speak = wbSay(st.say || "", run);
-    const gap = Math.min(900, Math.max(250, ((st.say || "").length * 60) / Math.max(1, items.length)));
-    for (const html of items) {
-      if (run !== WB.run) return;
-      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      g.setAttribute("class", "wb-in"); g.innerHTML = html; svg.appendChild(g);
-      await new Promise((r) => setTimeout(r, gap));
+    const blocks = [];
+    for (const b of (st.rows || []).slice(0, 3)) {
+      let r = wbBlock(b, M, y, W - 2 * M, tall);
+      if (!r.h) continue;
+      if (y + r.h > H - M && y > M + 10) {   // hết chỗ: lau bảng, viết tiếp từ trên
+        blocks.push("wipe"); y = M; r = wbBlock(b, M, y, W - 2 * M, tall);
+      }
+      blocks.push(...r.parts); y += r.h + 18;
     }
-    await speak;
+    const speak = wbSpeakStep(st.say || "", run);
+    const n = blocks.filter((x) => x !== "wipe").length || 1;
+    const gap = Math.min(1100, Math.max(300, ((st.say || "").length * 60) / n));
+    for (const p of blocks) {
+      if (p === "wipe") { svg.classList.add("wiping"); if (!(await wbWait(350, run))) return; svg.innerHTML = ""; svg.classList.remove("wiping"); continue; }
+      add(p);
+      if (!(await wbWait(gap, run))) return;
+    }
+    if (!(await speak)) return;
     box.classList.remove("talking");
-    await new Promise((r) => setTimeout(r, 250));
+    if (!(await wbWait(300, run))) return;
   }
   if (run === WB.run && cap) cap.textContent += "  —  Hết. Bấm ↻ để xem lại.";
 }
