@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Patrick+Hand&family=JetBrains+Mono:wght@500;700&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 /* Bố cục: một "monitor phòng trực" — thanh tab dính trên cùng, nội dung 1 cột rộng tối đa 960px,
    mọi số liệu (ngày còn lại, HP, sinh hiệu) dùng font mono như màn hình theo dõi bệnh nhân.
@@ -410,6 +410,27 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .st-panel textarea#st-ask-in { width: 100%; font: inherit; }
 .st-books { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .st-pbar { display: block; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; } .st-pbar i { display: block; height: 100%; background: var(--ecg); }
+/* Giảng bảng */
+.wb { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; flex-direction: column; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.wb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-board { background: #fbfaf5; max-height: 72vh; overflow: hidden; border-radius: 12px; box-shadow: inset 0 0 0 6px #d9d4c7, 0 8px 30px rgba(0,0,0,.4); width: 100%; max-width: 1100px; margin: 0 auto; }
+.wb-board svg { display: block; width: 100%; height: auto; max-height: 72vh; }
+.wb-txt { font-family: "Patrick Hand", "Comic Sans MS", cursive; }
+.wb-in .wb-stroke { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wbdraw .7s ease-out forwards; }
+.wb-in .wb-txt { animation: wbfade .5s ease-out both; }
+@keyframes wbdraw { to { stroke-dashoffset: 0; } }
+@keyframes wbfade { from { opacity: 0; transform: translateY(4px); } }
+.wb-foot { display: flex; align-items: flex-end; gap: 12px; max-width: 1100px; margin: 0 auto; width: 100%; }
+.wb-pill { width: 92px; flex: none; transform-origin: 50% 100%; }
+.wb.talking .wb-pill .wb-body { animation: wbbob .45s ease-in-out infinite alternate; }
+.wb.talking .wb-mouth { animation: wbtalk .18s steps(2) infinite alternate; }
+.wb-eyes { animation: wbblink 4s infinite; transform-origin: 60px 66px; }
+@keyframes wbbob { to { transform: translateY(-4px) rotate(-2deg); } }
+@keyframes wbtalk { to { transform: scaleY(3); } }
+.wb-mouth { transform-box: fill-box; transform-origin: center; }
+@keyframes wbblink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.wb-cap { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 14px 14px 14px 2px; padding: 12px 14px; font-size: 17px; line-height: 1.45; min-height: 58px; }
+@media (prefers-reduced-motion: reduce) { .wb-in .wb-stroke { animation-duration: .01s; } .wb.talking .wb-pill .wb-body, .wb.talking .wb-mouth { animation: none; } }
 </style>
 
 <header>
@@ -1598,7 +1619,7 @@ function feedbackBlock(q, ans, code) {
     <p class="roast">${bad ? `−${ans.penalty} HP · ` : ""}${esc(ans.roast)}</p>
     ${bad || ans.rating === "hard" ? `<p class="note mono">${ans.requeued ? "Câu này sẽ quay lại sau vài câu nữa trong phiên này, và nằm" : "Đã thêm"} vào Thắp nhang: gặp lại sau ${ans.card ? Math.max(1, Math.round((ans.card.due - Date.now()) / MIN)) : 1} phút.</p>` : ""}
     ${bad && S.pack[code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><div class="lecture"><span class="eyebrow">📖 Bài soạn</span>Đang tìm đoạn liên quan…</div></div>` : ""}
-    ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>` : bad || q.explanation ? `<div class="explain" id="explain">${q.explanation ? esc(q.explanation) : ans.explaining ? "Đang gọi Claude nêu lại kiến thức…" : S.sample ? `<button class="btn small" data-act="explain">Nhờ Claude giảng lại câu này</button>` : "Chưa có giải thích cho câu này."}</div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, code)}
+    ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>` : bad || q.explanation ? `<div class="explain" id="explain">${q.explanation ? esc(q.explanation) : ans.explaining ? "Đang gọi Claude nêu lại kiến thức…" : S.sample ? `<button class="btn small" data-act="explain">Nhờ Claude giảng lại câu này</button>` : "Chưa có giải thích cho câu này."}</div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, code)}${wbBtn(q, code, ans.choice)}
     ${isCase(q) ? caseExtras(q, code, bad) : ""}
     ${relatedPanel(q, code, bad)}
     ${q.aiAnswer ? `<p class="note">⚠ Đáp án câu này do AI giải, đề gốc không có đáp án. Thấy sai thì sửa trong trang môn.</p>` : ""}
@@ -1985,6 +2006,176 @@ Giọng chuyên môn, chính xác, không đùa.
   }
 }
 /* ------------------------------------------------------------------ */
+/* Giảng bảng (câu trắc nghiệm LT): Claude soạn kịch bản → bảng trắng  */
+/* vẽ dần từng nét + đọc to (giọng máy), linh vật "Viên Thuốc Gắt"     */
+/* cà khịa. Kịch bản lưu vào câu (q.wb[lựa chọn]) để xem lại không tốn. */
+/* ------------------------------------------------------------------ */
+const WB = { run: 0, muted: false, voice: null };
+function wbBtn(q, code, choice) {
+  if (!q || !S.sample || !String(q.id).startsWith("lt_") || !q.options?.length) return "";
+  return `<button class="btn small" data-act="wb" data-code="${code}" data-id="${esc(q.id)}" data-choice="${esc(choice || "")}" style="justify-self:start">🎙️ Giảng bảng (cà khịa gắt)</button>`;
+}
+function wbVoice() {
+  if (WB.voice || !window.speechSynthesis) return WB.voice;
+  const vs = speechSynthesis.getVoices();
+  WB.voice = vs.find((v) => /^vi/i.test(v.lang) && /linh|premium|enhanced/i.test(v.name)) || vs.find((v) => /^vi/i.test(v.lang)) || null;
+  return WB.voice;
+}
+function wbSay(text, run) {
+  return new Promise((done) => {
+    const est = Math.max(1500, text.length * 70);
+    if (WB.muted || !window.speechSynthesis || !text) return setTimeout(done, est * 0.8);
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "vi-VN"; const v = wbVoice(); if (v) u.voice = v; u.rate = 1.05;
+    let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
+    u.onend = end; u.onerror = end;
+    setTimeout(end, est * 2 + 3000);          // iOS đôi khi không gọi onend
+    try { speechSynthesis.speak(u); } catch { end(); }
+  });
+}
+const WB_PILL = `<svg viewBox="0 0 120 120" class="wb-pill" aria-hidden="true">
+  <g class="wb-body"><rect x="22" y="14" width="76" height="96" rx="38" fill="#fff" stroke="#0c1517" stroke-width="4"/>
+  <path d="M22 62 V52 a38 38 0 0 1 76 0 V62 Z" fill="#ff5a4f" stroke="#0c1517" stroke-width="4"/>
+  <ellipse cx="44" cy="22" rx="8" ry="4" fill="#fff" opacity=".55"/>
+  <path class="wb-brow" d="M36 50 L52 56 M84 50 L68 56" stroke="#0c1517" stroke-width="5" stroke-linecap="round"/>
+  <g class="wb-eyes"><circle cx="47" cy="66" r="7" fill="#0c1517"/><circle cx="73" cy="66" r="7" fill="#0c1517"/><circle cx="49" cy="64" r="2.2" fill="#fff"/><circle cx="75" cy="64" r="2.2" fill="#fff"/></g>
+  <ellipse class="wb-mouth" cx="60" cy="88" rx="11" ry="3" fill="#0c1517"/>
+  <path d="M30 96 q-6 4 -2 10 M90 96 q6 4 2 10" stroke="#ff5a4f" stroke-width="3" fill="none" opacity=".7"/></g></svg>`;
+function wbOpen(code, id, choice) {
+  const q = S.questions[code]?.[id]; if (!q) return;
+  try { if (window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch {}
+  $("#wb")?.remove();
+  const el = document.createElement("div");
+  el.id = "wb"; el.className = "wb";
+  el.innerHTML = `<div class="wb-top"><span class="eyebrow">🎙️ Giảng bảng · ${esc(lessonName(code, q.lesson))}</span>
+    <span class="row" style="gap:6px"><button class="btn small ghost" data-wb="mute">${WB.muted ? "🔇" : "🔊"}</button><button class="btn small ghost" data-wb="replay">↻ Xem lại</button><button class="btn small ghost" data-wb="new">🎲 Giảng kiểu khác</button><button class="btn small" data-wb="close">✕</button></span></div>
+    <div class="wb-board"><svg viewBox="0 0 1000 620" id="wb-svg"></svg></div>
+    <div class="wb-foot">${WB_PILL}<div class="wb-cap" id="wb-cap">Đợi tí, đang lục bài soạn coi bạn sai cỡ nào…</div></div>`;
+  document.body.appendChild(el);
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-wb]"); if (!b) return;
+    const a = b.dataset.wb;
+    if (a === "close") wbClose();
+    else if (a === "mute") { WB.muted = !WB.muted; b.textContent = WB.muted ? "🔇" : "🔊"; if (WB.muted) try { speechSynthesis.cancel(); } catch {} }
+    else if (a === "replay") { const s = S.questions[code]?.[id]?.wb?.[choice || "_"]; if (s) wbPlay(s); }
+    else if (a === "new") wbLoad(code, id, choice, true);
+  });
+  wbLoad(code, id, choice, false);
+}
+function wbClose() { WB.run++; try { speechSynthesis.cancel(); } catch {} $("#wb")?.remove(); }
+async function wbLoad(code, id, choice, fresh) {
+  const q = S.questions[code]?.[id]; if (!q) return;
+  const key = choice || "_";
+  if (!fresh && q.wb?.[key]?.steps?.length) return wbPlay(q.wb[key]);
+  const run = ++WB.run;
+  try { speechSynthesis.cancel(); } catch {}
+  $("#wb-svg") && ($("#wb-svg").innerHTML = "");
+  const cap = $("#wb-cap"); if (cap) cap.textContent = "Đợi tí, đang lục bài soạn coi bạn sai cỡ nào…";
+  $("#wb")?.classList.add("talking");
+  const tall = innerWidth < 700, W = tall ? 600 : 1000, H = tall ? 860 : 620;
+  const pages = await loadNotes(code, q.lesson);
+  const ctx = pages ? passages(pages, q, 3).map((p) => p.text).join("\n\n").slice(0, 5000) : "";
+  const right = q.options.find((o) => o.k === q.answer)?.t || "";
+  const picked = choice ? q.options.find((o) => o.k === choice)?.t || "" : "";
+  const prompt = `Bạn là "Viên Thuốc Gắt": linh vật gia sư môn ${S.subjects[code]?.name || ""} (trường Y Việt Nam), dạy kiểu TikTok: vừa nói vừa vẽ bảng trắng, CÀ KHỊA RẤT GẮT nhưng kiến thức phải chuẩn.
+Giọng: xưng "tui", gọi sinh viên là "bạn"/"bà"; được chửi thề nhẹ kiểu "vãi", "đù má", "trời đất ơi", "học hành kiểu gì vậy", "tốt nghiệp kiểu gì"; châm chọc lựa chọn sai bằng so sánh đời thường hài hước. KHÔNG chửi tục nặng, KHÔNG xúc phạm ngoại hình/gia đình/giới tính.
+
+CÂU HỎI: ${q.stem}
+${q.options.map((o) => `${o.k}. ${o.t}`).join("\n")}
+ĐÁP ÁN ĐÚNG (bộ môn): ${q.answer}. ${right}
+${choice ? (choice === q.answer ? `SINH VIÊN CHỌN ĐÚNG (${choice}) — vẫn cà khịa kiểu "ăn may hả", rồi giảng cho chắc.` : `SINH VIÊN CHỌN SAI: ${choice}. ${picked}`) : "Sinh viên chưa chọn, chỉ muốn nghe giảng."}
+${q.explanation ? `LỜI GIẢI NGẮN: ${q.explanation}` : ""}
+${ctx ? `TRÍCH BÀI SOẠN (nguồn chính):\n"""\n${ctx}\n"""` : ""}
+
+Soạn kịch bản bảng trắng 4–7 bước. Mỗi bước: "say" = câu nói (1–2 câu, ≤ 35 chữ, tiếng Việt, đọc to được: viết số và ký hiệu thành chữ khi cần), "draw" = các nét vẽ hiện ra lúc nói câu đó.
+Bước đầu: cà khịa lựa chọn của sinh viên. Giữa: sơ đồ cơ chế/so sánh (khung, mũi tên, chữ ngắn ≤ 6 chữ/nhãn). Gần cuối: gạch chéo ✗ lựa chọn sai, đánh dấu ✓ đáp án đúng. Bước cuối: mẹo nhớ + một câu cà khịa chốt.
+Bảng ${tall ? "DỌC (điện thoại)" : "ngang"}: toạ độ x 0–${W}, y 0–${H} (gốc trên-trái). Chừa lề 25. Chữ to (cỡ 28–40), mỗi dòng chữ ≤ ${tall ? 22 : 34} ký tự, không đè chữ lên nhau, xếp từ trên xuống dàn đều cả bảng.
+Các loại nét (chỉ dùng đúng các khoá này):
+{"t":"title","x","y","text"}  tiêu đề góc trên trái, xanh dương, gạch chân
+{"t":"box","x","y","w","h","label"?}  khung chữ nhật vẽ tay, label ở giữa
+{"t":"oval","x","y","w","h","label"?}  hình bầu dục (cơ quan, nhóm…)
+{"t":"text","x","y","text","color"?:"ink|red|green|blue","size"?:28-44}  chữ viết tay, x,y là góc trái-đường chân chữ
+{"t":"arrow","x1","y1","x2","y2","color"?}
+{"t":"cross","x","y","w","h"}  dấu X đỏ to đè lên vùng
+{"t":"check","x","y","size"}  dấu ✓ xanh lá
+{"t":"circle","x","y","w","h"}  khoanh tròn đỏ quanh vùng
+{"t":"underline","x","y","w","color"?}
+Chỉ trả JSON: {"steps":[{"say":"...","draw":[...]}]}`;
+  try {
+    const res = await S.sample.json(prompt, { ...ASK_MODEL, cache: false });
+    if (run !== WB.run) return;
+    const steps = (res?.steps || []).filter((s) => s && (s.say || s.draw?.length)).slice(0, 9);
+    if (!steps.length) throw { code: "invalid_json" };
+    const script = { steps, W, H, at: Date.now() };
+    const cur = S.questions[code][id];
+    saveQuestion(code, { ...cur, wb: { ...(cur.wb || {}), [key]: script } });
+    wbPlay(script);
+  } catch (e) {
+    if (run !== WB.run) return;
+    $("#wb")?.classList.remove("talking");
+    if (cap) cap.textContent = sampleErr(e, "giảng bảng");
+  }
+}
+/* Nét vẽ tay: đoạn thẳng có rung nhẹ, cố định theo toạ độ để xem lại không nhảy hình. */
+function wbJit(a, b) { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return (s - Math.floor(s) - 0.5) * 5; }
+function wbLine(x1, y1, x2, y2) {
+  const mx = (x1 + x2) / 2 + wbJit(x1, y2), my = (y1 + y2) / 2 + wbJit(y1, x2);
+  return `M${x1 + wbJit(x1, y1) / 2} ${y1 + wbJit(y1, x1) / 2} Q${mx} ${my} ${x2} ${y2}`;
+}
+const WB_COL = { ink: "#22313a", red: "#e23b30", green: "#1f9e5a", blue: "#2563c9" };
+function wbItem(d) {
+  const n = (v, def = 0) => (Number.isFinite(+v) ? +v : def);
+  const x = n(d.x), y = n(d.y), w = n(d.w, 160), h = n(d.h, 70);
+  const col = WB_COL[d.color] || (d.t === "cross" || d.t === "circle" ? WB_COL.red : d.t === "check" ? WB_COL.green : d.t === "title" ? WB_COL.blue : WB_COL.ink);
+  const path = (dd, sw = 4) => `<path class="wb-stroke" pathLength="1" d="${dd}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const label = (tx, cx, cy, size = 24) => tx ? `<text class="wb-txt" x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="${size}" fill="${WB_COL.ink}">${esc(tx)}</text>` : "";
+  switch (d.t) {
+    case "title": return `<text class="wb-txt" x="${x}" y="${y}" font-size="38" fill="${col}">${esc(d.text)}</text>` + path(wbLine(x, y + 10, x + Math.min(520, String(d.text || "").length * 17), y + 12), 3);
+    case "box": return path([wbLine(x, y, x + w, y), wbLine(x + w, y, x + w, y + h), wbLine(x + w, y + h, x, y + h), wbLine(x, y + h, x, y)].join(" ")) + label(d.label, x + w / 2, y + h / 2, n(d.size, 28));
+    case "oval": case "circle": {
+      const rx = w / 2, ry = h / 2, cx = x + rx, cy = y + ry;
+      const dd = `M${cx + rx} ${cy} A${rx} ${ry} 0 1 1 ${cx - rx} ${cy + 2} A${rx} ${ry} 0 1 1 ${cx + rx + 6} ${cy - 4}`;
+      return path(dd, d.t === "circle" ? 5 : 4) + (d.t === "oval" ? label(d.label, cx, cy, n(d.size, 28)) : "");
+    }
+    case "text": return `<text class="wb-txt" x="${x}" y="${y}" font-size="${Math.min(48, Math.max(24, n(d.size, 32)))}" fill="${col}">${esc(d.text)}</text>`;
+    case "arrow": {
+      const x1 = n(d.x1), y1 = n(d.y1), x2 = n(d.x2), y2 = n(d.y2), a = Math.atan2(y2 - y1, x2 - x1), L = 16;
+      const h1 = [x2 - L * Math.cos(a - 0.45), y2 - L * Math.sin(a - 0.45)], h2 = [x2 - L * Math.cos(a + 0.45), y2 - L * Math.sin(a + 0.45)];
+      return path(`${wbLine(x1, y1, x2, y2)} M${h1[0]} ${h1[1]} L${x2} ${y2} L${h2[0]} ${h2[1]}`);
+    }
+    case "cross": return path(`${wbLine(x, y, x + w, y + h)} ${wbLine(x + w, y, x, y + h)}`, 7);
+    case "check": { const s = n(d.size, 50); return path(`M${x} ${y + s * 0.5} L${x + s * 0.38} ${y + s * 0.9} L${x + s} ${y}`, 7); }
+    case "underline": return path(wbLine(x, y, x + w, y + 3), 4);
+  }
+  return "";
+}
+async function wbPlay(script) {
+  const run = ++WB.run;
+  try { speechSynthesis.cancel(); } catch {}
+  const svg = $("#wb-svg"), cap = $("#wb-cap"), box = $("#wb");
+  if (!svg) return;
+  svg.setAttribute("viewBox", `0 0 ${script.W || 1000} ${script.H || 620}`);
+  svg.innerHTML = "";
+  for (const st of script.steps) {
+    if (run !== WB.run || !$("#wb")) return;
+    if (cap) cap.textContent = st.say || "";
+    box.classList.add("talking");
+    const items = (st.draw || []).map(wbItem).filter(Boolean);
+    const speak = wbSay(st.say || "", run);
+    const gap = Math.min(900, Math.max(250, ((st.say || "").length * 60) / Math.max(1, items.length)));
+    for (const html of items) {
+      if (run !== WB.run) return;
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "wb-in"); g.innerHTML = html; svg.appendChild(g);
+      await new Promise((r) => setTimeout(r, gap));
+    }
+    await speak;
+    box.classList.remove("talking");
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (run === WB.run && cap) cap.textContent += "  —  Hết. Bấm ↻ để xem lại.";
+}
+/* ------------------------------------------------------------------ */
 /* VIEW: Hỏi bài — chat với Claude (Sonnet), có công cụ đọc bài soạn,  */
 /* tìm câu đề cũ và xem tiến độ của chính người học.                   */
 /* ------------------------------------------------------------------ */
@@ -2253,7 +2444,7 @@ function viewReview() {
     ${R.flipped ? `
       ${!q.options?.length ? `<div class="back rich">${qBack(q)}</div>` : ""}
       ${S.pack[it.code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><button class="btn small ghost" data-act="show-lecture" style="justify-self:start">📖 Xem đoạn bài soạn</button></div>` : ""}
-      ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>${q.aiNote ? `<div class="explain">${esc(q.aiNote)}</div>` : ""}` : q.explanation ? `<div class="explain">${esc(q.explanation)}</div>` : S.sample ? `<div class="explain" id="explain"><button class="btn small" data-act="explain-review">Nhờ Claude giảng lại</button></div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, it.code)}
+      ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>${q.aiNote ? `<div class="explain">${esc(q.aiNote)}</div>` : ""}` : q.explanation ? `<div class="explain">${esc(q.explanation)}</div>` : S.sample ? `<div class="explain" id="explain"><button class="btn small" data-act="explain-review">Nhờ Claude giảng lại</button></div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, it.code)}${wbBtn(q, it.code, "")}
       ${isAnki(q) ? "" : relatedPanel(q, it.code, false)}
       <div class="row">
         <button class="btn red" data-act="rate" data-r="again">Quên <span class="kbd">1</span></button>
@@ -2708,6 +2899,7 @@ document.addEventListener("click", async (ev) => {
     case "cover-review": queueCovers(d.code, d.id); break;
     case "thap-add": thapAdd(d.code, d.id); break;
     case "xcard": xcardMake(d.code, d.id); break;
+    case "wb": wbOpen(d.code, d.id, d.choice); break;
     case "thap-check-all": document.querySelectorAll("#relcards .relbox:not(:disabled)").forEach((x) => { x.checked = true; }); break;
     case "play-case": playCase(d.id); break;
     case "case-wrong": playWrong(d.code, d.lesson); break;
