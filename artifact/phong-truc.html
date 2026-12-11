@@ -428,6 +428,11 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 @keyframes wbdraw { to { stroke-dashoffset: 0; } }
 @keyframes wbwrite { from { clip-path: inset(0 100% 0 0); opacity: .3; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 @keyframes wbfade { from { opacity: 0; } }
+.wb-nav { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.wb-nav:empty { display: none; }
+.wb-dot { min-width: 34px; height: 34px; border-radius: 17px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; cursor: pointer; }
+.wb-dot.done { opacity: .6; }
+.wb-dot.on { background: var(--accent, #ff5a4f); color: #fff; border-color: transparent; }
 .wb-foot { display: flex; align-items: flex-end; gap: 12px; max-width: 1100px; margin: 0 auto; width: 100%; }
 .wb-pill { width: 92px; flex: none; transform-origin: 50% 100%; }
 .wb.talking:not(.paused) .wb-pill .wb-body { animation: wbbob .45s ease-in-out infinite alternate; }
@@ -2209,17 +2214,21 @@ function wbOpen(code, id, choice) {
     <span class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" data-wb="pause" id="wb-pause">⏸ Dừng</button><button class="btn small ghost" data-wb="replay">↻ Xem lại</button><button class="btn small ghost" data-wb="new">🎲 Giảng kiểu khác</button><button class="btn small ghost" data-wb="set">⚙️ Giọng</button><button class="btn small ghost" data-wb="mute">${WB.muted ? "🔇" : "🔊"}</button><button class="btn small" data-wb="close">✕</button></span></div>
     <div class="wb-set" id="wb-set" hidden></div>
     <div class="wb-board"><svg viewBox="0 0 1000 620" id="wb-svg"></svg></div>
+    <div class="wb-nav" id="wb-nav"></div>
     <div class="wb-foot">${WB_PILL}<div class="wb-cap" id="wb-cap">Đợi tí, đang lục bài soạn coi bạn sai cỡ nào…</div></div>`;
   document.body.appendChild(el);
   el.tabIndex = -1; el.focus();
-  el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" || e.key === "Enter") wbClose(); if (e.key === " ") { e.preventDefault(); wbPause(); } });
+  el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" || e.key === "Enter") wbClose(); if (e.key === " ") { e.preventDefault(); wbPause(); } if (e.key === "ArrowLeft") wbJump((WB.cur || 0) - 1); if (e.key === "ArrowRight") wbJump((WB.cur || 0) + 1); });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-wb]"); if (!b) return;
     const a = b.dataset.wb;
     if (a === "close") wbClose();
     else if (a === "pause") wbPause();
     else if (a === "mute") { WB.muted = !WB.muted; b.textContent = WB.muted ? "🔇" : "🔊"; if (WB.muted) { WB.cut = true; try { speechSynthesis.cancel(); } catch {} } }
-    else if (a === "replay") { const s = S.questions[code]?.[id]?.wb?.[choice || "_"]; if (s?.v === 2) wbPlay(s); }
+    else if (a === "replay") wbJump(0);
+    else if (a === "prev") wbJump((WB.cur || 0) - 1);
+    else if (a === "next") wbJump((WB.cur || 0) + 1);
+    else if (a === "go") wbJump(+b.dataset.i);
     else if (a === "new") wbLoad(code, id, choice, true);
     else if (a === "set") wbSettings();
     else if (a === "auto") { const on = !wbAuto(); wbSet("auto", on ? "1" : "0"); b.textContent = on ? "Tự mở khi sai: Bật" : "Tự mở khi sai: Tắt"; }
@@ -2303,44 +2312,65 @@ Chỉ trả JSON: {"steps":[{"say":"…","rows":[…]}]}`;
     if (cap) cap.textContent = sampleErr(e, "giảng bảng");
   }
 }
-async function wbPlay(script) {
-  const run = ++WB.run;
-  WB.paused = false; if ($("#wb-pause")) $("#wb-pause").textContent = "⏸ Dừng";
-  try { speechSynthesis.cancel(); } catch {}
-  const svg = $("#wb-svg"), cap = $("#wb-cap"), box = $("#wb");
-  if (!svg) return;
-  const tall = innerWidth < 700, W = tall ? 600 : 1000, H = tall ? 860 : 620, M = 26;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.innerHTML = "";
-  let y = M;
-  const add = (html) => { const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.setAttribute("class", "wb-in"); g.innerHTML = html; svg.appendChild(g); };
-  for (const st of script.steps) {
-    if (run !== WB.run || !$("#wb")) return;
-    if (cap) cap.textContent = st.say || "";
-    box.classList.add("talking");
-    const blocks = [];
+/* Dàn trang trước cho cả kịch bản: mỗi đoạn biết nó bắt đầu ở trang nào → tua tới đoạn nào cũng vẽ lại đúng bảng */
+function wbPlan(script, tall) {
+  const W = tall ? 600 : 1000, H = tall ? 860 : 620, M = 26;
+  let y = M, page = 0;
+  const steps = script.steps.map((st) => {
+    const items = [], startPage = page;
     for (const b of (st.rows || []).slice(0, 3)) {
       let r = wbBlock(b, M, y, W - 2 * M, tall);
       if (!r.h) continue;
-      if (y + r.h > H - M && y > M + 10) {   // hết chỗ: lau bảng, viết tiếp từ trên
-        blocks.push("wipe"); y = M; r = wbBlock(b, M, y, W - 2 * M, tall);
-      }
-      blocks.push(...r.parts); y += r.h + 18;
+      if (y + r.h > H - M && y > M + 10) { page++; items.push({ wipe: true }); y = M; r = wbBlock(b, M, y, W - 2 * M, tall); }
+      for (const html of r.parts) items.push({ html, page });
+      y += r.h + 18;
     }
-    const speak = wbSpeakStep(st.say || "", run);
-    const n = blocks.filter((x) => x !== "wipe").length || 1;
-    const gap = Math.min(1100, Math.max(300, ((st.say || "").length * 60) / n));
-    for (const p of blocks) {
-      if (p === "wipe") { svg.classList.add("wiping"); if (!(await wbWait(350, run))) return; svg.innerHTML = ""; svg.classList.remove("wiping"); continue; }
-      add(p);
+    return { say: st.say || "", items, startPage };
+  });
+  return { W, H, steps };
+}
+async function wbPlay(script, from = 0) {
+  const run = ++WB.run;
+  WB.script = script; WB.paused = false; $("#wb")?.classList.remove("paused");
+  if ($("#wb-pause")) $("#wb-pause").textContent = "⏸ Dừng";
+  try { speechSynthesis.cancel(); } catch {}
+  const svg = $("#wb-svg"), cap = $("#wb-cap"), box = $("#wb");
+  if (!svg) return;
+  const tall = innerWidth < 700, plan = wbPlan(script, tall), N = plan.steps.length;
+  from = Math.max(0, Math.min(N - 1, from));
+  svg.setAttribute("viewBox", `0 0 ${plan.W} ${plan.H}`);
+  svg.innerHTML = "";
+  const add = (html, anim) => { const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); if (anim) g.setAttribute("class", "wb-in"); g.innerHTML = html; svg.appendChild(g); };
+  // vẽ sẵn (không hiệu ứng) phần bảng đã có trước đoạn bắt đầu
+  const pg = plan.steps[from].startPage;
+  for (let i = 0; i < from; i++) for (const it of plan.steps[i].items) if (!it.wipe && it.page === pg) add(it.html, false);
+  for (let i = from; i < N; i++) {
+    if (run !== WB.run || !$("#wb")) return;
+    WB.cur = i; wbDots(N, i);
+    const st = plan.steps[i];
+    if (cap) cap.textContent = st.say;
+    box.classList.add("talking");
+    const speak = wbSpeakStep(st.say, run);
+    const n = st.items.filter((x) => !x.wipe).length || 1;
+    const gap = Math.min(1100, Math.max(300, (st.say.length * 60) / n));
+    for (const it of st.items) {
+      if (it.wipe) { svg.classList.add("wiping"); if (!(await wbWait(350, run))) return; svg.innerHTML = ""; svg.classList.remove("wiping"); continue; }
+      add(it.html, true);
       if (!(await wbWait(gap, run))) return;
     }
     if (!(await speak)) return;
     box.classList.remove("talking");
     if (!(await wbWait(300, run))) return;
   }
-  if (run === WB.run && cap) cap.textContent += "  —  Hết. Bấm ↻ để xem lại.";
+  if (run === WB.run && cap) cap.textContent += "  —  Hết. Bấm số đoạn hoặc ⏮ để nghe lại.";
 }
+function wbDots(N, cur) {
+  const el = $("#wb-nav"); if (!el) return;
+  el.innerHTML = `<button class="btn small ghost" data-wb="prev" ${cur <= 0 ? "disabled" : ""}>⏮</button>` +
+    Array.from({ length: N }, (_, i) => `<button class="wb-dot ${i === cur ? "on" : i < cur ? "done" : ""}" data-wb="go" data-i="${i}">${i + 1}</button>`).join("") +
+    `<button class="btn small ghost" data-wb="next" ${cur >= N - 1 ? "disabled" : ""}>⏭</button>`;
+}
+function wbJump(i) { if (WB.script) wbPlay(WB.script, i); }
 /* ------------------------------------------------------------------ */
 /* VIEW: Hỏi bài — chat với Claude (Sonnet), có công cụ đọc bài soạn,  */
 /* tìm câu đề cũ và xem tiến độ của chính người học.                   */
