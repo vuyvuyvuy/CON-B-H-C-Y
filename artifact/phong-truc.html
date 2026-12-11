@@ -3334,14 +3334,19 @@ function stChQuiz(A, c) {   // câu LT chính (không tính câu "dày") hỏi v
   const ids = new Set(ST.book.chCards?.[c] || []);
   return ids.size ? qs(A.code).filter((q) => q.lesson === A.l && isLT(q) && !isLtX(q) && q.cards?.some((x) => ids.has(x))) : [];
 }
+function stRestQuiz(A) {   // câu của bài (LT dày, đề cũ, LT chưa gắn chương) không nằm trong trắc nghiệm chương nào
+  const inCh = new Set(Object.keys(ST.book.chCards || {}).flatMap((c) => stChQuiz(A, +c).map((q) => q.id)));
+  return qs(A.code).filter((q) => q.lesson === A.l && !isAnki(q) && !isCase(q) && !inCh.has(q.id));
+}
 function stFill() {   // cuối mỗi chương: nút ôn đúng các thẻ Anki của chương (chia sẵn bằng map-story-cards.js)
   const vis = stVisible(ST.book.blocks), A = stAnkiLesson();
   const btn = (c) => { const ids = A && ST.book.chCards?.[c]; if (!ids?.length) return "";
     const qq = ids.map((id) => S.questions[A.code]?.[id]).filter(Boolean), due = qq.filter((q) => q.seen && isDue(q)).length, nw = qq.filter((q) => !q.seen).length;
-    const nq = qs(A.code).filter((q) => q.lesson === A.l && !isAnki(q)).length, cq = stChQuiz(A, c), cn = cq.filter((q) => !q.seen).length;
+    const cq = stChQuiz(A, c), cn = cq.filter((q) => !q.seen).length;
+    const last = c === Math.max(...Object.keys(ST.book.chCards || {}).map(Number)), rq = last ? stRestQuiz(A) : [], rn = rq.filter((q) => !q.seen).length;
     return `<p class="st-anki"><button data-st="chdeck" data-c="${c}">Ôn ${qq.length} thẻ Anki của chương${due + nw ? ` · ${due} đến hạn, ${nw} mới` : " · đã học hết"}</button></p>`
       + (cq.length ? `<p class="st-anki"><button data-st="chq" data-c="${c}" style="background:#2f6f9f">Trắc nghiệm của chương · ${cq.length} câu${cn ? ` · ${cn} mới` : " · đã làm hết"}</button></p>` : "")
-      + (nq ? `<p class="st-anki"><button data-st="chquiz" style="background:#3a5a78">${cq.length ? "Thêm: " : ""}Làm trắc nghiệm của bài · ${Math.min(20, nq)}/${nq} câu</button></p>` : "")
+      + (rq.length ? `<p class="st-anki"><button data-st="chquiz" style="background:#3a5a78">Phần còn lại của bài (không trùng câu chương) · ${rq.length} câu${rn ? ` · ${rn} mới` : " · đã làm hết"}</button></p>` : "")
       + stCases(A).map((x) => `<p class="st-anki"><button data-st="chcase" data-id="${x.id}" style="background:#2f6f9f">Làm ca tình huống: ${esc(x.title)} · ${x.qs.length} câu</button></p>`).join(""); };
   $("#st-cols").innerHTML = vis.map((x, k) => stBlockHTML(x) + (x.c >= 0 && (k === vis.length - 1 || vis[k + 1].t === "h2") ? btn(x.c) : "")).join("") + `<span id="st-end"></span>`;
   stPaint();
@@ -3537,7 +3542,8 @@ function stAct(a, d) {
     case "chcase": { stClose(); playCase(d.id); break; }
     case "chq": { const A = stAnkiLesson(); if (!A) break; const cq = stChQuiz(A, +d.c); if (!cq.length) break;
       stClose(); startPractice(A.code, A.l, "mix", cq.length, "quiz", 0, "new", new Set(cq.map((q) => q.id))); break; }
-    case "chquiz": { const A = stAnkiLesson(); if (!A) break; stClose(); startPractice(A.code, A.l, "mix", 20, "quiz"); break; }
+    case "chquiz": { const A = stAnkiLesson(); if (!A) break; const rq = stRestQuiz(A); if (!rq.length) break;
+      stClose(); startPractice(A.code, A.l, "mix", rq.length, "quiz", 0, "new", new Set(rq.map((q) => q.id))); break; }
     case "chdeck": {
       const A = stAnkiLesson(); if (!A) { toast("Chưa tìm thấy thẻ Anki của bài này."); break; }
       const h2 = ST.book.blocks.filter((x) => x.t === "h2")[+d.c];
