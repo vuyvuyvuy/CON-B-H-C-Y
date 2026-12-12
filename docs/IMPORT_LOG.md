@@ -30,3 +30,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-10 · GMHS0058 · Đối chiếu 2 file đề Y2021CD (29/10/2025) + YVĐ2022: chỉ thiếu 1 câu (epinephrine phối hợp thuốc tê), thêm dc_gmhs_c463 (AI giải).
 - 2026-12-11 · SPK0052 · Dọn LT tự soạn: xóa 60 câu vô ích (54 câu dịch thuật ngữ Anh/Đức, 6 câu hỏi về slide/đề), sửa lời 14 câu ghi "theo slide/vở"; còn 679 câu.
 - 2026-12-11 · SPK0052 · Thay bộ truyện Sản bằng bản v2 (32 quyển, 64 chương, 70 ảnh: dùng lại 69, tải mới 1); giữ tiến độ Chương 1 Quyển 1.
+- 2026-12-12 · SPK0052 · Thay 679 câu LT Sản bằng 713 câu kiểu đề thi (lt_san_<bài>_cN), phủ mọi thẻ kiến thức (trừ thẻ Dịch); ẩn bộ cũ _bN; mỗi câu LT gán đúng 1 chương truyện.

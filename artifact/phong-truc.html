@@ -647,11 +647,13 @@ function write(path, fn) {
 const qPath = (code, id) => `subjects/${code}/questions/${id}`;
 /* Mỗi câu có b = hash(id) % 8: kho chỉ trả tối đa 1000 câu/truy vấn, môn nhiều câu thì chia nhóm theo b. */
 const bucket = (id) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 8; };
+/* Bộ LT Sản cũ (id ..._bN) đã thay bằng bộ kiểu đề thi (..._cN): ẩn khỏi app, dữ liệu vẫn nằm trong kho. */
+const RETIRED = /^lt_san_san\d+_b\d+$/;
 const STATE_FIELDS = ["firstSeenAt", "seen", "wrong", "card", "lastWrongAt", "explanation", "aiExplained", "aiNote", "deleted", "thap"];
 function rebuild(code) {
   const pack = S.pack[code]?.cards || {}, docs = S.docs[code] || {}, m = {};
   for (const id in pack) { const d = docs[id]; if (d?.deleted) continue; m[id] = { ...pack[id], ...(d || {}), id }; }
-  for (const id in docs) if (!pack[id] && !docs[id].deleted) m[id] = { ...docs[id], id };
+  for (const id in docs) if (!pack[id] && !docs[id].deleted && !RETIRED.test(id)) m[id] = { ...docs[id], id };
   /* qmeta trên doc môn: { labels: [tên đề], m: { id: [năm YYYYMMDD, [chỉ số đề từng ra câu này]] } } */
   const qm = S.subjects[code]?.qmeta;
   if (qm?.m) for (const id in m) { const e = qm.m[id]; if (!e) continue; m[id].year ??= e[0]; if (e[1]?.length) m[id].rep = e[1].map((i) => qm.labels[i]); }
@@ -3526,9 +3528,15 @@ function stAnkiLesson() {   // bài Anki ứng với quyển đang mở, chỉ k
   return code && l && Object.values(S.pack[code]?.cards || {}).some((c) => c.kind === "anki" && c.lesson === l) ? { code, l } : null;
 }
 const stCases = (A) => Object.values(S.caseById || {}).filter((c) => c.code === A.code && c.lesson === A.l && c.qs?.length);
-function stChQuiz(A, c) {   // câu LT chính (không tính câu "dày") hỏi về thẻ Anki của chương
-  const ids = new Set(ST.book.chCards?.[c] || []);
-  return ids.size ? qs(A.code).filter((q) => q.lesson === A.l && isLT(q) && !isLtX(q) && q.cards?.some((x) => ids.has(x))) : [];
+function stChQuiz(A, c) {   // câu LT chính (không tính câu "dày") thuộc chương: chương chứa nhiều thẻ của câu nhất → mỗi câu chỉ ở 1 chương
+  const ch = ST.book.chCards || {}; if (!ch[c]?.length) return [];
+  const of = {}; for (const [k, ids] of Object.entries(ch)) for (const id of ids) of[id] = +k;
+  return qs(A.code).filter((q) => {
+    if (q.lesson !== A.l || !isLT(q) || isLtX(q) || !q.cards?.length) return false;
+    const n = {}; for (const x of q.cards) if (of[x] != null) n[of[x]] = (n[of[x]] || 0) + 1;
+    const ks = Object.keys(n).map(Number); if (!ks.length) return false;
+    return ks.reduce((a, k) => (n[k] > n[a] ? k : a), ks.sort((x, y) => x - y)[0]) === c;
+  });
 }
 function stRestQuiz(A) {   // câu của bài (LT dày, đề cũ, LT chưa gắn chương) không nằm trong trắc nghiệm chương nào
   const inCh = new Set(Object.keys(ST.book.chCards || {}).flatMap((c) => stChQuiz(A, +c).map((q) => q.id)));
