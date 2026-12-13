@@ -653,7 +653,8 @@ const STATE_FIELDS = ["firstSeenAt", "seen", "wrong", "card", "lastWrongAt", "ex
 function rebuild(code) {
   const pack = S.pack[code]?.cards || {}, docs = S.docs[code] || {}, m = {};
   for (const id in pack) { const d = docs[id]; if (d?.deleted) continue; m[id] = { ...pack[id], ...(d || {}), id }; }
-  for (const id in docs) if (!pack[id] && !docs[id].deleted && !RETIRED.test(id)) m[id] = { ...docs[id], id };
+  /* doc chỉ còn trạng thái ôn của thẻ đã bỏ khỏi gói (không có nội dung) thì bỏ qua */
+  for (const id in docs) { const d = docs[id]; if (!pack[id] && !d.deleted && !RETIRED.test(id) && (d.stem || d.front)) m[id] = { ...d, id }; }
   /* qmeta trên doc môn: { labels: [tên đề], m: { id: [năm YYYYMMDD, [chỉ số đề từng ra câu này]] } } */
   const qm = S.subjects[code]?.qmeta;
   if (qm?.m) for (const id in m) { const e = qm.m[id]; if (!e) continue; m[id].year ??= e[0]; if (e[1]?.length) m[id].rep = e[1].map((i) => qm.labels[i]); }

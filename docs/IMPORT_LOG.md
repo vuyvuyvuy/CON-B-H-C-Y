@@ -31,3 +31,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-11 · SPK0052 · Dọn LT tự soạn: xóa 60 câu vô ích (54 câu dịch thuật ngữ Anh/Đức, 6 câu hỏi về slide/đề), sửa lời 14 câu ghi "theo slide/vở"; còn 679 câu.
 - 2026-12-11 · SPK0052 · Thay bộ truyện Sản bằng bản v2 (32 quyển, 64 chương, 70 ảnh: dùng lại 69, tải mới 1); giữ tiến độ Chương 1 Quyển 1.
 - 2026-12-12 · SPK0052 · Thay 679 câu LT Sản bằng 713 câu kiểu đề thi (lt_san_<bài>_cN), phủ mọi thẻ kiến thức (trừ thẻ Dịch); ẩn bộ cũ _bN; mỗi câu LT gán đúng 1 chương truyện.
+- 2026-12-13 · SPK0052 · Dọn thẻ Anki Sản 2316 → 798: bỏ 1068 thẻ Dịch, 249 Mẹo nhớ, 44 Lưu ý thi, 144 Con số trùng, 13 thẻ meta; viết lại câu hỏi ~480 thẻ cho rõ.
