@@ -35,3 +35,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-13 · SPK0052 · Thêm 1172 thẻ kiến thức phủ phần bài soạn còn thiếu (san1–san32, id <bài>_nNNN); tách 1067 thẻ dịch Anh–Việt sang môn mới SPK0052EN "Sản · Từ vựng Anh–Việt".
 - 2026-12-14 · SPK0052EN · Thêm 1 dòng định nghĩa ngắn (📖) cho 1067 thẻ từ vựng Anh–Việt.
 - 2026-12-14 · SPK0052 · Soạn 17 ca OSCE Sản mới (theo mẫu OSCE Y6 2019–2020), trang riêng, không nhập vào app.
+- 2026-12-14 · SPK0052 · Nhập 619 câu đề cũ Sản (dc_san_c1–c619) từ 11 đề Y2013–Y2019 (02,03,04,05,06,07,09,11,14,15,18); 284 câu AI giải, 85 câu trùng gộp vào rep, bỏ 17 câu cần hình + 60 câu thiếu dữ kiện; thêm bài san33–san37.
