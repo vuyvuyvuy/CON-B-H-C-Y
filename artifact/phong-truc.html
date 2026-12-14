@@ -341,6 +341,11 @@ html.st-lock:has(#st-bot:not([hidden]), #st-panel:not([hidden])) #pomo { display
 
 .rt-pct { font-weight: 500; font-size: 11px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .rt-pct.hot { color: var(--alarm); border-color: var(--alarm); }
+.pace { width: 100%; border-collapse: collapse; font-size: .9em; }
+.pace th, .pace td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); white-space: nowrap; }
+.pace-ch { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .9em; }
+.pace-ch li { display: flex; justify-content: space-between; gap: 10px; }
+.pace-ch li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rt-step.opt { opacity: .75; border-style: dashed; }
 /* ---------- Đọc truyện: lật trang ngang, mỗi trang là một cột của khối nhiều cột ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iOS không tự phóng chữ (làm tràn cột khi đọc truyện) */
@@ -857,16 +862,28 @@ function trackStudy(code = "?", now = Date.now()) {
   const d = { ...dayStudy(m[k]) }; d[code] = (d[code] || 0) + add; m[k] = d;
   const keys = Object.keys(m).sort(); for (const old of keys.slice(0, Math.max(0, keys.length - 120))) delete m[old];
   S.stats.studyMs = m;
+  return add;
 }
+/* Nhịp học theo ngày: cardT[ngày] = [số thẻ Anki, ms]; readT[ngày] = {ms, n: số chương xong, ch: {"môn:quyển:k": ms}}. */
+function pace(field, now, fn) {
+  const m = { ...(S.stats[field] || {}) }, k = ymd(new Date(now));
+  m[k] = fn(m[k]);
+  const keys = Object.keys(m).sort(); for (const old of keys.slice(0, Math.max(0, keys.length - 120))) delete m[old];
+  S.stats[field] = m;
+}
+const paceCard = (add, now = Date.now()) => pace("cardT", now, (v) => [(v?.[0] || 0) + 1, (v?.[1] || 0) + add]);
+const paceRead = (add, key, done, now = Date.now()) => pace("readT", now, (v) => { const o = { ms: 0, n: 0, ch: {}, ...(v || {}) }; o.ch = { ...o.ch };
+  if (add) { o.ms += add; if (key) o.ch[key] = (o.ch[key] || 0) + add; } if (done) o.n++; return o; });
 function bumpStreak(code) {
-  trackStudy(code);
+  const add = trackStudy(code);
   const today = ymd(new Date());
   const st = S.stats;
-  if (st.lastDay === today) return;
+  if (st.lastDay === today) return add;
   const yesterday = ymd(new Date(Date.now() - DAY));
   st.streak = st.lastDay === yesterday ? (st.streak || 0) + 1 : 1;
   st.best = Math.max(st.best || 0, st.streak);
   st.lastDay = today;
+  return add;
 }
 function liveStreak() {
   const st = S.stats;
@@ -1220,6 +1237,29 @@ function studyChart(days = 14) {
     <p class="debt-roast" id="troast" style="color:var(--muted)">Bấm vào một cột để nghe khịa.</p>
     <p class="note">${act ? `Trung bình ${fmt(Math.round(tot / act))}/ngày có học · tổng ${fmt(tot)}` : "Chưa có dữ liệu. Thời gian tính từ lúc bạn chấm câu/thẻ đầu tiên, nghỉ quá 3 phút thì không cộng."}</p></section>`;
 }
+/* Nhịp học: trung bình mỗi thẻ Anki và mỗi chương truyện, theo ngày (7 ngày gần nhất có học). */
+function paceTable(days = 7) {
+  const C = S.stats.cardT || {}, R = S.stats.readT || {};
+  const ks = [...new Set([...Object.keys(C), ...Object.keys(R)])].sort().reverse().slice(0, days);
+  const sec = (ms) => ms < 60e3 ? `${Math.round(ms / 1000)} giây` : `${Math.floor(ms / 60e3)}p${String(Math.round(ms % 60e3 / 1000)).padStart(2, "0")}`;
+  const mins = (ms) => ms >= 3600e3 ? `${Math.floor(ms / 3600e3)}h${String(Math.round(ms % 3600e3 / 60e3)).padStart(2, "0")}` : `${Math.round(ms / 60e3)}p`;
+  let cN = 0, cMs = 0, rN = 0, rMs = 0;
+  const rows = ks.map((k) => { const c = C[k] || [0, 0], r = R[k] || { ms: 0, n: 0, ch: {} };
+    cN += c[0]; cMs += c[1]; rN += r.n; rMs += r.ms;
+    return `<tr><td>${k.slice(8)}/${k.slice(5, 7)}</td><td>${c[0] ? `${c[0]} thẻ · <b>${sec(c[1] / c[0])}</b>/thẻ` : "—"}</td><td>${r.ms ? `${mins(r.ms)} đọc · ${r.n} chương${r.n ? ` · <b>${mins(r.ms / r.n)}</b>/chương` : ""}` : "—"}</td></tr>`; }).join("");
+  // thời gian từng chương (cộng mọi ngày), 6 chương đọc gần nhất
+  const tot = {}; for (const k of Object.keys(R).sort()) for (const [ch, ms] of Object.entries(R[k].ch || {})) { delete tot[ch]; tot[ch] = (tot[ch] || 0) + ms; }
+  const chName = (key) => { const [code, f, k] = key.split(":"); const b = S.stories[code]?.books?.find((x) => x.f === f); const h = b?.blocks?.filter((x) => x.t === "h2")[+k]?.h;
+    const done = stState(code)?.chDone?.[f + ":" + k]; return `${esc(stPlain(h || f + " · chương " + (+k + 1)))}${done ? " ✓" : " (đang đọc)"}`; };
+  const last = Object.entries(tot).slice(-6).reverse();
+  const isDone = (key) => { const [code, f, k] = key.split(":"); return !!stState(code)?.chDone?.[f + ":" + k]; };
+  const doneCh = Object.entries(tot).filter(([k]) => isDone(k)); if (doneCh.length) { rN = doneCh.length; rMs = doneCh.reduce((x, [, v]) => x + v, 0); }
+  return `<section class="panel stack"><p class="eyebrow">⏱ Nhịp học · ${ks.length || 0} ngày gần nhất</p>
+    ${ks.length ? `<div style="overflow-x:auto"><table class="pace"><thead><tr><th>Ngày</th><th>🃏 Anki</th><th>📖 Truyện</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Trung bình: ${cN ? `<b>${sec(cMs / cN)}</b>/thẻ (${cN} thẻ)` : "chưa có thẻ"} · ${rN ? `<b>${mins(rMs / rN)}</b>/chương (${rN} chương)` : rMs ? `đã đọc ${mins(rMs)}, chưa xong chương nào` : "chưa đọc truyện"}</p>
+    ${last.length ? `<p class="eyebrow" style="margin-top:6px">Thời gian từng chương</p><ul class="pace-ch">${last.map(([k, ms]) => `<li><span>${chName(k)}</span><b class="mono">${mins(ms)}</b></li>`).join("")}</ul>` : ""}`
+    : `<p class="note">Chưa có dữ liệu. Bắt đầu tính từ bây giờ: mỗi thẻ Anki bạn chấm và mỗi trang truyện bạn lật (nghỉ quá 3 phút thì không cộng).</p>`}</section>`;
+}
 function viewHome() {
   if (!S.loaded.subjects) return `<div class="empty"><p class="eyebrow">Đang tải dữ liệu…</p></div>`;
   if (!subjectList().length) return `<div class="empty"><h2>Chưa có môn nào</h2><p class="muted">Kho dữ liệu đang trống. Nhắn Claude trong khung chat: “nạp lịch thi và danh sách môn” là xong.</p><button class="btn" data-act="add-subject">+ Thêm môn</button></div>`;
@@ -1274,6 +1314,7 @@ function viewHome() {
     </div>
     <aside class="stack">
       ${studyChart()}
+      ${paceTable()}
       <section class="panel rank"><p class="eyebrow">Danh hiệu hiện tại</p><b style="color:${r.color}">${r.title}</b><p class="note">${r.sub}</p>
         <p class="eyebrow" style="margin-top:8px">Tỷ lệ sai ${st.total ? Math.round(st.wrong / st.total * 100) : 0}% · ${st.wrong}/${st.total} câu</p></section>
       <div class="stats">
@@ -1901,7 +1942,7 @@ function answerAnki(rating) {
   // thẻ còn ở bước phút (1/3/5ph) thì quay lại trong phiên: càng hẹn lâu càng chen xa
   const mins = (q.card.due - now) / MIN;
   if (mins < 20 && !P.items.slice(P.i + 1).some((x) => x.id === it.id)) P.items.splice(Math.min(P.items.length, P.i + 1 + Math.max(2, Math.round(mins * 1.5))), 0, { id: it.id, code: it.code });
-  P.answeredCount++; S.stats.total++; bumpStreak(it.code);
+  P.answeredCount++; S.stats.total++; paceCard(bumpStreak(it.code));
   saveQuestion(it.code, q); saveStats();
   P.revealed = false;
   if (P.i + 1 >= P.items.length) P.done = true; else { P.i++; P.qStart = Date.now(); }
@@ -2664,7 +2705,7 @@ function rateCard(r) {
   const now = Date.now();
   q.card = schedule(q.card || newCard(now), r, now, nextExamAt(it.code));
   if (q.thap && r !== "again") q.thap = undefined;   // thẻ Anki thắp tay: nhớ rồi thì trả về bộ thẻ
-  bumpStreak(it.code);
+  { const a = bumpStreak(it.code); if (isAnki(q)) paceCard(a); }
   saveQuestion(it.code, q);
   saveStats();
   R.queue.shift();
@@ -3683,14 +3724,17 @@ function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ 
   const view = $("#st-view"); view.scrollLeft = view.scrollTop = 0;   // iOS có thể tự cuộn khung; trang chỉ đổi bằng transform
   const cols = $("#st-cols"); cols.style.transition = anim ? "" : "none"; cols.style.transform = `translateX(${-p * ST.W}px)`;
   ST.at = { ...(keep || stAnchor(p)), b: ST.book.f, p, sig: ST.sig };   // luôn kèm id quyển, thiếu thì lần sau mở lại về đầu quyển
-  if (!keep) { bumpStreak(S.stories[ST.code]?.anki || "?"); clearTimeout(ST.statT); ST.statT = setTimeout(saveStats, 5000); }   // lật trang = đang học: tính giờ học + streak của môn
+  let chKey = null, chNew = false;
+  if (!keep) { const hs0 = ST.blk.filter((x) => x.t === "h2"), k0 = hs0.findLastIndex((x) => x.s <= p); if (k0 >= 0) chKey = ST.code + ":" + ST.book.f + ":" + k0;
+    ST.readAdd = bumpStreak(S.stories[ST.code]?.anki || "?"); clearTimeout(ST.statT); ST.statT = setTimeout(saveStats, 5000); }   // lật trang = đang học: tính giờ học + streak của môn
   const st = stState(ST.code); st[stPosKey()] = ST.at;
   if (stPref.mode !== "tb") {
     st.read[ST.book.f] = Math.max(st.read[ST.book.f] || 0, (p + 1) / ST.pages);
     const hs = ST.blk.filter((x) => x.t === "h2"), k = hs.findLastIndex((x) => x.s <= p);
     const end = k >= 0 ? (hs[k + 1] ? hs[k + 1].s - 1 : ST.pages - 1) : -1, key = ST.book.f + ":" + k;
-    if (k >= 0 && p >= end && !(st.chDone ||= {})[key] && stIsChapter(ST.book, ST.book.blocks.filter((x) => x.t === "h2")[k])) { st.chDone[key] = Date.now(); toast("Xong một chương truyện. Trừ nợ 1 chương."); }
+    if (k >= 0 && p >= end && !(st.chDone ||= {})[key] && stIsChapter(ST.book, ST.book.blocks.filter((x) => x.t === "h2")[k])) { st.chDone[key] = Date.now(); chNew = true; toast("Xong một chương truyện. Trừ nợ 1 chương."); }
   }
+  if (!keep) paceRead(ST.readAdd, chKey, chNew);
   stSave(ST.code);
   stBars();
 }
@@ -3753,7 +3797,7 @@ function stAct(a, d) {
       const A = stAnkiLesson(); if (!A) { toast("Chưa tìm thấy thẻ Anki của bài này."); break; }
       const h2 = ST.book.blocks.filter((x) => x.t === "h2")[+d.c];
       { const st = stState(ST.code), k = ST.book.blocks.filter((x) => x.t === "h2").findIndex((x) => x.c === +d.c), key = ST.book.f + ":" + k;
-        if (k >= 0 && !(st.chDone ||= {})[key]) { st.chDone[key] = Date.now(); stSave(ST.code); toast("Xong một chương truyện. Trừ nợ 1 chương."); } }
+        if (k >= 0 && !(st.chDone ||= {})[key]) { st.chDone[key] = Date.now(); stSave(ST.code); paceRead(0, null, true); saveStats(); toast("Xong một chương truyện. Trừ nợ 1 chương."); } }
       stClose(); startDeck(A.code, A.l, new Set(ST.book.chCards[d.c]), stShort(stPlain(h2?.h || ""))); break;
     }
     case "mode": {
