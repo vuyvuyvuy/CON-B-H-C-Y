@@ -357,7 +357,7 @@ html.st-lock:has(#st-bot:not([hidden]), #st-panel:not([hidden])) #pomo { display
 .pace th:first-child, .pace td:first-child { width: 3.4em; white-space: nowrap; }
 .pace td b { white-space: nowrap; }
 .pace-ch { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .9em; }
-.pace-ch { width: 100%; }
+.pace-ch { width: 100%; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-right: 4px; }
 .pace-ch li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
 .pace-ch li span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 .pace-ch li small { color: var(--muted); }
@@ -1293,13 +1293,13 @@ function paceTable(days = 7) {
   const A = S.stats.chAnki || {}, seen = {};
   for (const k of Object.keys(R).sort()) for (const ch of Object.keys(R[k].ch || {})) seen[ch] = Math.max(seen[ch] || 0, Date.parse(k) + DAY - 1);
   for (const [ch, v] of Object.entries(A)) seen[ch] = Math.max(seen[ch] || 0, v[2] || 0);
-  const last = Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(0, 8).map((k) => [k, tot[k] || 0, A[k]]);
+  const last = Object.keys(seen).sort((a, b) => seen[b] - seen[a]).map((k) => [k, tot[k] || 0, A[k]]);
   const isDone = (key) => { const [code, f, k] = key.split(":"); return !!stState(code)?.chDone?.[f + ":" + k]; };
   const doneCh = Object.entries(tot).filter(([k]) => isDone(k)); if (doneCh.length) { rN = doneCh.length; rMs = doneCh.reduce((x, [, v]) => x + v, 0); }
   return `<section class="panel stack"><p class="eyebrow">⏱ Nhịp học · ${ks.length || 0} ngày gần nhất</p>
     ${ks.length ? `<div style="overflow-x:auto"><table class="pace"><thead><tr><th>Ngày</th><th>🃏 Anki</th><th>📖 Truyện</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note">Trung bình: ${cN ? `<b>${sec(cMs / cN)}</b>/thẻ (${cN} thẻ)` : "chưa có thẻ"} · ${rN ? `<b>${mins(rMs / rN)}</b>/chương (${rN} chương)` : rMs ? `đã đọc ${mins(rMs)}, chưa xong chương nào` : "chưa đọc truyện"}</p>
-    ${last.length ? `<p class="eyebrow" style="margin-top:6px">Thời gian từng chương · đọc + Anki</p><ul class="pace-ch">${last.map(([k, ms, a]) => `<li><span>${chName(k)}<small class="pace-sub">📖 ${ms ? mins(ms) : "—"} · 🃏 ${a ? `${mins(a[1])} (${a[0]} thẻ)` : "—"}</small></span><b class="mono">${mins(ms + (a?.[1] || 0))}</b></li>`).join("")}</ul>` : ""}`
+    ${last.length ? `<p class="eyebrow" style="margin-top:6px">Thời gian từng chương · đọc + Anki${last.length > 6 ? ` · ${last.length} chương, lướt để xem` : ""}</p><ul class="pace-ch">${last.map(([k, ms, a]) => `<li><span>${chName(k)}<small class="pace-sub">📖 ${ms ? mins(ms) : "—"} · 🃏 ${a ? `${mins(a[1])} (${a[0]} thẻ)` : "—"}</small></span><b class="mono">${mins(ms + (a?.[1] || 0))}</b></li>`).join("")}</ul>` : ""}`
     : `<p class="note">Chưa có dữ liệu. Bắt đầu tính từ bây giờ: mỗi thẻ Anki bạn chấm và mỗi trang truyện bạn lật (nghỉ quá 3 phút thì không cộng).</p>`}</section>`;
 }
 function viewHome() {
