@@ -352,6 +352,7 @@ html.st-lock:has(#st-bot:not([hidden]), #st-panel:not([hidden])) #pomo { display
 .pace-ch li span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 .pace-ch li small { color: var(--muted); }
 .pace-ch li b { text-align: right; }
+.pace-sub { display: block; font-size: .85em; color: var(--muted); }
 .rt-step.opt { opacity: .75; border-style: dashed; }
 /* ---------- Đọc truyện: lật trang ngang, mỗi trang là một cột của khối nhiều cột ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iOS không tự phóng chữ (làm tràn cột khi đọc truyện) */
@@ -879,7 +880,16 @@ function pace(field, now, fn) {
   const keys = Object.keys(m).sort(); for (const old of keys.slice(0, Math.max(0, keys.length - 120))) delete m[old];
   S.stats[field] = m;
 }
-const paceCard = (add, now = Date.now()) => pace("cardT", now, (v) => [(v?.[0] || 0) + 1, (v?.[1] || 0) + add]);
+/* Thẻ Anki thuộc chương truyện nào (theo chCards của quyển) → khoá "môn:quyển:k" giống readT. */
+let cardChMap = null, cardChSrc = null;
+function cardChapter(id) {
+  if (cardChSrc !== S.stories) { cardChSrc = S.stories; cardChMap = {};
+    for (const [code, st] of Object.entries(S.stories || {})) for (const b of st.books || []) { const hs = (b.blocks || []).filter((x) => x.t === "h2");
+      for (const [c, ids] of Object.entries(b.chCards || {})) { const k = hs.findIndex((x) => x.c === +c); if (k >= 0) for (const i of ids) cardChMap[i] ||= code + ":" + b.f + ":" + k; } } }
+  return cardChMap[id];
+}
+const paceCard = (add, id, now = Date.now()) => { pace("cardT", now, (v) => [(v?.[0] || 0) + 1, (v?.[1] || 0) + add]);
+  const key = id && cardChapter(id); if (key) { const m = { ...(S.stats.chAnki || {}) }, v = m[key] || [0, 0, 0]; m[key] = [v[0] + 1, v[1] + add, now]; S.stats.chAnki = m; } };
 const paceRead = (add, key, done, now = Date.now()) => pace("readT", now, (v) => { const o = { ms: 0, n: 0, ch: {}, ...(v || {}) }; o.ch = { ...o.ch };
   if (add) { o.ms += add; if (key) o.ch[key] = (o.ch[key] || 0) + add; } if (done) o.n++; return o; });
 function bumpStreak(code) {
@@ -1259,13 +1269,16 @@ function paceTable(days = 7) {
   const tot = {}; for (const k of Object.keys(R).sort()) for (const [ch, ms] of Object.entries(R[k].ch || {})) { delete tot[ch]; tot[ch] = (tot[ch] || 0) + ms; }
   const chName = (key) => { const [code, f, k] = key.split(":"); const b = S.stories[code]?.books?.find((x) => x.f === f); const h = b?.blocks?.filter((x) => x.t === "h2")[+k]?.h;
     const done = stState(code)?.chDone?.[f + ":" + k]; return `${esc(stPlain(h || f + " · chương " + (+k + 1)))} ${done ? "✓" : "<small>· đang đọc</small>"}`; };
-  const last = Object.entries(tot).slice(-6).reverse();
+  const A = S.stats.chAnki || {}, seen = {};
+  for (const k of Object.keys(R).sort()) for (const ch of Object.keys(R[k].ch || {})) seen[ch] = Math.max(seen[ch] || 0, Date.parse(k) + DAY - 1);
+  for (const [ch, v] of Object.entries(A)) seen[ch] = Math.max(seen[ch] || 0, v[2] || 0);
+  const last = Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(0, 8).map((k) => [k, tot[k] || 0, A[k]]);
   const isDone = (key) => { const [code, f, k] = key.split(":"); return !!stState(code)?.chDone?.[f + ":" + k]; };
   const doneCh = Object.entries(tot).filter(([k]) => isDone(k)); if (doneCh.length) { rN = doneCh.length; rMs = doneCh.reduce((x, [, v]) => x + v, 0); }
   return `<section class="panel stack"><p class="eyebrow">⏱ Nhịp học · ${ks.length || 0} ngày gần nhất</p>
     ${ks.length ? `<div style="overflow-x:auto"><table class="pace"><thead><tr><th>Ngày</th><th>🃏 Anki</th><th>📖 Truyện</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note">Trung bình: ${cN ? `<b>${sec(cMs / cN)}</b>/thẻ (${cN} thẻ)` : "chưa có thẻ"} · ${rN ? `<b>${mins(rMs / rN)}</b>/chương (${rN} chương)` : rMs ? `đã đọc ${mins(rMs)}, chưa xong chương nào` : "chưa đọc truyện"}</p>
-    ${last.length ? `<p class="eyebrow" style="margin-top:6px">Thời gian từng chương</p><ul class="pace-ch">${last.map(([k, ms]) => `<li><span>${chName(k)}</span><b class="mono">${mins(ms)}</b></li>`).join("")}</ul>` : ""}`
+    ${last.length ? `<p class="eyebrow" style="margin-top:6px">Thời gian từng chương · đọc + Anki</p><ul class="pace-ch">${last.map(([k, ms, a]) => `<li><span>${chName(k)}<small class="pace-sub">📖 ${ms ? mins(ms) : "—"} · 🃏 ${a ? `${mins(a[1])} (${a[0]} thẻ)` : "—"}</small></span><b class="mono">${mins(ms + (a?.[1] || 0))}</b></li>`).join("")}</ul>` : ""}`
     : `<p class="note">Chưa có dữ liệu. Bắt đầu tính từ bây giờ: mỗi thẻ Anki bạn chấm và mỗi trang truyện bạn lật (nghỉ quá 3 phút thì không cộng).</p>`}</section>`;
 }
 function viewHome() {
@@ -1950,7 +1963,7 @@ function answerAnki(rating) {
   // thẻ còn ở bước phút (1/3/5ph) thì quay lại trong phiên: càng hẹn lâu càng chen xa
   const mins = (q.card.due - now) / MIN;
   if (mins < 20 && !P.items.slice(P.i + 1).some((x) => x.id === it.id)) P.items.splice(Math.min(P.items.length, P.i + 1 + Math.max(2, Math.round(mins * 1.5))), 0, { id: it.id, code: it.code });
-  P.answeredCount++; S.stats.total++; paceCard(bumpStreak(it.code));
+  P.answeredCount++; S.stats.total++; paceCard(bumpStreak(it.code), it.id);
   saveQuestion(it.code, q); saveStats();
   P.revealed = false;
   if (P.i + 1 >= P.items.length) P.done = true; else { P.i++; P.qStart = Date.now(); }
@@ -2713,7 +2726,7 @@ function rateCard(r) {
   const now = Date.now();
   q.card = schedule(q.card || newCard(now), r, now, nextExamAt(it.code));
   if (q.thap && r !== "again") q.thap = undefined;   // thẻ Anki thắp tay: nhớ rồi thì trả về bộ thẻ
-  { const a = bumpStreak(it.code); if (isAnki(q)) paceCard(a); }
+  { const a = bumpStreak(it.code); if (isAnki(q)) paceCard(a, it.id); }
   saveQuestion(it.code, q);
   saveStats();
   R.queue.shift();
