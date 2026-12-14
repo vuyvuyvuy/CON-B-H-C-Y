@@ -373,6 +373,8 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .st-img { display: block; width: 100%; height: var(--imgh); object-fit: contain; background: #fff; border-radius: 6px; cursor: zoom-in; }
 .st-fig figcaption { font-size: .8em; font-style: italic; color: var(--smut); margin-top: .3em; text-align: center; }
 .st-tb { margin: .3em 0 1em; font: .84em/1.45 var(--font-body); }
+.st-qa { margin: 0; padding-left: 1.25em; }
+.st-qa li + li { margin-top: .25em; }
 .st-tr { display: grid; border-top: 1px solid var(--sline); break-inside: avoid; }
 .st-tr:last-child { border-bottom: 1px solid var(--sline); }
 .st-tr > div { padding: 6px; overflow-wrap: anywhere; }
@@ -3377,7 +3379,7 @@ function stRows(code) {
   if (stRowsCache[code]) return stRowsCache[code];
   const m = {};
   for (const b of S.stories[code].books) for (const x of b.blocks) if (x.t === "tb" && x.rev)
-    for (const r of x.rows) m[r.q] = { b: b.f, t: x.i, q: r.cells[0]?.h || "", a: r.cells.slice(1).map((c) => c.h).join("<br>") };
+    for (const r of x.rows) { const hs = stSplitQA(r.cells); m[r.q] = { b: b.f, t: x.i, q: hs[0] || "", a: hs.slice(1).join("<br>") }; }
   return (stRowsCache[code] = m);
 }
 const stRemember = (code, f) => { const qz = stState(code).qz, rows = Object.entries(stRows(code)).filter(([, r]) => !f || r.b === f);
@@ -3533,6 +3535,21 @@ function stLechPanel(code) {
       `<button class="casecard" data-act="st-open" data-code="${code}" data-b="${b.f}" data-i="${x.i}" ${x.r != null ? `data-r="${x.r}"` : ""}><span class="note">${esc(x.txt.length > 220 ? x.txt.slice(0, 220) + "…" : x.txt)}</span></button>`).join("")}</div>`).join("")}
   </section>`;
 }
+/* Ô bảng ôn có nhiều câu hỏi ("A? B?") hoặc đáp án nối bằng ";" → tách thành danh sách đánh số, câu i ứng với đáp án i. */
+function stSplitQA(cells) {
+  if (cells.length !== 2) return cells.map((c) => c.h);
+  const qs = cells[0].h.split(/(?<=\?)\s+(?=\S)/).map((t) => t.trim()).filter(Boolean);
+  const cap = (t) => t.replace(/^((?:<[^>]+>)*)(\p{Ll})/u, (m, tag, c) => tag + c.toUpperCase());
+  const semi = (h) => h.split(/(?<!&[a-z#0-9]+)\s*;\s+/).map((t) => cap(t.trim().replace(/[.;]$/, ""))).filter(Boolean);
+  const list = (a, num) => `<${num ? "ol" : "ul"} class="st-qa">${a.map((t) => `<li>${t}</li>`).join("")}</${num ? "ol" : "ul"}>`;
+  const sub = (h) => { const p = semi(h); return p.length > 1 ? list(p, false) : h.replace(/[.;]$/, ""); };
+  let as = semi(cells[1].h), aHTML;
+  const sents = cells[1].h.split(/(?<=\.)\s+(?=[A-ZÀ-Ỹ])/).map((t) => t.trim()).filter(Boolean);
+  let num = qs.length > 1 && qs.length === as.length;
+  if (qs.length > 1 && !num && sents.length === qs.length) { num = true; aHTML = `<ol class="st-qa">${sents.map((t) => `<li>${sub(t)}</li>`).join("")}</ol>`; }
+  else aHTML = as.length > 1 ? list(as, num) : cells[1].h;
+  return [qs.length > 1 ? list(qs, num) : cells[0].h, aHTML];
+}
 function stBlockHTML(x) {
   switch (x.t) {
     case "h1": case "h2": case "h3": return `<${x.t} class="st-${x.t}" data-i="${x.i}">${x.h}</${x.t}>`;
@@ -3543,7 +3560,7 @@ function stBlockHTML(x) {
       const quiz = x.rev && stPref.quiz, qz = stState(ST.code).qz;
       const row = (cells, cls, q, k) => `<div class="st-tr ${cls}" style="grid-template-columns:${cols}" ${q ? `data-q="${q}"` : ""} ${k != null ? `data-r="${k}"` : ""}>${cells.map((h, k) =>
         quiz && q && k ? `<div class="st-ans ${ST.shown.has(q) ? "show" : ""}"><span>${h}</span></div>` : `<div>${h}</div>`).join("")}</div>`;
-      return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r, k) => row(r.cells.map((c) => stTag(c.f) + c.h), "", x.rev && r.q, k)).join("")}${quiz ? `<div class="st-tfoot"><button data-st="qall" data-tb="${x.i}">Hiện tất cả</button></div>` : ""}</div>`;
+      return `<div class="st-tb" data-i="${x.i}">${row(x.head, "th")}${x.rows.map((r, k) => { const hs = x.rev ? stSplitQA(r.cells) : r.cells.map((c) => c.h); return row(r.cells.map((c, j) => stTag(c.f) + hs[j]), "", x.rev && r.q, k); }).join("")}${quiz ? `<div class="st-tfoot"><button data-st="qall" data-tb="${x.i}">Hiện tất cả</button></div>` : ""}</div>`;
     }
     default: return `<p class="${x.f ? "st-f" + x.f : ""}" data-i="${x.i}">${stTag(x.f)}${x.h}</p>`;
   }
