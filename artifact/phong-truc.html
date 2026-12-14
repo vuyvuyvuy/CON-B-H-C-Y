@@ -366,6 +366,13 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 #story [hidden] { display: none !important; }
 #story[data-theme=light] { --sbg: #fff; --sfg: #1d1d1f; --smut: #6e6e73; --sline: #e3e3e3; }
 #story[data-theme=dark] { --sbg: #111314; --sfg: #d8d4cc; --smut: #8b8f92; --sline: #2a2e30; color-scheme: dark; }
+#story.split .st-view { left: var(--sidew); }
+.st-side { position: absolute; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); left: 0; width: var(--sidew); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-right: 1px solid var(--sline); padding: 10px 10px 40px; box-sizing: border-box; }
+.st-sp { margin: 0 0 12px; }
+.st-sp img { width: 100%; display: block; min-height: 120px; background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.st-sp.cur img { outline: 3px solid #d97706; outline-offset: 2px; }
+.st-sp span { display: block; font-size: 11px; color: var(--smut); text-align: center; margin-top: 3px; }
+.st-side .st-none { color: var(--smut); font-size: 14px; padding: 20px 6px; }
 .st-view { position: absolute; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); left: 0; right: 0; overflow: hidden; touch-action: none; }
 .st-cols { position: absolute; column-fill: auto; transition: transform .3s ease; font-family: "Noto Serif", Georgia, serif; line-height: 1.6; }
 .st-cols p { margin: 0 0 .7em; text-align: justify; }
@@ -3429,7 +3436,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 111;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 112;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { let st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 };
@@ -3649,9 +3656,9 @@ function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc 
   let el = $("#story"); if (!el) { el = document.createElement("div"); el.id = "story"; document.body.append(el); }
   el.hidden = false; document.documentElement.classList.add("st-lock");
   el.innerHTML = `<div class="st-view" id="st-view"><div class="st-cols" id="st-cols"></div></div>
-    <div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>
+    <div class="st-side" id="st-side" hidden></div><div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>
     <div class="st-sel" id="st-sel" hidden><button data-st="hl">Bôi vàng</button><button data-st="hl" data-note="1">Bôi + ghi chú</button><button data-st="ask-sel">Hỏi</button></div>`;
-  stFill(); stRelayout();
+  stSide(); stFill(); stRelayout();
   if (at?.r != null) {   // nhảy tới đúng hàng trong bảng dài
     const row = $(`#st-cols [data-i="${at.i}"] > .st-tr[data-r="${at.r}"]`);
     if (row) stGo(Math.floor((row.getBoundingClientRect().left - $("#st-cols").getBoundingClientRect().left + 2) / ST.W), false);
@@ -3769,6 +3776,41 @@ const stAskSend = () => { const el = $("#st-ask-in"), v = el?.value || ""; if (v
 function stClose() { stFlush(); ST.open = false; ST.ask = false; $("#story").hidden = true; $("#story").removeAttribute("style"); document.documentElement.classList.remove("st-lock"); render(); }
 /* Chia trang: mỗi cột rộng đúng một màn hình. Sau khi trình duyệt chia cột, chèn lại hàng tiêu đề ở đầu mỗi trang có bảng bị tách. */
 // iPhone: khung trang (layout viewport) có thể rộng hơn phần thấy được -> ghim #story đúng vào vùng nhìn thấy
+/* Slide bên cạnh (iPad, màn ≥ 700px): trang PDF bài soạn của bài ứng với quyển, cuộn dọc; tự nhảy tới trang khớp chữ trang truyện đang đọc. */
+function stSideSrc() {
+  const code = S.stories[ST.code]?.anki, l = ST.book.anki, key = code && l && notesKey(code, l);
+  const pdf = key && S.notesPdf[key], pages = key && S.notesCache[key];
+  return pdf?.imgs?.length ? { imgs: pdf.imgs, pno: pdf.pno, pages: Array.isArray(pages) ? pages : null } : null;
+}
+const stSideOK = () => innerWidth >= 700 && !!stSideSrc();
+function stSide() {
+  const el = $("#story"), side = $("#st-side"); if (!side) return;
+  const src = stSideSrc(), on = stPref.split !== false && innerWidth >= 700 && !!src;
+  el.classList.toggle("split", on); side.hidden = !on; ST.side = null; ST.sideObs?.disconnect();
+  if (!on) return;
+  el.style.setProperty("--sidew", Math.round(Math.min(innerWidth * 0.44, 560)) + "px");
+  side.innerHTML = src.imgs.map((u, k) => { const id = pgId(u);
+    return `<div class="st-sp" data-k="${k}"><img ${id ? `data-pgid="${id}" data-lz="1"` : `src="${S.media?.[u] || u}"`} alt="Trang ${src.pno?.[k] || k + 1}" loading="lazy"><span>Trang ${src.pno?.[k] || k + 1}</span></div>`; }).join("");
+  ST.sideObs = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const im = e.target; if (!im.dataset.lz) continue; delete im.dataset.lz; const d = pgData(im.dataset.pgid); if (d) im.src = d; } }, { root: side, rootMargin: "800px 0px" });
+  side.querySelectorAll("img[data-lz]").forEach((im) => ST.sideObs.observe(im));
+  if (src.pages) {   // chỉ số cụm 2 chữ của từng trang bài soạn để so với trang truyện
+    const tok = (t) => { const w = norm(t).split(" ").filter((x) => x.length > 1); const g = new Set(); for (let i = 0; i + 1 < w.length; i++) g.add(w[i] + " " + w[i + 1]); return g; };
+    const pg = src.pages.map(tok), df = {}; for (const g of pg) for (const x of g) df[x] = (df[x] || 0) + 1;
+    ST.side = { pg, df, n: pg.length, tok, cur: -1 };
+  }
+  side.onscroll = side.ontouchstart = side.onwheel = () => { if (!ST.sideAuto) ST.sideHand = Date.now(); };
+}
+function stSideSync(p) {
+  const S2 = ST.side, side = $("#st-side"); if (!S2 || !side || side.hidden) return;
+  const g = S2.tok(ST.blk.filter((b) => b.s <= p && b.e >= p).map((b) => b.el.textContent).join(" "));
+  let best = -1, bs = 0, cs = 0;
+  S2.pg.forEach((pg, k) => { let sc = 0; for (const x of g) if (pg.has(x)) sc += Math.log(S2.n / S2.df[x]); if (k === S2.cur) cs = sc; if (sc > bs) { bs = sc; best = k; } });
+  if (best < 0 || bs < 4 || best === S2.cur || bs < cs * 1.3) return;   // trang slide đang hiện vẫn khớp gần bằng: giữ nguyên, khỏi nhảy qua lại
+  S2.cur = best; side.querySelectorAll(".st-sp.cur").forEach((x) => x.classList.remove("cur"));
+  const el = side.querySelector(`.st-sp[data-k="${best}"]`); if (!el) return; el.classList.add("cur");
+  if (Date.now() - (ST.sideHand || 0) < 8000) return;   // Vy đang tự lướt slide: không kéo đi chỗ khác
+  ST.sideAuto = true; side.scrollTo({ top: el.offsetTop - 10, behavior: "smooth" }); setTimeout(() => (ST.sideAuto = false), 800);
+}
 function stFit() {
   const el = $("#story"), vv = window.visualViewport; if (!vv) return;
   const w = Math.floor(Math.min(vv.width, document.documentElement.clientWidth || vv.width)), h = Math.floor(vv.height);
@@ -3835,7 +3877,7 @@ function stGo(p, anim = true, keep = null) {   // keep: giữ nguyên mốc cũ 
   }
   if (!keep) paceRead(ST.readAdd, chKey, chNew);
   stSave(ST.code);
-  stBars();
+  stBars(); stSideSync(p);
 }
 const stMarkAt = (p) => stState(ST.code).marks.findIndex((m) => m.b === ST.book.f && stPageOf(m) === p);
 function stBars() {
@@ -3852,7 +3894,7 @@ function stBars() {
     <span class="note" style="color:var(--smut)">Trang ${p + 1}/${ST.pages} · còn khoảng ${Math.max(1, Math.round(left / 60))} phút chương này · bản ${ST_VER}</span>
     <div class="row" style="gap:6px"><button data-st="fs" data-d="-1" aria-label="Chữ nhỏ hơn">A−</button><button data-st="fs" data-d="1" aria-label="Chữ to hơn">A+</button>
     ${[["light", "Trắng"], ["sepia", "Sepia"], ["dark", "Tối"]].map(([t, l]) => `<button data-st="theme" data-t="${t}" aria-pressed="${stPref.theme === t}">${l}</button>`).join("")}</div>
-    <div class="row" style="gap:6px"><button data-st="mode" data-m="story" aria-pressed="${stPref.mode !== "tb"}">Đọc truyện</button><button data-st="mode" data-m="tb" aria-pressed="${stPref.mode === "tb"}">Chỉ bảng</button><button data-st="quiz" aria-pressed="${stPref.quiz}">Tự kiểm tra: ${stPref.quiz ? "bật" : "tắt"}</button><button data-st="autohl" aria-pressed="${!!stPref.autoHl}">Chạm là bôi: ${stPref.autoHl ? "bật" : "tắt"}</button></div>`;
+    <div class="row" style="gap:6px"><button data-st="mode" data-m="story" aria-pressed="${stPref.mode !== "tb"}">Đọc truyện</button><button data-st="mode" data-m="tb" aria-pressed="${stPref.mode === "tb"}">Chỉ bảng</button><button data-st="quiz" aria-pressed="${stPref.quiz}">Tự kiểm tra: ${stPref.quiz ? "bật" : "tắt"}</button><button data-st="autohl" aria-pressed="${!!stPref.autoHl}">Chạm là bôi: ${stPref.autoHl ? "bật" : "tắt"}</button>${stSideOK() ? `<button data-st="split" aria-pressed="${stPref.split !== false}">📑 Slide bên cạnh: ${stPref.split !== false ? "bật" : "tắt"}</button>` : ""}</div>`;
 }
 function stToc() {
   const s = S.stories[ST.code], panel = $("#st-panel"); panel.hidden = false; ST.ask = false;
@@ -3906,6 +3948,7 @@ function stAct(a, d) {
       ST.at = p?.b === ST.book.f ? p : { i: ST.book.blocks[0].i, n: 0, f: 0 };
       stFill(); stRelayout(); break;
     }
+    case "split": stPref.split = stPref.split === false; stPrefSave(); stSide(); stRelayout(); break;
     case "autohl": stPref.autoHl = !stPref.autoHl; stPrefSave(); stBars(); toast(stPref.autoHl ? "Bật: chạm vào đoạn văn / ô bảng là bôi vàng cả đoạn/ô. Chạm chỗ đã bôi để ghi chú hoặc xoá." : "Tắt chạm là bôi."); break;
     case "quiz": stPref.quiz = !stPref.quiz; stPrefSave(); stFill(); stRelayout(); break;
     case "qall": document.querySelectorAll(`#st-cols .st-tb[data-i="${d.tb}"] .st-ans`).forEach((c) => { c.classList.add("show"); ST.shown.add(c.parentElement.dataset.q); }); break;
@@ -3938,10 +3981,12 @@ function stClick(ev) {
     }
   }
   const ans = ev.target.closest(".st-ans:not(.show)"); if (ans) { ans.classList.add("show"); ST.shown.add(ans.parentElement.dataset.q); return; }
+  const sp = ev.target.closest(".st-sp img"); if (sp) { if (sp.src) { const o = document.createElement("div"); o.className = "zoom"; const z = document.createElement("img"); z.src = sp.src; z.alt = sp.alt; o.append(z); document.body.append(o); } return; }
+  if (ev.target.closest(".st-side")) return;
   const img = ev.target.closest(".st-img");
   if (img && img.src) { const o = document.createElement("div"); o.className = "zoom"; const z = document.createElement("img"); z.src = img.src; z.alt = img.alt; o.append(z); document.body.append(o); return; }
   if (!$("#st-panel").hidden) { $("#st-panel").hidden = true; ST.ask = false; return; }
-  const x = ev.clientX / innerWidth;
+  const vr = $("#st-view").getBoundingClientRect(), x = (ev.clientX - vr.left) / vr.width;
   if (x < 0.25) stGo(ST.page - 1); else if (x > 0.75) stGo(ST.page + 1); else { ST.ui = !ST.ui; stBars(); }
 }
 document.addEventListener("click", stClick);
@@ -3971,7 +4016,7 @@ let stTouch = null;
 // iPhone: preventDefault trong touchmove làm mất luôn "click" của cú chạm -> chỉ chặn khi ngón tay đã thật sự vuốt (> 8px)
 document.addEventListener("touchmove", (ev) => { if (!ST.open || !stTouch || !ev.target.closest?.("#st-view") || ev.touches.length !== 1 || !getSelection().isCollapsed) return;
   const t = ev.touches[0]; if (Math.abs(t.clientX - stTouch.x) > 8 || Math.abs(t.clientY - stTouch.y) > 8) ev.preventDefault(); }, { passive: false });
-document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY, at: Date.now(), sel: !getSelection().isCollapsed }; } }, { passive: true });
+document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY, at: Date.now(), sel: !getSelection().isCollapsed, side: !!ev.target.closest?.("#st-side") }; } }, { passive: true });
 document.addEventListener("touchend", (ev) => {
   if (!ST.open || !stTouch) return;
   const t = ev.changedTouches[0], dx = t.clientX - stTouch.x, dy = t.clientY - stTouch.y, T0 = stTouch; stTouch = null;
@@ -3980,7 +4025,7 @@ document.addEventListener("touchend", (ev) => {
     if (el && $("#story").contains(el) && !el.closest("input, textarea, select, label")) { ev.preventDefault(); stClick({ target: el, clientX: t.clientX, clientY: t.clientY }); }
     return;
   }
-  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { ST.swiped = true; setTimeout(() => (ST.swiped = false), 350); stGo(ST.page + (dx < 0 ? 1 : -1)); }
+  if (!T0.side && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { ST.swiped = true; setTimeout(() => (ST.swiped = false), 350); stGo(ST.page + (dx < 0 ? 1 : -1)); }
 }, { passive: false });
 document.addEventListener("keydown", (ev) => {
   if (!ST.open || ev.target.matches?.("input, textarea")) return;
@@ -3992,7 +4037,7 @@ document.addEventListener("keydown", (ev) => {
 document.addEventListener("change", (ev) => { if (ev.target.dataset?.act === "st-q-filter") { S.stQ.f = ev.target.value; S.stQ.k = 0; S.stQ.flip = false; render(); } });
 document.addEventListener("input", (ev) => { if (ev.target.id === "st-range") $("#st-pno").textContent = `${ev.target.value} / ${ST.pages}`; });
 document.addEventListener("change", (ev) => { if (ev.target.id === "st-range") stGo(+ev.target.value - 1, false); });
-let stResize; const stOnResize = () => { if (!ST.open) return; clearTimeout(stResize); stResize = setTimeout(stRelayout, 150); };
+let stResize; const stOnResize = () => { if (!ST.open) return; clearTimeout(stResize); stResize = setTimeout(() => { if ($("#story").classList.contains("split") !== (stPref.split !== false && stSideOK())) stSide(); stRelayout(); }, 150); };
 addEventListener("resize", stOnResize); window.visualViewport?.addEventListener("resize", stOnResize);
 window.visualViewport?.addEventListener("scroll", () => { if (ST.open) stFit(); });
 document.fonts?.addEventListener("loadingdone", () => { if (ST.open) stRelayout(); });   // font serif tải sau lần chia trang đầu
