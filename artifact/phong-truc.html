@@ -369,6 +369,9 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 #story.split .st-view { left: var(--sidew); }
 .st-side { position: absolute; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); left: 0; width: var(--sidew); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-right: 1px solid var(--sline); padding: 10px 10px 40px; box-sizing: border-box; }
 .st-sp { margin: 0 0 12px; }
+.st-hdl { position: absolute; top: 0; bottom: 0; left: calc(var(--sidew) - 14px); width: 28px; z-index: 3; touch-action: none; cursor: col-resize; display: flex; align-items: center; justify-content: center; }
+.st-hdl i { width: 6px; height: 56px; border-radius: 3px; background: var(--smut); opacity: .55; }
+.st-hdl.on i { opacity: 1; background: #d97706; }
 .st-sp img { width: 100%; display: block; min-height: 120px; background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .st-sp.cur img { outline: 3px solid #d97706; outline-offset: 2px; }
 .st-sp span { display: block; font-size: 11px; color: var(--smut); text-align: center; margin-top: 3px; }
@@ -3436,7 +3439,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 112;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 113;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { let st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 };
@@ -3656,7 +3659,7 @@ function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc 
   let el = $("#story"); if (!el) { el = document.createElement("div"); el.id = "story"; document.body.append(el); }
   el.hidden = false; document.documentElement.classList.add("st-lock");
   el.innerHTML = `<div class="st-view" id="st-view"><div class="st-cols" id="st-cols"></div></div>
-    <div class="st-side" id="st-side" hidden></div><div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>
+    <div class="st-side" id="st-side" hidden></div><div class="st-hdl" id="st-hdl" hidden aria-label="Kéo để đổi độ rộng slide"><i></i></div><div class="st-pno" id="st-pno"></div><div class="st-bar top" id="st-top" hidden></div><div class="st-bar bot" id="st-bot" hidden></div><div class="st-panel" id="st-panel" hidden></div>
     <div class="st-sel" id="st-sel" hidden><button data-st="hl">Bôi vàng</button><button data-st="hl" data-note="1">Bôi + ghi chú</button><button data-st="ask-sel">Hỏi</button></div>`;
   stSide(); stFill(); stRelayout();
   if (at?.r != null) {   // nhảy tới đúng hàng trong bảng dài
@@ -3782,13 +3785,23 @@ function stSideSrc() {
   const pdf = key && S.notesPdf[key], pages = key && S.notesCache[key];
   return pdf?.imgs?.length ? { imgs: pdf.imgs, pno: pdf.pno, pages: Array.isArray(pages) ? pages : null } : null;
 }
+const stSideW = (w) => Math.round(Math.max(180, Math.min(innerWidth - 340, w)));   // chừa ≥ 340px cho truyện
+/* Kéo thanh giữa để đổi độ rộng cột slide; thả tay mới chia lại trang truyện. */
+document.addEventListener("pointerdown", (ev) => { const h = ev.target.closest?.("#st-hdl"); if (!h || !ST.open) return;
+  ev.preventDefault(); h.setPointerCapture?.(ev.pointerId); h.classList.add("on");
+  ST.drag = { x: ev.clientX, w: $("#st-side").getBoundingClientRect().width }; });
+document.addEventListener("pointermove", (ev) => { if (!ST.drag) return; ev.preventDefault();
+  ST.drag.cur = stSideW(ST.drag.w + ev.clientX - ST.drag.x); $("#story").style.setProperty("--sidew", ST.drag.cur + "px"); });
+const stDragEnd = () => { if (!ST.drag) return; const w = ST.drag.cur; ST.drag = null; $("#st-hdl")?.classList.remove("on");
+  if (w) { stPref.sidew = w; stPrefSave(); stRelayout(); } };
+document.addEventListener("pointerup", stDragEnd); document.addEventListener("pointercancel", stDragEnd);
 const stSideOK = () => innerWidth >= 700 && !!stSideSrc();
 function stSide() {
   const el = $("#story"), side = $("#st-side"); if (!side) return;
   const src = stSideSrc(), on = stPref.split !== false && innerWidth >= 700 && !!src;
-  el.classList.toggle("split", on); side.hidden = !on; ST.side = null; ST.sideObs?.disconnect();
+  el.classList.toggle("split", on); side.hidden = $("#st-hdl").hidden = !on; ST.side = null; ST.sideObs?.disconnect();
   if (!on) return;
-  el.style.setProperty("--sidew", Math.round(Math.min(innerWidth * 0.44, 560)) + "px");
+  el.style.setProperty("--sidew", stSideW(stPref.sidew || Math.min(innerWidth * 0.44, 560)) + "px");
   side.innerHTML = src.imgs.map((u, k) => { const id = pgId(u);
     return `<div class="st-sp" data-k="${k}"><img ${id ? `data-pgid="${id}" data-lz="1"` : `src="${S.media?.[u] || u}"`} alt="Trang ${src.pno?.[k] || k + 1}" loading="lazy"><span>Trang ${src.pno?.[k] || k + 1}</span></div>`; }).join("");
   ST.sideObs = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const im = e.target; if (!im.dataset.lz) continue; delete im.dataset.lz; const d = pgData(im.dataset.pgid); if (d) im.src = d; } }, { root: side, rootMargin: "800px 0px" });
@@ -3982,7 +3995,7 @@ function stClick(ev) {
   }
   const ans = ev.target.closest(".st-ans:not(.show)"); if (ans) { ans.classList.add("show"); ST.shown.add(ans.parentElement.dataset.q); return; }
   const sp = ev.target.closest(".st-sp img"); if (sp) { if (sp.src) { const o = document.createElement("div"); o.className = "zoom"; const z = document.createElement("img"); z.src = sp.src; z.alt = sp.alt; o.append(z); document.body.append(o); } return; }
-  if (ev.target.closest(".st-side")) return;
+  if (ev.target.closest(".st-side, .st-hdl")) return;
   const img = ev.target.closest(".st-img");
   if (img && img.src) { const o = document.createElement("div"); o.className = "zoom"; const z = document.createElement("img"); z.src = img.src; z.alt = img.alt; o.append(z); document.body.append(o); return; }
   if (!$("#st-panel").hidden) { $("#st-panel").hidden = true; ST.ask = false; return; }
@@ -4016,7 +4029,7 @@ let stTouch = null;
 // iPhone: preventDefault trong touchmove làm mất luôn "click" của cú chạm -> chỉ chặn khi ngón tay đã thật sự vuốt (> 8px)
 document.addEventListener("touchmove", (ev) => { if (!ST.open || !stTouch || !ev.target.closest?.("#st-view") || ev.touches.length !== 1 || !getSelection().isCollapsed) return;
   const t = ev.touches[0]; if (Math.abs(t.clientX - stTouch.x) > 8 || Math.abs(t.clientY - stTouch.y) > 8) ev.preventDefault(); }, { passive: false });
-document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY, at: Date.now(), sel: !getSelection().isCollapsed, side: !!ev.target.closest?.("#st-side") }; } }, { passive: true });
+document.addEventListener("touchstart", (ev) => { if (ST.open) { const t = ev.touches[0]; stTouch = { x: t.clientX, y: t.clientY, at: Date.now(), sel: !getSelection().isCollapsed, side: !!ev.target.closest?.("#st-side, #st-hdl") }; } }, { passive: true });
 document.addEventListener("touchend", (ev) => {
   if (!ST.open || !stTouch) return;
   const t = ev.changedTouches[0], dx = t.clientX - stTouch.x, dy = t.clientY - stTouch.y, T0 = stTouch; stTouch = null;
