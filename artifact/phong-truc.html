@@ -266,6 +266,11 @@ details.orig > summary { cursor: pointer; }
 .msg.assistant { justify-self: start; max-width: 100%; border-left: 3px solid var(--alarm); background: var(--bg); }
 .ask-form { align-items: flex-end; }
 .ask-form textarea { flex: 1; min-width: 0; min-height: 0; height: auto; max-height: 30vh; resize: vertical; font: inherit; }
+.os-data { background: var(--bg); border-radius: 8px; padding: 10px 12px; margin: 0; }
+.os-q { font-weight: 700; margin: 0; }
+.os-ans { display: grid; gap: 4px; }
+.os-it { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.os-it input { width: 20px; height: 20px; margin-top: 2px; }
 .casecard { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .casecard:hover, .casecard:focus-visible { border-color: var(--alarm); }
 .casecard:focus-visible { outline: 2px solid var(--alarm); outline-offset: 2px; }
@@ -497,6 +502,7 @@ const S = {
   docs: {},                // code -> { id -> document trong kho }
   pack: {},                // code -> { cards: {id -> thẻ}, notes: {lessonId -> file bài soạn} }
   cases: {},               // code -> { lessonId -> [ca tình huống soạn sẵn] }
+  osce: {}, oscore: {}, os: null,   // ca OSCE nhiều bàn (nhúng) · điểm tự chấm (db osce/<code>) · ca đang làm
   caseById: {},            // id ca -> ca (kèm code, lesson)
   notesCache: {},          // file -> [trang]
   notesPdf: {},            // file -> { imgs: [ảnh từng trang PDF gốc], pno: [số trang thật trong PDF] }
@@ -2600,16 +2606,61 @@ function caseStats(code, list) {
   const qq = list.flatMap((c) => c.qs).map((x) => S.questions[code]?.[x.id]).filter(Boolean);
   return { n: qq.length, done: qq.filter((q) => q.seen).length, wrong: qq.filter((q) => q.wrong).length, due: qq.filter((q) => isDue(q)).length };
 }
+/* OSCE: ca chia bàn, bàn sau mới cho thêm dữ kiện; tự chấm bằng cách đánh dấu ý trong barem. Điểm: db osce/<code> {s: {id: {last, best, n}}, at} */
+const fmtP = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
+function osLoad(code) {
+  try { S.oscore[code] = JSON.parse(localStorage.getItem("pt.os." + code) || "{}"); } catch { S.oscore[code] = {}; }
+  S.oscore[code].s ||= {};
+  S.db?.doc("osce/" + code).get().then((snap) => { const d = snap.exists && snap.data(); if (d && (d.at || 0) > (S.oscore[code].at || 0)) { S.oscore[code] = JSON.parse(JSON.stringify(d)); S.oscore[code].s ||= {}; if (S.tab === "cases") render(); } }).catch(() => {});
+}
+function osSave(code) {
+  const o = S.oscore[code]; o.at = Date.now();
+  try { localStorage.setItem("pt.os." + code, JSON.stringify(o)); } catch {}
+  if (S.db) write("osce/" + code, () => S.db.doc("osce/" + code).set(o)).catch(() => {});
+}
+function osPanel(code) {
+  const L = S.osce[code]; if (!L?.length) return "";
+  const sc = S.oscore[code]?.s || {};
+  return `<section class="panel stack"><div class="row between"><h3>🩺 OSCE · ${L.length} ca</h3><span class="mono dim">đã làm ${L.filter((c) => sc[c.id]).length}/${L.length}</span></div>
+    <p class="muted">Mỗi ca chia bàn như đề thi thật. Tự trả lời (nói hoặc viết ra giấy) rồi bấm Xem barem, đánh dấu ý mình đã nêu được để tính điểm trên 10.</p>
+    <div class="cases">${L.map((c, i) => { const r = sc[c.id]; return `<button class="casecard" data-act="os-play" data-code="${code}" data-id="${c.id}">
+      <span class="mono dim">OSCE ${i + 1} · ${esc(c.lv)}</span><b>${esc(c.t)}</b>
+      <span class="note">${esc(c.grp)} · ${c.bans.length} bàn${r ? ` · lần cuối <b>${fmtP(r.last)}</b>/10, cao nhất ${fmtP(r.best)}` : ""}</span>
+      ${r ? `<span class="progress"><i style="width:${r.last * 10}%;background:${r.last >= 8 ? "var(--ecg)" : r.last >= 5 ? "var(--warn)" : "var(--alarm)"}"></i></span>` : ""}</button>`; }).join("")}</div></section>`;
+}
+function viewOsce() {
+  const O = S.os, c = (S.osce[O.code] || []).find((x) => x.id === O.id);
+  if (!c) { S.os = null; return viewCases(); }
+  const max = (b) => b.ans.reduce((t, a) => t + a[1], 0);
+  const got = (bi) => c.bans[bi].ans.reduce((t, a, ai) => t + (O.tick[bi + ":" + ai] ? a[1] : 0), 0);
+  const bans = c.bans.slice(0, O.b + 1).map((b, bi) => {
+    const cur = bi === O.b, open = !cur || O.shown;
+    return `<section class="panel stack" id="os-b${bi}"><div class="row between"><h3>Bàn ${bi + 1}</h3>${open ? `<span class="chip ${got(bi) === max(b) ? "green" : ""}">${fmtP(got(bi))}/${fmtP(max(b))} điểm</span>` : ""}</div>
+      ${b.data ? `<p class="vignette os-data">${esc(b.data)}</p>` : ""}
+      <p class="os-q">${esc(b.q)}</p>
+      ${open ? `<div class="os-ans">${b.ans.map((a, ai) => `<label class="os-it"><input type="checkbox" data-act="os-tick" data-k="${bi}:${ai}" ${O.tick[bi + ":" + ai] ? "checked" : ""}><span>${esc(a[0])}</span><b class="mono">${fmtP(a[1])}</b></label>`).join("")}</div>`
+        : `<button class="btn red" data-act="os-show" style="justify-self:start">Xem barem</button>`}
+    </section>`;
+  }).join("");
+  const last = O.b === c.bans.length - 1, total = c.bans.slice(0, O.b + 1).reduce((t, b, bi) => t + got(bi), 0);
+  return `<div class="row between"><p class="eyebrow">OSCE · ${esc(c.grp)} · ${esc(c.lv)}</p><button class="btn small ghost" data-act="os-close">Danh sách ca</button></div>
+    <h2>${esc(c.t)}</h2>
+    <section class="panel"><p class="vignette">${esc(c.op)}</p></section>
+    ${bans}
+    ${O.shown ? last ? `<section class="panel stack"><p class="mono" style="font-size:22px">${fmtP(total)}/10 điểm</p><p class="muted">Đánh dấu xong các ý rồi bấm lưu.</p><div class="row"><button class="btn red" data-act="os-done">Lưu điểm</button><button class="btn ghost" data-act="os-play" data-code="${O.code}" data-id="${c.id}">Làm lại</button></div></section>`
+      : `<button class="btn red big" data-act="os-next">Sang bàn ${O.b + 2} →</button>` : ""}`;
+}
 function viewCases() {
+  if (S.os) return viewOsce();
   const P = S.practice;
   if (P?.caseRef && P.items) return P.done ? practiceSummary() : viewPractice();
-  const codes = scope(subjectList()).map((s) => s.code).filter((c) => S.cases[c]);
+  const codes = scope(subjectList()).map((s) => s.code).filter((c) => S.cases[c] || S.osce[c]?.length);
   const head = `<h2>Tình huống</h2><p class="muted">Ca lâm sàng soạn sẵn từ bài soạn và thẻ Anki của bạn, chia theo từng bài. Mỗi bài có vài ca, mỗi ca vài câu hỏi; các ca của một bài phủ hết ý ★★★ và ★★. Đề cũ nằm riêng ở mục Đề cũ. Câu tình huống làm sai sẽ vào Thắp nhang.</p>`;
   if (!codes.length && !S.packsLoaded) return head + `<div class="empty"><p class="eyebrow">Đang tải ca tình huống…</p></div>`;
   if (!codes.length && S.casesErr) return head + `<div class="empty"><h2>Không tải được ca tình huống</h2><p class="muted">Lỗi: ${esc(S.casesErr)}. Đóng trang rồi mở lại; còn lỗi thì chụp màn hình gửi Claude.</p></div>`;
   if (!codes.length) return head + `<div class="empty"><h2>Chưa có ca nào</h2><p class="muted">Gửi bài soạn và Anki của một môn cho Claude trong khung chat, Claude sẽ soạn ca cho từng bài.</p></div>`;
-  const code = S.cs?.code && S.cases[S.cs.code] ? S.cs.code : codes[0];
-  const s = S.subjects[code], byL = S.cases[code];
+  const code = S.cs?.code && codes.includes(S.cs.code) ? S.cs.code : codes[0];
+  const s = S.subjects[code], byL = S.cases[code] || {};
   const lessons = (s.lessons || []).filter((l) => byL[l.id]?.length);
   const all = caseStats(code, lessons.flatMap((l) => byL[l.id]));
   const rows = lessons.map((l, li) => {
@@ -2630,6 +2681,7 @@ function viewCases() {
   }).join("");
   return head + `${codes.length > 1 ? `<div class="row">${codes.map((c) => `<button class="btn small ${c === code ? "red" : "ghost"}" data-act="case-subject" data-code="${c}">${esc(S.subjects[c].name)}</button>`).join("")}</div>` : ""}
     <div class="row between"><h2>${esc(s.name)}</h2><span class="mono dim">${all.done}/${all.n} câu · ${lessons.length} bài</span></div>
+    ${osPanel(code)}
     ${rows}
     <section class="panel stack"><p class="eyebrow">Ca do Claude viết thêm</p><p class="muted">40 ca ở trên là cố định. Muốn ca mới mỗi lần, bám vào những câu bạn hay sai, thì nhờ Claude viết một ca (mất 1–2 phút).</p><button class="btn red" data-act="sub" data-id="er" style="justify-self:start">🚑 Nhờ Claude viết ca mới</button></section>`;
 }
@@ -3163,6 +3215,15 @@ document.addEventListener("click", async (ev) => {
     case "wb": wbOpen(d.code, d.id, d.choice); break;
     case "thap-check-all": document.querySelectorAll("#relcards .relbox:not(:disabled)").forEach((x) => { x.checked = true; }); break;
     case "play-case": playCase(d.id); break;
+    case "os-play": S.os = { code: d.code, id: d.id, b: 0, shown: false, tick: {} }; S.cs = { code: d.code }; S.tab = "cases"; render(); window.scrollTo({ top: 0 }); break;
+    case "os-show": S.os.shown = true; render(); break;
+    case "os-next": S.os.b++; S.os.shown = false; render(); document.getElementById("os-b" + S.os.b)?.scrollIntoView({ block: "start" }); break;
+    case "os-close": S.os = null; render(); break;
+    case "os-done": { const O = S.os, c = S.osce[O.code].find((x) => x.id === O.id);
+      const tot = c.bans.reduce((t, b, bi) => t + b.ans.reduce((u, a, ai) => u + (O.tick[bi + ":" + ai] ? a[1] : 0), 0), 0);
+      const sc = (S.oscore[O.code] ||= { s: {} }).s, prev = sc[O.id];
+      sc[O.id] = { last: Math.round(tot * 10) / 10, best: Math.max(prev?.best || 0, Math.round(tot * 10) / 10), n: (prev?.n || 0) + 1 };
+      osSave(O.code); bumpStreak(O.code); S.os = null; toast(`Đã lưu ${fmtP(tot)}/10 điểm.`); render(); break; }
     case "case-wrong": playWrong(d.code, d.lesson); break;
     case "case-subject": S.cs = { code: d.code }; render(); break;
     case "case-list": stashRun(); S.practice = { code: S.practice?.code }; render(); break;
@@ -3205,6 +3266,7 @@ document.addEventListener("click", async (ev) => {
 });
 document.addEventListener("change", async (ev) => {
   const el = ev.target; const d = el.dataset;
+  if (d.act === "os-tick" && S.os) { S.os.tick[d.k] = el.checked ? 1 : 0; const y = scrollY; render(); scrollTo(0, y); }
   if (d.act === "move-q") { const q = S.questions[d.code][d.id]; saveQuestion(d.code, { ...q, lesson: el.value }); render(); }
   if (d.act === "exam-done") { const s = { ...S.subjects[d.code], exams: S.subjects[d.code].exams.map((e, i) => (i === +d.idx ? { ...e, done: el.checked } : e)) }; await saveSubject(s); render(); }
   if (d.act === "p-code") { stashRun(); S.practice = { code: el.value }; render(); }
@@ -3314,6 +3376,7 @@ function loadInline() {
     const data = JSON.parse(el.textContent);
     S.media = data.media || {};
     S.stories = data.stories || {}; for (const c in S.stories) stLoad(c);
+    S.osce = data.osce || {}; for (const c in S.osce) osLoad(c);
     for (const p of data.packs || []) {
       const cards = {}; for (const c of p.cards || []) cards[c.id] = c;
       if (p.cases) ingestCases(p.code, p.cases, cards);
