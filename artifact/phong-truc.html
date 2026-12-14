@@ -342,10 +342,16 @@ html.st-lock:has(#st-bot:not([hidden]), #st-panel:not([hidden])) #pomo { display
 .rt-pct { font-weight: 500; font-size: 11px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .rt-pct.hot { color: var(--alarm); border-color: var(--alarm); }
 .pace { width: 100%; border-collapse: collapse; font-size: .9em; }
-.pace th, .pace td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); white-space: nowrap; }
+.pace { table-layout: fixed; }
+.pace th, .pace td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); vertical-align: top; line-height: 1.35; }
+.pace th:first-child, .pace td:first-child { width: 3.4em; white-space: nowrap; }
+.pace td b { white-space: nowrap; }
 .pace-ch { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .9em; }
-.pace-ch li { display: flex; justify-content: space-between; gap: 10px; }
-.pace-ch li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pace-ch { width: 100%; }
+.pace-ch li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.pace-ch li span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.pace-ch li small { color: var(--muted); }
+.pace-ch li b { text-align: right; }
 .rt-step.opt { opacity: .75; border-style: dashed; }
 /* ---------- Đọc truyện: lật trang ngang, mỗi trang là một cột của khối nhiều cột ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iOS không tự phóng chữ (làm tràn cột khi đọc truyện) */
@@ -1242,7 +1248,7 @@ function paceTable(days = 7) {
   const C = S.stats.cardT || {}, R = S.stats.readT || {};
   const ks = [...new Set([...Object.keys(C), ...Object.keys(R)])].sort().reverse().slice(0, days);
   const sec = (ms) => ms < 60e3 ? `${Math.round(ms / 1000)} giây` : `${Math.floor(ms / 60e3)}p${String(Math.round(ms % 60e3 / 1000)).padStart(2, "0")}`;
-  const mins = (ms) => ms >= 3600e3 ? `${Math.floor(ms / 3600e3)}h${String(Math.round(ms % 3600e3 / 60e3)).padStart(2, "0")}` : `${Math.round(ms / 60e3)}p`;
+  const mins = (ms) => ms < 60e3 ? "<1p" : ms >= 3600e3 ? `${Math.floor(ms / 3600e3)}h${String(Math.round(ms % 3600e3 / 60e3)).padStart(2, "0")}` : `${Math.round(ms / 60e3)}p`;
   let cN = 0, cMs = 0, rN = 0, rMs = 0;
   const rows = ks.map((k) => { const c = C[k] || [0, 0], r = R[k] || { ms: 0, n: 0, ch: {} };
     cN += c[0]; cMs += c[1]; rN += r.n; rMs += r.ms;
@@ -1250,7 +1256,7 @@ function paceTable(days = 7) {
   // thời gian từng chương (cộng mọi ngày), 6 chương đọc gần nhất
   const tot = {}; for (const k of Object.keys(R).sort()) for (const [ch, ms] of Object.entries(R[k].ch || {})) { delete tot[ch]; tot[ch] = (tot[ch] || 0) + ms; }
   const chName = (key) => { const [code, f, k] = key.split(":"); const b = S.stories[code]?.books?.find((x) => x.f === f); const h = b?.blocks?.filter((x) => x.t === "h2")[+k]?.h;
-    const done = stState(code)?.chDone?.[f + ":" + k]; return `${esc(stPlain(h || f + " · chương " + (+k + 1)))}${done ? " ✓" : " (đang đọc)"}`; };
+    const done = stState(code)?.chDone?.[f + ":" + k]; return `${esc(stPlain(h || f + " · chương " + (+k + 1)))} ${done ? "✓" : "<small>· đang đọc</small>"}`; };
   const last = Object.entries(tot).slice(-6).reverse();
   const isDone = (key) => { const [code, f, k] = key.split(":"); return !!stState(code)?.chDone?.[f + ":" + k]; };
   const doneCh = Object.entries(tot).filter(([k]) => isDone(k)); if (doneCh.length) { rN = doneCh.length; rMs = doneCh.reduce((x, [, v]) => x + v, 0); }
