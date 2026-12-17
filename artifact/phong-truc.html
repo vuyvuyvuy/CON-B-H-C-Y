@@ -581,6 +581,9 @@ const isRel = (q) => q?.rel === true;
 const isLT = (q) => typeof q?.id === "string" && q.id.startsWith("lt_");
 const isLtX = (q) => isLT(q) && /_c\d+$/.test(q.id);   // câu LT "dày" (luyện thêm): không tính vào nợ
 const isCase = (q) => q?.kind === "case";
+/* Giải thích "cụt" của đề cũ nhập về (chỉ "Đáp án: C", hoặc < 25 chữ): coi như chưa có → tự nhờ Claude viết, lưu lại. */
+const weakExp = (q) => { const e = String(q?.explanation || "").trim(); if (!e) return true; if (q.aiExplained) return false;
+  const rest = e.replace(/^Đáp án[^:]*:\s*/i, ""); return /^Đáp án/i.test(e) && rest.length < 80 || rest.length < 25; };
 // PDF page images: the iOS/iPadOS app loads neither /_blob nor published files, so each page is a data URI in db "pgimg/<id>"
 const pgCache = {};
 const pgId = (u) => /^\/_blob\/([0-9a-f]{32})$/.exec(u || "")?.[1];
@@ -1734,7 +1737,7 @@ function feedbackBlock(q, ans, code) {
     <p class="roast">${bad ? `−${ans.penalty} HP · ` : ""}${esc(ans.roast)}</p>
     ${bad || ans.rating === "hard" ? `<p class="note mono">${ans.requeued ? "Câu này sẽ quay lại sau vài câu nữa trong phiên này, và nằm" : "Đã thêm"} vào Thắp nhang: gặp lại sau ${ans.card ? Math.max(1, Math.round((ans.card.due - Date.now()) / MIN)) : 1} phút.</p>` : ""}
     ${bad && S.pack[code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><div class="lecture"><span class="eyebrow">📖 Bài soạn</span>Đang tìm đoạn liên quan…</div></div>` : ""}
-    ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>` : bad || q.explanation ? `<div class="explain" id="explain">${q.explanation ? esc(q.explanation) : ans.explaining ? "Đang gọi Claude nêu lại kiến thức…" : S.sample ? `<button class="btn small" data-act="explain">Nhờ Claude giảng lại câu này</button>` : "Chưa có giải thích cho câu này."}</div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, code)}${wbBtn(q, code, ans.choice)}
+    ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>` : bad || q.explanation || (S.sample && !isAnki(q)) ? `<div class="explain" id="explain">${q.explanation && !(ans.explaining && weakExp(q)) ? esc(q.explanation) : ans.explaining ? "Đang gọi Claude nêu lại kiến thức…" : S.sample ? `<button class="btn small" data-act="explain">Nhờ Claude giảng lại câu này</button>` : "Chưa có giải thích cho câu này."}</div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, code)}${wbBtn(q, code, ans.choice)}
     ${isCase(q) ? caseExtras(q, code, bad) : ""}
     ${relatedPanel(q, code, bad)}
     ${q.aiAnswer ? `<p class="note">⚠ Đáp án câu này do AI giải, đề gốc không có đáp án. Thấy sai thì sửa trong trang môn.</p>` : ""}
@@ -2063,8 +2066,9 @@ async function answerPractice(choice, self) {
     fillLecture(it.code, q);
     if (wbAuto() && String(q.id).startsWith("lt_") && q.options?.length && S.sample) wbOpen(it.code, it.id, choice);
     // đề thi cũ: tự gọi Claude giảng lại; thẻ Anki đã có bài soạn hiện sẵn, muốn sâu hơn thì bấm nút
-    if (!isAnki(q) && !isCase(q) && !q.explanation && S.sample) explainQuestion(it.code, it.id, choice);
   }
+  // đề cũ/LT: giải thích trống hoặc cụt → tự gọi Claude viết (đúng hay sai đều gọi), lưu vào câu
+  if (!isAnki(q) && !isCase(q) && weakExp(q) && S.sample) explainQuestion(it.code, it.id, correct ? null : choice);
 }
 function nextQuestion() {
   const P = S.practice; if (!P?.answered) return;
@@ -2091,11 +2095,11 @@ async function explainQuestion(code, id, choice, field = "explanation") {
   if (P?.answered && !deep) P.answered.explaining = true;
   const box = () => $(deep ? "#ainote" : "#explain");
   if (box()) box().textContent = "Đang gọi Claude nêu lại kiến thức…";
-  const s = S.subjects[code];
+  const s = S.subjects[code] || { name: code };
   const pages = await loadNotes(code, q.lesson);
   const ctx = pages ? passages(pages, q, 4).map((p) => `[trang ${p.page}] ${p.text}`).join("\n\n").slice(0, 7000) : "";
   const prompt = `Bạn là giảng viên lâm sàng ở trường Y Việt Nam, giảng cho sinh viên Y4 đang ôn thi môn ${s.name} (bài: ${lessonName(code, q.lesson)}).
-Sinh viên vừa làm ${deep ? "" : "SAI "}${isAnki(q) ? "thẻ ôn tập (tự làm từ bài giảng)" : isCase(q) ? "câu hỏi tình huống lâm sàng" : "câu đề thi cũ"} dưới đây.
+Sinh viên vừa làm ${deep || !choice ? "" : "SAI "}${isAnki(q) ? "thẻ ôn tập (tự làm từ bài giảng)" : isCase(q) ? "câu hỏi tình huống lâm sàng" : "câu đề thi cũ"} dưới đây.
 ${isCase(q) && S.caseById[q.caseId] ? `\nBỆNH CẢNH: ${S.caseById[q.caseId].setting}\n` : ""}${deep ? `\nSinh viên đã đọc lời giải ngắn dưới đây mà vẫn chưa thông. Đừng lặp lại nguyên văn; giảng từ gốc (cơ chế, sinh lý bệnh, vì sao từng lựa chọn sai):\n"""${q.why}"""\n` : ""}
 ${ctx ? `\nTRÍCH BÀI SOẠN CỦA SINH VIÊN (dùng làm nguồn chính, giữ đúng cách trình bày và mẹo của bài soạn):\n"""\n${ctx}\n"""\n` : ""}
 
@@ -2106,7 +2110,7 @@ ${choice ? `SINH VIÊN CHỌN: ${choice} — ${q.options?.find((o) => o.k === ch
 
 Viết phần "nêu lại kiến thức" bằng tiếng Việt, tối đa ${deep ? 220 : 130} từ, văn bản thuần (không markdown, không tiêu đề):
 - Câu 1: kiến thức cốt lõi mà câu hỏi kiểm tra.
-- Vì sao đáp án đúng là đúng${choice ? ", và vì sao lựa chọn của sinh viên sai" : ""}.
+- Vì sao đáp án đúng là đúng${choice ? ", và vì sao lựa chọn của sinh viên sai" : q.options?.length ? ", điểm qua ngắn vì sao các lựa chọn còn lại sai" : ""}.
 - Kết bằng một dòng bắt đầu "Mẹo nhớ:"${ctx ? " (ưu tiên mẹo có sẵn trong bài soạn)" : ""}.
 Giọng chuyên môn, chính xác, không đùa.
 ĐÁP ÁN TRÊN LÀ ĐÁP ÁN BỘ MÔN${repN(q) >= 2 ? ` (câu này đã ra ở ${repN(q)} đề: ${q.rep.join(", ")})` : ""}. Giải thích THEO đáp án này, tìm lý lẽ/cách hiểu của bộ môn (ví dụ phân giai đoạn sớm–muộn, chữ "thường gặp nhất", "câu SAI"…). Không tự đổi đáp án, không bảo sinh viên "hỏi giảng viên". Chỉ khi đáp án sai rõ ràng, không có cách hiểu nào bênh được, mới thêm MỘT dòng cuối: "Ghi chú: sách khác có thể viết …, đi thi vẫn chọn theo đáp án bộ môn."`;
