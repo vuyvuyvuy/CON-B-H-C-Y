@@ -40,3 +40,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-17 · SPK0052 · Xếp lại bài cho 52 câu đề cũ Sản; 5 bài ngoài lịch giảng (san33–37, 164 câu) gắn "Ngoài lịch giảng", hiện đầu danh sách đề cũ.
 - 2026-12-17 · SPK0052 · Sửa 11 câu đề cũ Sản bị cụt lựa chọn/đề (soạn bù lựa chọn sai, ghi chú), ẩn 2 câu lỗi trùng (c529, c531).
 - 2026-12-17 · SPK0052 · Viết lại 13 câu lật đề cũ Sản chỉ có chữ cái đáp án/Đúng-Sai thành câu hỏi trực tiếp; ẩn c218 (cụt).
+- 2026-12-17 · SPK0052 · Bỏ dấu (X) lộ đáp án và tiêu đề chương/tên người soạn dính trong lựa chọn của 42 câu đề cũ Sản; thay 4 lựa chọn rác.
