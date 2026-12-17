@@ -1699,7 +1699,7 @@ function viewPractice() {
       ${S.pack[it.code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><button class="btn small ghost" data-act="show-lecture-p" style="justify-self:start">📖 Xem đoạn bài soạn</button></div>` : ""}
       <div class="row">${[["again", "Quên", "red", 1], ["hard", "Khó", "", 2], ["good", "Tốt", "green", 3], ["easy", "Dễ", "", 4]].map(([r, l, c, k]) => `<button class="btn ${c}" data-act="self-grade" data-r="${r}">${l} <small class="mono">${ankiLabel(ankiNext(cur, r, it.code))}</small> <span class="kbd">${k}</span></button>`).join("")}</div>`;
   } else if (ans || P.revealed) {
-    body = `<div class="back rich">${qBack(q)}</div>${ans || isCase(q) ? "" : `<div class="explain" id="explain">${q.explanation && !weakExp(q) ? esc(q.explanation) : S.sample ? "Đang gọi Claude giải thích…" : esc(q.explanation || "Chưa có giải thích cho câu này.")}</div>`}${ans ? "" : `<div class="row">
+    body = `<div class="back rich">${qBack(q)}</div>${ans || isCase(q) ? "" : `<div class="explain" id="explain">${q.explanation && !weakExp(q) ? esc(q.explanation) : S.sample ? "Đang gọi Claude giải thích…" : esc(q.explanation || "Chưa có giải thích cho câu này.")}</div>${q.explanation && !weakExp(q) ? xcardBtn(q, it.code) : ""}`}${ans ? "" : `<div class="row">
       <button class="btn red" data-act="self-grade" data-r="again">Quên <span class="kbd">1</span></button>
       <button class="btn" data-act="self-grade" data-r="hard">Lờ mờ <span class="kbd">2</span></button>
       <button class="btn green" data-act="self-grade" data-r="good">Nhớ <span class="kbd">3</span></button></div>`}`;
