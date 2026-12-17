@@ -885,6 +885,8 @@ const isDue = (q, now = Date.now()) => q.card && q.card.state !== "suspended" &&
 /* Môn đã thi xong (có lịch thi, không còn kỳ nào sắp tới) thì không đòi Thắp nhang nữa; dữ liệu vẫn giữ, vào lại môn để ôn được. */
 const examOver = (code, now = Date.now()) => { const ex = S.subjects[code]?.exams || []; return ex.length > 0 && !ex.some((e) => !e.done && Date.parse(e.at) > now); };
 const dueList = () => allQs().filter((q) => (!isAnki(q) || q.thap) && isDue(q) && !examOver(q.code)).sort((a, b) => a.card.due - b.card.due);
+// Bài ngoài lịch giảng (extra) lên đầu các danh sách câu; Lộ trình vẫn theo thứ tự gốc.
+const exFirst = (ls) => [...ls.filter((l) => l.extra), ...ls.filter((l) => !l.extra)];
 const lessonName = (code, lid) => (S.subjects[code]?.lessons || []).find((l) => l.id === lid)?.name || "Chưa xếp bài";
 const PATIENTS = ["Anh Tuấn, 34t", "Bà Lan, 67t", "Bé Na, 4t", "Ông Ba, 72t", "Chị Hoa, 28t", "Cô Mai, 45t", "Chú Hùng, 58t", "Em Khoa, 17t", "Bà Sáu, 81t", "Anh Dũng, 41t", "Chị Thảo, 32t", "Bé Bin, 2t"];
 
@@ -1399,7 +1401,7 @@ function viewSubject() {
   const list = qs(s.code);
   const byLesson = {};
   for (const q of list) (byLesson[q.lesson || "_none"] ||= []).push(q);
-  const lessons = [...(s.lessons || []), ...(byLesson._none ? [{ id: "_none", name: "Chưa xếp bài" }] : [])];
+  const lessons = [...exFirst(s.lessons || []), ...(byLesson._none ? [{ id: "_none", name: "Chưa xếp bài" }] : [])];
   const exam = (s.exams || []).find((e) => !e.done && Date.parse(e.at) > Date.now());
 
   const rows = lessons.map((l, li) => {
@@ -1846,7 +1848,7 @@ function practiceSetup() {
   if (!list.length) return head + (lt ? `<div class="empty"><h2>Môn này chưa có trắc nghiệm lý thuyết</h2><p class="muted">Nhờ Claude soạn trong khung chat.</p></div>` : exam
     ? `<div class="empty"><h2>Chưa có đề cũ nào</h2><p class="muted">Dán đề các năm trước vào, Claude tách câu và xếp vào đúng bài.</p><button class="btn red" data-act="sub" data-id="import">Nạp đề cũ</button></div>`
     : `<div class="empty"><h2>Môn này chưa có thẻ Anki</h2><p class="muted">Gửi file .apkg cho Claude trong khung chat.</p></div>`);
-  const lessonsWithQ = (s.lessons || []).filter((l) => list.some((q) => q.lesson === l.id));
+  const lessonsWithQ = exFirst(s.lessons || []).filter((l) => list.some((q) => q.lesson === l.id));
   const sources = exam && !lt ? Object.entries(list.reduce((m, q) => { const k = q.source || "Không rõ nguồn"; (m[k] ||= []).push(q); return m; }, {}))
     .sort((a, b) => Math.max(...b[1].map((q) => q.year || 0)) - Math.max(...a[1].map((q) => q.year || 0))) : [];
   const nRep = exam ? list.filter((q) => repN(q) >= 2).length : 0;
@@ -2689,7 +2691,7 @@ function viewCases() {
   if (!codes.length) return head + `<div class="empty"><h2>Chưa có ca nào</h2><p class="muted">Gửi bài soạn và Anki của một môn cho Claude trong khung chat, Claude sẽ soạn ca cho từng bài.</p></div>`;
   const code = S.cs?.code && codes.includes(S.cs.code) ? S.cs.code : codes[0];
   const s = S.subjects[code], byL = S.cases[code] || {};
-  const lessons = (s.lessons || []).filter((l) => byL[l.id]?.length);
+  const lessons = exFirst(s.lessons || []).filter((l) => byL[l.id]?.length);
   const all = caseStats(code, lessons.flatMap((l) => byL[l.id]));
   const rows = lessons.map((l, li) => {
     const st = caseStats(code, byL[l.id]);
