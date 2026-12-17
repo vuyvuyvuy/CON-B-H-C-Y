@@ -591,13 +591,21 @@ const idbGet = (k) => idbOpen().then((db) => new Promise((ok) => { const q = db.
 const idbPut = (k, v) => idbOpen().then((db) => new Promise((ok, no) => { const t = db.transaction("img", "readwrite"); t.objectStore("img").put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); }));
 function pgData(id) {
   if (pgCache[id] === undefined) {
-    const file = "pg/" + id + ".webp"; // fallback when db is unavailable (local file preview)
-    if (!S.db) return file; // db not connected yet: don't cache, retry via db on next render
-    { pgCache[id] = null; idbGet(id).then((d) => d || S.db.doc("pgimg/" + id).get().then((snap) => snap.exists && snap.data().d)).then((d) => pgFill(id, d || file)).catch(() => { pgFill(id, file); delete pgCache[id]; }); } // db hiccup: show fallback, refetch on next render ("Thử lại")
+    if (!S.db) { pgWait.add(id); return null; } // db chưa nối: chờ, nối xong tự tải (trước đây trả file pg/ không tồn tại → ảnh vỡ)
+    pgCache[id] = null; pgLoad(id, 0);
   }
   return pgCache[id];
 }
-const pgImg = (u, attrs) => { const id = pgId(u); if (!id) return `<img src="${u}" ${attrs}>`; const d = pgData(id); return `<img data-pgid="${id}" ${d ? `src="${d}"` : ""} ${attrs}>`; };
+const pgWait = new Set();
+function pgLoad(id, n) {
+  idbGet(id).then((d) => d || S.db.doc("pgimg/" + id).get().then((snap) => snap.exists && snap.data().d))
+    .then((d) => { if (d) pgFill(id, d); else throw 0; })
+    .catch(() => { if (n < 4) setTimeout(() => pgLoad(id, n + 1), 1500 * (n + 1)); else delete pgCache[id]; }); // mạng chập chờn: thử lại vài lần
+}
+const pgFlush = () => { const a = [...pgWait]; pgWait.clear(); for (const id of a) pgData(id); };
+// ảnh hỏng (src lỗi) → bỏ src, tải lại từ kho
+window.pgErr = (el) => { const id = el.dataset.pgid; if (!id || el.dataset.re) return; el.dataset.re = 1; el.removeAttribute("src"); delete pgCache[id]; pgData(id); };
+const pgImg = (u, attrs) => { const id = pgId(u); if (!id) return `<img src="${u}" ${attrs}>`; const d = pgData(id); return `<img data-pgid="${id}" ${d ? `src="${d}"` : ""} ${/onerror=/.test(attrs) ? "" : `onerror="pgErr(this)"`} ${attrs}>`; };
 const qImg = (q) => (typeof q.img === "string" && /^\/_blob\/[0-9a-f]+$/.test(q.img) ? (S.media?.[q.img] || !pgId(q.img) ? `<img class="qimg" src="${S.media?.[q.img] || q.img}" alt="Hình minh họa">` : pgImg(q.img, 'class="qimg" alt="Hình minh họa"')) : "");
 /* Hình kèm lời giải (đề cũ có ảnh slide/sách giải thích): q.eimg = ["/_blob/<id>"], ảnh nằm ở db pgimg/<id> */
 const eImg = (q) => (Array.isArray(q.eimg) ? q.eimg.filter(pgId).map((u) => pgImg(u, 'class="qimg" loading="lazy" alt="Hình giải thích"')).join("") : "");
@@ -3476,7 +3484,7 @@ async function loadPacks() {
 S.stories = {}; S.story = {};
 const ST = { open: false };
 const ST_PREF = "pt.st.pref";
-const ST_VER = 116;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
+const ST_VER = 117;   // tăng mỗi lần publish sửa trình đọc, để Vy biết máy đã tải bản mới chưa
 const stPref = Object.assign({ fs: 19, theme: "sepia", quiz: true, mode: "story" }, (() => { try { return JSON.parse(localStorage.getItem(ST_PREF) || "{}"); } catch { return {}; } })());
 const stPrefSave = () => { try { localStorage.setItem(ST_PREF, JSON.stringify(stPref)); } catch {} };
 const stState = (code) => { let st = S.story[code] ||= { pos: null, read: {}, marks: [], at: 0 };
@@ -4229,7 +4237,7 @@ async function boot() {
     $("#app").innerHTML = `<div class="empty"><h2>Không kết nối được kho dữ liệu</h2><p class="muted">Mở trang này từ claude.ai bằng tài khoản của bạn. Bản tải về máy hoặc mở ngoài Claude sẽ không có dữ liệu.</p></div>`;
     return;
   }
-  S.db = db;
+  S.db = db; pgFlush();
   loadPacks();
   loadRunRemote();
   db.collection("subjects").onSnapshot((snap) => {
