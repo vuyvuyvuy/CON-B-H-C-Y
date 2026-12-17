@@ -1465,17 +1465,18 @@ function rtLesson(code, l, items, t0) {
     for (const q of list) if (q.firstSeenAt) last = Math.max(last, q.firstSeenAt);
     steps.push({ k, icon, label, unit, done: list.filter((q) => q.seen).length, n: list.length }); };
   add("anki", "🃏", "Thẻ Anki", "thẻ", items.filter(isAnki));
-  add("lt", "✍️", "Trắc nghiệm LT", "câu", items.filter((q) => isLT(q) && !isLtX(q)));
+  { const lt = items.filter((q) => isLT(q) && !isLtX(q));   // bài không còn LT thường (vd Sản đã soạn lại kiểu đề thi) thì lấy bộ LT mới
+    add("lt", "✍️", "Trắc nghiệm LT", "câu", lt.length ? lt : items.filter(isLtX)); }
   add("case", "🩺", "Ca tình huống", "câu", items.filter(isCase));
   const exams = items.filter((q) => !isAnki(q) && !isLT(q) && !isCase(q));
   const hot = items.filter((q) => isAnki(q) && q.prio === 3);
   const ex = exams.reduce((a, q) => a + Math.max(1, repN(q)), 0), w = ex + 0.2 * hot.length;   // ex: số lượt ra đề (câu lặp nhiều đề tính nhiều lượt)
   const fullDone = steps.length > 0 && steps.every((x) => x.done >= x.n);
   {   // mỗi bài: đọc full truyện theo mạch → hết thẻ Anki → đề cũ của bài; LT/ca tuỳ chọn
-    const ss = steps.filter((x) => x.k === "read" || x.k === "notes" || x.k === "anki");
+    const ss = steps.filter((x) => x.k === "read" || x.k === "notes" || x.k === "anki" || x.k === "lt");
     const ai = ss.findIndex((x) => x.k === "anki");
     if (exams.length) ss.splice(ai < 0 ? ss.length : ai + 1, 0, { k: "exam", icon: "📝", label: "Đề cũ của bài", unit: "câu", done: exams.filter((q) => q.seen).length, n: exams.length });
-    for (const x of steps) if (x.k === "lt" || x.k === "case") ss.push({ ...x, label: x.label + " (tuỳ chọn)", opt: true });
+    for (const x of steps) if (x.k === "case") ss.push({ ...x, label: x.label + " (tuỳ chọn)", opt: true });
     const req = ss.filter((x) => !x.opt);
     const done = req.length > 0 && req.every((x) => x.done >= x.n);
     for (const q of exams) if (q.firstSeenAt) last = Math.max(last, q.firstSeenAt);
@@ -1580,7 +1581,7 @@ function viewRoute() {
         ${isOpen ? `<div class="rt-steps">${steps}</div>` : ""}</div></div>`;
   }).join("");
   return `<section class="panel stack">
-    <div class="row between" style="align-items:baseline"><p class="eyebrow">🧭 Lộ trình từng bước <span style="opacity:.5">· bản 8/12-a</span></p><span class="note mono">${nDone}/${P.lessons.length} bài · ${pct}%</span></div>
+    <div class="row between" style="align-items:baseline"><p class="eyebrow">🧭 Lộ trình từng bước <span style="opacity:.5">· bản 17/12-a</span></p><span class="note mono">${nDone}/${P.lessons.length} bài · ${pct}%</span></div>
     <div class="rt-prog"><i style="width:${pct}%"></i></div>
     <div class="rt-phases">${ph.map(([t, sub], i) => `<div class="rt-ph ${P.phase === i + 1 ? "on" : P.phase > i + 1 ? "past" : ""}"><b>${t}</b>${sub}</div>`).join("")}</div>
     <button class="rt-next ${nx.calm ? "calm" : ""}" ${nx.act}><span>▶ ${nx.t}</span><small>${nx.sub}</small></button>
@@ -1588,7 +1589,7 @@ function viewRoute() {
   </section>
   ${todo.length ? `<section class="panel stack"><p class="eyebrow">✅ Việc hôm nay</p><div class="rt-today">${todo.map(([ok, t, act]) => `<div class="rt-todo ${ok ? "ok" : ""}"><span class="ck">${ok ? "✓" : ""}</span><span class="t">${esc(t)}</span>${act ? `<button class="btn small ghost" ${act}>Mở</button>` : ""}</div>`).join("")}</div></section>` : ""}
   <section class="panel stack"><p class="eyebrow">① Các bài · bấm một bài để xem từng bước</p>
-    <p class="note">Đi đúng thứ tự truyện. Mỗi bài: 📖 đọc truyện → 🃏 hết thẻ Anki → 📝 đề cũ của bài. ✍️ LT và 🩺 ca (viền nét đứt) là tuỳ chọn, làm khi dư sức.${P.lessons.some((l) => l.pct) ? " <b>% đề</b> = phần trăm câu đề cũ các năm rơi vào bài đó; 🔥 = ra nhiều, học kĩ." : ""}</p>
+    <p class="note">Đi đúng thứ tự truyện. Mỗi bài: 📖 đọc truyện → 🃏 hết thẻ Anki → 📝 đề cũ của bài → ✍️ trắc nghiệm LT. 🩺 Ca (viền nét đứt) là tuỳ chọn, làm khi dư sức.${P.lessons.some((l) => l.pct) ? " <b>% đề</b> = phần trăm câu đề cũ các năm rơi vào bài đó; 🔥 = ra nhiều, học kĩ." : ""}</p>
     <div class="rt-list">${rows}</div></section>
   <section class="panel stack"><p class="eyebrow">② Luyện đề + ôn</p>
     ${P.exams.length ? `<div class="rt-step ${P.examSeen >= P.exams.length ? "ok" : ""}"><span class="n">📝</span><div style="min-width:0"><p><b>Đề cũ</b></p><p class="note">${P.examSeen}/${P.exams.length} câu đã làm${P.examWrong ? ` · ${P.examWrong} câu từng sai` : ""}</p><div class="rt-bar"><i style="width:${Math.round(P.examSeen / P.exams.length * 100)}%"></i></div></div>
