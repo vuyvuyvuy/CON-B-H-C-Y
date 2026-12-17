@@ -42,3 +42,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-17 · SPK0052 · Viết lại 13 câu lật đề cũ Sản chỉ có chữ cái đáp án/Đúng-Sai thành câu hỏi trực tiếp; ẩn c218 (cụt).
 - 2026-12-17 · SPK0052 · Bỏ dấu (X) lộ đáp án và tiêu đề chương/tên người soạn dính trong lựa chọn của 42 câu đề cũ Sản; thay 4 lựa chọn rác.
 - 2026-12-17 · SPK0052 · Chuyển ghi chú người soạn dính trong lựa chọn sang phần giải thích (15 câu đề cũ Sản), bỏ lựa chọn rác E/F.
+- 2026-12-17 · SPK0052 · Sửa đề + giải thích câu bướu huyết thanh (thiếu "chọn câu sai") và thẻ giải thích của câu.
