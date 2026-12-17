@@ -1699,7 +1699,7 @@ function viewPractice() {
       ${S.pack[it.code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><button class="btn small ghost" data-act="show-lecture-p" style="justify-self:start">📖 Xem đoạn bài soạn</button></div>` : ""}
       <div class="row">${[["again", "Quên", "red", 1], ["hard", "Khó", "", 2], ["good", "Tốt", "green", 3], ["easy", "Dễ", "", 4]].map(([r, l, c, k]) => `<button class="btn ${c}" data-act="self-grade" data-r="${r}">${l} <small class="mono">${ankiLabel(ankiNext(cur, r, it.code))}</small> <span class="kbd">${k}</span></button>`).join("")}</div>`;
   } else if (ans || P.revealed) {
-    body = `<div class="back rich">${qBack(q)}</div>${ans ? "" : `<div class="row">
+    body = `<div class="back rich">${qBack(q)}</div>${ans || isCase(q) ? "" : `<div class="explain" id="explain">${q.explanation && !weakExp(q) ? esc(q.explanation) : S.sample ? "Đang gọi Claude giải thích…" : esc(q.explanation || "Chưa có giải thích cho câu này.")}</div>`}${ans ? "" : `<div class="row">
       <button class="btn red" data-act="self-grade" data-r="again">Quên <span class="kbd">1</span></button>
       <button class="btn" data-act="self-grade" data-r="hard">Lờ mờ <span class="kbd">2</span></button>
       <button class="btn green" data-act="self-grade" data-r="good">Nhớ <span class="kbd">3</span></button></div>`}`;
@@ -2088,10 +2088,14 @@ function nextQuestion() {
 }
 
 /* Gọi Claude nêu lại kiến thức cho câu sai; lưu vào câu hỏi để lần sau khỏi gọi lại. */
+const explInFlight = new Set();
 async function explainQuestion(code, id, choice, field = "explanation") {
   const q = S.questions[code]?.[id]; if (!q || !S.sample) return;
   const P = S.practice;
   const deep = field === "aiNote";
+  const fk = code + "/" + id + "/" + field;
+  if (explInFlight.has(fk)) { if (P?.answered && !deep) P.answered.explaining = true; return; }
+  explInFlight.add(fk);
   if (P?.answered && !deep) P.answered.explaining = true;
   const box = () => $(deep ? "#ainote" : "#explain");
   if (box()) box().textContent = "Đang gọi Claude nêu lại kiến thức…";
@@ -2123,7 +2127,7 @@ Giọng chuyên môn, chính xác, không đùa.
   } catch (e) {
     if (P?.answered && !deep) P.answered.explaining = false;
     if (box()) box().textContent = sampleErr(e, "giảng lại");
-  }
+  } finally { explInFlight.delete(fk); }
 }
 /* ------------------------------------------------------------------ */
 /* Giảng bảng (câu trắc nghiệm LT): Claude soạn kịch bản theo khối     */
@@ -2792,7 +2796,7 @@ function viewReview() {
     ${R.flipped ? `
       ${!q.options?.length ? `<div class="back rich">${qBack(q)}</div>` : ""}
       ${S.pack[it.code]?.notes?.[q.lesson] ? `<div id="lecture" class="stack" style="gap:8px"><button class="btn small ghost" data-act="show-lecture" style="justify-self:start">📖 Xem đoạn bài soạn</button></div>` : ""}
-      ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>${q.aiNote ? `<div class="explain">${esc(q.aiNote)}</div>` : ""}` : q.explanation ? `<div class="explain">${esc(q.explanation)}</div>` : S.sample ? `<div class="explain" id="explain"><button class="btn small" data-act="explain-review">Nhờ Claude giảng lại</button></div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, it.code)}${wbBtn(q, it.code, "")}
+      ${isCase(q) ? `<div class="explain">${esc(q.why)}</div>${q.aiNote ? `<div class="explain">${esc(q.aiNote)}</div>` : ""}` : q.explanation && !(weakExp(q) && S.sample) ? `<div class="explain">${esc(q.explanation)}</div>` : S.sample ? `<div class="explain" id="explain">${!isAnki(q) && weakExp(q) ? "Đang gọi Claude giải thích…" : `<button class="btn small" data-act="explain-review">Nhờ Claude giảng lại</button>`}</div>` : ""}${isCase(q) ? "" : eImg(q)}${xcardBtn(q, it.code)}${wbBtn(q, it.code, "")}
       ${isAnki(q) ? "" : relatedPanel(q, it.code, false)}
       <div class="row">
         <button class="btn red" data-act="rate" data-r="again">Quên <span class="kbd">1</span></button>
@@ -3260,7 +3264,8 @@ document.addEventListener("click", async (ev) => {
       render(); break;
     }
     case "answer": answerPractice(d.k); break;
-    case "reveal": S.practice.revealed = true; render(); break;
+    case "reveal": { S.practice.revealed = true; render(); const it = S.practice.items[S.practice.i], q = S.questions[it.code]?.[it.id];
+      if (q && !isAnki(q) && !isCase(q) && weakExp(q) && S.sample) explainQuestion(it.code, it.id, null); break; }
     case "self-grade": answerPractice(null, d.r); break;
     case "open-reader": S.reader = { code: d.code, lesson: d.lesson, page: +d.page || 1, q: "" }; go("reader"); break;
     case "reader-page": S.reader.page = +d.page; render(); break;
@@ -3300,7 +3305,8 @@ document.addEventListener("click", async (ev) => {
     case "restart-practice": S.practice = { code: S.practice.code, lesson: S.practice.lesson, kind: S.practice.kind === "exam" ? "exam" : "anki" }; render(); break;
     case "redo-source": redoSource(d.code, d.src); break;
     case "start-review": startReview(d.code); break;
-    case "flip": S.review.flipped = true; render(); break;
+    case "flip": { S.review.flipped = true; render(); const it = S.review.queue[0], q = it && S.questions[it.code]?.[it.id];
+      if (q && !isAnki(q) && !isCase(q) && weakExp(q) && S.sample) explainQuestion(it.code, it.id, null); break; }
     case "show-lecture-p": { const it = S.practice.items[S.practice.i]; fillLecture(it.code, S.questions[it.code][it.id]); break; }
     case "show-lecture": { const it = S.review.queue[0]; fillLecture(it.code, S.questions[it.code][it.id]); break; }
     case "rate": rateCard(d.r); break;
