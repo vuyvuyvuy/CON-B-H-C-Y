@@ -52,3 +52,5 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-18 · SPK0052 · Vẽ hình minh hoạ cho 7 câu Y6 mất hình (c869–c875).
 - 2026-12-18 · SPK0052 · Vẽ băng CTG minh hoạ: thêm 3 câu CTG đề nhớ (c876–c878), gắn hình 5 câu CTG cũ.
 - 2026-12-18 · TK0055 · Làm lại bộ Thần kinh LT 8 bài: 914 thẻ Anki (đủ fun + meo), 8 ca / 39 câu, chữ bài soạn 8 bài, 67 hình thẻ; nạp qua kho db (xpack/TK0055, hình ở pgimg) thay gói nhúng cũ vì trang đã sát 16 MB. Thêm 302 câu trắc nghiệm LT tự soạn (lt_tk_tk1_a1 … lt_tk_tk8_a32) phủ hết thẻ. Ảnh trang bài soạn chưa nạp (kho 98/100 MB).
+- 2026-12-18 · TK0055 · Xóa 240 câu LT cũ (lt_tk_<n>_<k>, soạn 21/11; chưa có tiến độ) theo ý Vy "chỉ dùng tài liệu hôm nay"; còn 302 câu mới.
+- 2026-12-18 · (kho db) · Xóa 188 ảnh trang pgimg ghi 23/11 (bài soạn TMH, Da liễu, Tâm thần, Mắt, TKLS, TK0055 cũ; ~20 MB) theo lựa chọn của Vy. Nạp 93 ảnh trang bài soạn TK0055 (pgimg id = md5("TK0055/"+tên file)), thêm `pdf` vào xpack/TK0055. Kho còn ~89/100 MB.
