@@ -280,6 +280,8 @@ details.orig > summary { cursor: pointer; }
 .casecard:hover, .casecard:focus-visible { border-color: var(--alarm); }
 .casecard:focus-visible { outline: 2px solid var(--alarm); outline-offset: 2px; }
 .casecard b { font-weight: 600; line-height: 1.35; }
+.srccard { cursor: default; }
+.srcmain { all: unset; cursor: pointer; display: grid; gap: 6px; }
 details.setting > summary, details.covers > summary { cursor: pointer; list-style-position: inside; }
 details.setting .vignette { margin: 8px 0 0; }
 details.covers { display: grid; gap: 8px; }
@@ -1863,7 +1865,8 @@ function practiceSetup() {
   return head + `
   ${sources.length ? `<section class="panel stack"><p class="eyebrow">Làm lại nguyên đề · mới nhất trước</p><div class="cases">${sources.map(([src, qq]) => {
     const wrong = qq.filter((q) => q.wrong).length, done = qq.filter((q) => q.seen).length;
-    return `<button class="casecard" data-act="redo-source" data-code="${code}" data-src="${esc(src)}"><b>${esc(src)}</b><span class="note">${qq.length} câu${qq.some((q) => repN(q) >= 2) ? ` · 🔁 ${qq.filter((q) => repN(q) >= 2).length} câu lặp` : ""}${done ? ` · đã làm ${done}` : ""}${wrong ? ` · <span style="color:var(--alarm)">sai ${wrong}</span>` : ""}</span></button>`;
+    const btn = (f, lbl) => `<button class="btn small ${f === "wrong" ? "red" : "ghost"}" data-act="redo-source" data-code="${code}" data-src="${esc(src)}" data-f="${f}">${lbl}</button>`;
+    return `<div class="casecard srccard"><button class="srcmain" data-act="redo-source" data-code="${code}" data-src="${esc(src)}" data-f="all"><b>${esc(src)}</b><span class="note">${qq.length} câu${qq.some((q) => repN(q) >= 2) ? ` · 🔁 ${qq.filter((q) => repN(q) >= 2).length} câu lặp` : ""}${done ? ` · đã làm ${done}` : ""}${wrong ? ` · <span style="color:var(--alarm)">sai ${wrong}</span>` : ""}</span></button>${done && (done < qq.length || wrong) ? `<div class="row" style="gap:6px">${done < qq.length ? btn("new", `Chưa làm (${qq.length - done})`) : ""}${wrong ? btn("wrong", `Câu sai (${wrong})`) : ""}</div>` : ""}</div>`;
   }).join("")}</div></section>` : ""}
   ${exam ? "" : deckPanel(code, list, lessonsWithQ)}
   <form class="panel stack" data-form="start-practice">
@@ -1921,15 +1924,15 @@ function startDeck(code, lesson, only = null, label = "") {   // only: Set id th
 }
 /* Làm lại nguyên một đề cũ, giữ thứ tự câu như trong đề. IMG_SRC = mọi câu đề cũ có hình, gom theo bài. */
 const IMG_SRC = "🖼 Tổng hợp câu có hình";
-function redoSource(code, src) {
+function redoSource(code, src, f = "all") {
   const img = src === IMG_SRC, les = (S.subjects[code]?.lessons || []).map((l) => l.id);
-  const items = qs(code).filter((q) => !isAnki(q) && !isCase(q) && !String(q.id).startsWith("lt_") && (img ? q.img : (q.source || "Không rõ nguồn") === src))
+  const items = qs(code).filter((q) => !isAnki(q) && !isCase(q) && !String(q.id).startsWith("lt_") && (img ? q.img : (q.source || "Không rõ nguồn") === src) && (f === "new" ? !q.seen : f === "wrong" ? q.wrong : true))
     .sort((a, b) => img ? (les.indexOf(a.lesson) - les.indexOf(b.lesson)) || String(a.source).localeCompare(String(b.source)) || ((a.n || 0) - (b.n || 0))
       : ((a.n || 0) - (b.n || 0)) || ((a.createdAt || 0) - (b.createdAt || 0))).map((q) => ({ id: q.id, code }));
   if (!items.length) return;
   S.subject = code;
   stashRun();
-  S.practice = { code, lesson: "", mode: "all", kind: "exam", prio: 0, items, i: 0, hp: 100, patient: pick(PATIENTS), patientNo: 1, right: 0, wrongCount: 0, answeredCount: 0, killed: 0, sessionWrong: [], startedAt: Date.now(), qStart: Date.now(), title: `${S.subjects[code].name} · ${src}` };
+  S.practice = { code, lesson: "", mode: "all", kind: "exam", prio: 0, items, i: 0, hp: 100, patient: pick(PATIENTS), patientNo: 1, right: 0, wrongCount: 0, answeredCount: 0, killed: 0, sessionWrong: [], startedAt: Date.now(), qStart: Date.now(), title: `${S.subjects[code].name} · ${src}${f === "new" ? " · câu chưa làm" : f === "wrong" ? " · câu sai" : ""}` };
   S.tab = "practice";
   render();
   window.scrollTo({ top: 0 });
@@ -3310,7 +3313,7 @@ document.addEventListener("click", async (ev) => {
     case "explain-review": { const it = S.review.queue[0]; explainQuestion(it.code, it.id, null); break; }
     case "end-practice": if (S.practice.answeredCount) { S.practice.done = true; render(); } else { S.practice = { code: S.practice.code, kind: S.practice.kind === "exam" ? "exam" : "anki" }; render(); } window.scrollTo({ top: 0 }); break;
     case "restart-practice": S.practice = { code: S.practice.code, lesson: S.practice.lesson, kind: S.practice.kind === "exam" ? "exam" : "anki" }; render(); break;
-    case "redo-source": redoSource(d.code, d.src); break;
+    case "redo-source": redoSource(d.code, d.src, d.f); break;
     case "start-review": startReview(d.code); break;
     case "flip": { S.review.flipped = true; render(); const it = S.review.queue[0], q = it && S.questions[it.code]?.[it.id];
       if (q && !isAnki(q) && !isCase(q) && weakExp(q) && S.sample) explainQuestion(it.code, it.id, null); break; }
