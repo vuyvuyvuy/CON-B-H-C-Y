@@ -141,6 +141,23 @@ textarea { min-height: 220px; resize: vertical; font: 13px/1.5 var(--font-mono);
 .opt.right { border-color: var(--ecg); background: color-mix(in srgb, var(--ecg) 13%, var(--panel)); }
 .opt.wrong { border-color: var(--alarm); background: color-mix(in srgb, var(--alarm) 15%, var(--panel)); }
 .opt.faded { opacity: .45; }
+.opt.pick { border-color: var(--spo2); background: color-mix(in srgb, var(--spo2) 16%, var(--panel)); }
+.opt.pick .k { color: var(--spo2); }
+/* thi thử */
+.mock-top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0; }
+.mock-clock { font-size: 26px; color: var(--spo2); }
+.mock-clock.low { color: var(--alarm); }
+.mock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+.mock-cell { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: 7px 0; border: 1px solid var(--line); border-radius: 7px; font: 600 13px var(--font-mono); color: var(--muted); }
+.mock-cell.on { background: color-mix(in srgb, var(--spo2) 22%, var(--panel)); color: var(--fg); }
+.mock-cell.flag { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.mock-cell.cur { outline: 2px solid var(--fg); outline-offset: 1px; }
+.mock-les { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.mock-les .progress { grid-column: 1 / -1; }
+.mock-rv { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 8px; }
+.mock-rv summary { cursor: pointer; }
+.mock-rv[open] { gap: 10px; }
+.mock-h { border-top: 1px solid var(--line); padding-top: 6px; }
 .opt:disabled { cursor: default; }
 .opt small { display: block; color: var(--muted); margin-top: 4px; font-size: 13px; }
 .feedback { border-radius: 9px; padding: 12px 14px; display: grid; gap: 8px; }
@@ -957,8 +974,8 @@ function liveStreak() {
 /* ------------------------------------------------------------------ */
 /* Thanh trên cùng chỉ có thứ dùng chung mọi môn; đề cũ, tình huống, cấp cứu, nạp đề nằm trong từng môn. */
 const TABS = [["home", "Các môn"], ["review", "Thắp nhang"], ["ask", "Hỏi bài"], ["graves", "Nghĩa trang"]];
-const SUBTABS = [["route", "Lộ trình"], ["subject", "Bài học"], ["cases", "Tình huống"], ["exams", "Đề cũ"], ["lt", "Trắc nghiệm LT"], ["anki", "Thẻ Anki"]];
-const SUBVIEWS = ["route", "subject", "cases", "practice", "er", "import", "reader", "sread"];
+const SUBTABS = [["route", "Lộ trình"], ["subject", "Bài học"], ["cases", "Tình huống"], ["exams", "Đề cũ"], ["lt", "Trắc nghiệm LT"], ["mock", "Thi thử"], ["anki", "Thẻ Anki"]];
+const SUBVIEWS = ["route", "subject", "cases", "practice", "mock", "er", "import", "reader", "sread"];
 const inSubject = () => !!S.subject && !!S.subjects[S.subject] && SUBVIEWS.includes(S.tab);
 /* Mục con nào đang sáng: Cấp cứu nằm trong Tình huống, Nạp đề nằm trong Đề cũ. */
 const curSub = () => S.tab === "practice" ? (S.practice?.kind === "exam" ? "exams" : S.practice?.kind === "lt" ? "lt" : "anki") : S.tab === "import" ? "exams" : S.tab === "er" ? "cases" : S.tab === "reader" ? "subject" : S.tab;
@@ -995,7 +1012,7 @@ function go(tab) {
 function render() {
   renderNav();
   const app = $("#app");
-  const view = { home: viewHome, cases: viewCases, subject: viewSubject, route: viewRoute, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories, sread: () => viewStories(stCodesOf(S.subject)) }[S.tab] || viewHome;
+  const view = { home: viewHome, mock: viewMock, cases: viewCases, subject: viewSubject, route: viewRoute, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories, sread: () => viewStories(stCodesOf(S.subject)) }[S.tab] || viewHome;
   app.innerHTML = resumeBar() + (inSubject() ? subjectBar() : "") + view();
   afterRender();
   saveRun();
@@ -1078,6 +1095,7 @@ function resumeBar() {
     const left = P.items.filter((it, j) => j >= P.i && S.questions[it.code]?.[it.id]).length;
     if (left) out.push(`<div class="resume"><span>⏸ ${label} dở: <b>${esc(P.title || "")}</b> · ${P.kind === "anki" ? "thẻ" : "câu"} ${P.i + 1}/${P.items.length}${P.kind === "anki" ? "" : ` · ${Math.max(0, P.hp)} HP`}</span><span class="row"><button class="btn small red" data-act="resume-run" data-id="${slot}">Làm tiếp</button><button class="btn small ghost" data-act="drop-run" data-id="${slot}">Bỏ phiên</button></span></div>`);
   }
+  if (mockLive() && S.tab !== "mock") out.push(`<div class="resume"><span>⏱ Đang thi thử: <b>${esc(S.subjects[S.mock.code]?.name || S.mock.code)}</b> · đã làm ${S.mock.items.filter((x) => S.mock.ans[x.id]).length}/${S.mock.items.length} · còn <b class="mock-clock mono">${mmss(S.mock.endsAt - Date.now())}</b></span><span class="row"><button class="btn small red" data-act="mock-resume">Vào làm tiếp</button></span></div>`);
   // truyện đang đọc dở (bộ mới đọc gần nhất): mở lại đúng trang
   const sc = Object.keys(S.stories || {}).filter((c) => S.story?.[c]?.pos && stBook(c, S.story[c].pos.b)).sort((a, b) => (S.story[b].at || 0) - (S.story[a].at || 0))[0];
   if (sc && !ST.open && S.story[sc].hideAt !== S.story[sc].at) {
@@ -2839,6 +2857,181 @@ function rateCard(r) {
 }
 
 /* ------------------------------------------------------------------ */
+/* VIEW: Thi thử — đề bấm giờ như thi thật: chọn đáp án không hiện đúng/sai, đổi được tới lúc nộp;   */
+/* nộp (hoặc hết giờ) mới chấm điểm /10, chia theo bài, câu sai vào Thắp nhang.                      */
+/* ------------------------------------------------------------------ */
+/* @mock-pure:start — hàm thuần, tests/mock-exam.test.ts tách đoạn này ra để kiểm tra */
+/* Bốc n câu: chia số câu cho từng bài theo tỉ lệ số câu bài đó có trong kho (phần dư lớn nhất), trong bài bốc
+   ngẫu nhiên có trọng số (pref "rep": câu ra nhiều đề; "new": câu chưa làm; "wrong": câu từng sai; khác: đều), rồi xáo. */
+function mockPick(pool, n, pref = "rep", rnd = Math.random) {
+  n = Math.max(0, Math.min(n, pool.length));
+  if (!n) return [];
+  const by = new Map();
+  for (const q of pool) { const k = q.lesson || ""; if (!by.has(k)) by.set(k, []); by.get(k).push(q); }
+  const groups = [...by.values()].map((qq) => { const x = n * qq.length / pool.length; return { qq, take: Math.floor(x), rem: x - Math.floor(x) }; });
+  let left = n - groups.reduce((t, g) => t + g.take, 0);
+  for (const g of [...groups].sort((a, b) => b.rem - a.rem)) { if (left <= 0) break; if (g.take < g.qq.length) { g.take++; left--; } }
+  const reps = (q) => (Array.isArray(q.rep) ? q.rep.length : 0);
+  const w = (q) => pref === "rep" ? 1 + 2 * Math.max(0, reps(q) - 1) : pref === "new" ? (q.seen ? 1 : 6) : pref === "wrong" ? 1 + 3 * Math.min(3, q.wrong || 0) : 1;
+  const out = [];
+  for (const g of groups) out.push(...g.qq.map((q) => ({ q, key: Math.pow(rnd(), 1 / w(q)) })).sort((a, b) => b.key - a.key).slice(0, g.take).map((x) => x.q));
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+/* Chấm: câu bỏ trống tính sai. Điểm /10 làm tròn 1 chữ số. by: { lesson: [đúng, tổng] }. */
+function mockScore(items, ans, getQ) {
+  let right = 0, blank = 0; const by = {}, wrong = [], n = items.length;
+  for (const it of items) {
+    const q = getQ(it); if (!q) continue;
+    const c = ans[it.id], ok = !!c && c === q.answer;
+    const b = (by[q.lesson || ""] ||= [0, 0]); b[1]++;
+    if (ok) { right++; b[0]++; } else { wrong.push(it.id); if (!c) blank++; }
+  }
+  return { n, right, blank, wrong, by, score: n ? Math.round(right / n * 100) / 10 : 0 };
+}
+/* @mock-pure:end */
+S.mock = null; S.mockHist = {};
+const MOCK_KEY = "pt.mock";
+const mockLive = () => !!(S.mock?.items?.length && !S.mock.done);
+const mockQ = (it) => S.questions[it.code]?.[it.id];
+const mockPool = (code, src) => qs(code).filter((q) => !q.deleted && !isAnki(q) && q.options?.length >= 2 && q.answer && (src === "lt" ? isLT(q) : src === "exam" ? !isLT(q) : true));
+const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+function mockSave() { try { if (S.mock) localStorage.setItem(MOCK_KEY, JSON.stringify(S.mock)); else localStorage.removeItem(MOCK_KEY); } catch {} }
+function mockLoad() { try { const m = JSON.parse(localStorage.getItem(MOCK_KEY) || "null"); if (m?.items?.length) S.mock = m; } catch {} }
+/* Lịch sử điểm: db mock/<môn> { hist: [{at, n, right, blank, score, mins, usedMs, src}], at } + bản sao localStorage. */
+function mockHistLoad(code) {
+  if (S.mockHist[code]) return;
+  try { S.mockHist[code] = JSON.parse(localStorage.getItem("pt.mockh." + code) || "null") || { hist: [] }; } catch { S.mockHist[code] = { hist: [] }; }
+  S.db?.doc("mock/" + code).get().then((snap) => { const d = snap.exists && snap.data(); if (d && (d.at || 0) > (S.mockHist[code].at || 0)) { S.mockHist[code] = d; if (S.tab === "mock") render(); } }).catch(() => {});
+}
+function mockHistAdd(code, rec) {
+  mockHistLoad(code);
+  const h = S.mockHist[code] = { hist: [rec, ...(S.mockHist[code].hist || [])].slice(0, 30), at: Date.now() };
+  try { localStorage.setItem("pt.mockh." + code, JSON.stringify(h)); } catch {}
+  if (S.db) write("mock/" + code, () => S.db.doc("mock/" + code).set(h)).catch(() => {});
+}
+function mockStart(code, src, n, mins, pref, upTo) {
+  const les = (S.subjects[code]?.lessons || []), cut = upTo ? les.findIndex((l) => l.id === upTo) : -1;
+  const allow = cut >= 0 ? new Set(les.filter((l, i) => i <= cut || l.extra).map((l) => l.id)) : null;
+  const pool = mockPool(code, src).filter((q) => !allow || allow.has(q.lesson));
+  if (!pool.length) { toast("Phạm vi này chưa có câu trắc nghiệm nào."); return; }
+  const picked = mockPick(pool, n, pref);
+  const now = Date.now();
+  S.mock = { code, src, mins, pref, upTo: upTo || "", items: picked.map((q) => ({ id: q.id, code })), ans: {}, flag: {}, i: 0, startedAt: now, endsAt: now + mins * MIN, done: false };
+  mockSave(); render(); window.scrollTo({ top: 0 });
+}
+function mockPickAns(k) {
+  const M = S.mock; if (!mockLive()) return;
+  const id = M.items[M.i].id;
+  if (M.ans[id] === k) delete M.ans[id]; else M.ans[id] = k;   // bấm lại lựa chọn đang chọn = bỏ chọn
+  bumpStreak(M.code);
+  mockSave(); render();
+}
+function mockGo(i) { const M = S.mock; if (!M) return; M.i = Math.max(0, Math.min(M.items.length - 1, i)); mockSave(); render(); document.getElementById("mock-q")?.scrollIntoView({ block: "nearest" }); }
+/* Nộp bài: chấm, ghi trạng thái ôn như làm câu thường (đúng: hẹn ôn; sai: vào Thắp nhang sau 10 phút). Câu bỏ trống
+   chỉ tính điểm sai, không đụng lịch ôn (thường là hết giờ chưa tới). */
+function mockSubmit(auto = false) {
+  const M = S.mock; if (!mockLive()) return;
+  if (M.items.some((it) => !mockQ(it))) { if (auto) return; }   // dữ liệu chưa tải xong: hết giờ thì chờ lần đếm sau
+  const now = Date.now(), ex = nextExamAt(M.code);
+  const R = mockScore(M.items, M.ans, mockQ);
+  for (const it of M.items) {
+    const c = M.ans[it.id]; if (!c) continue;
+    const q = { ...mockQ(it) }; if (!q.id) continue;
+    if (!q.seen) q.firstSeenAt = now;
+    q.seen = (q.seen || 0) + 1;
+    S.stats.total++;
+    if (c === q.answer) q.card = q.card ? schedule(q.card, "good", now, ex) : firstPassCard(now, "good", ex);
+    else {
+      S.stats.wrong++; q.wrong = (q.wrong || 0) + 1; q.lastWrongAt = now;
+      const card = schedule(q.card || newCard(now), "again", now, ex);
+      q.card = { ...card, due: Math.max(card.due, now + 10 * MIN) };
+    }
+    saveQuestion(it.code, q);
+  }
+  saveStats();
+  M.done = true; M.auto = auto; M.usedMs = Math.min(now, M.endsAt) - M.startedAt; M.result = R;
+  mockHistAdd(M.code, { at: now, n: R.n, right: R.right, blank: R.blank, score: R.score, mins: M.mins, usedMs: M.usedMs, src: M.src });
+  mockSave(); render(); window.scrollTo({ top: 0 });
+  if (auto) toast("⏰ Hết giờ! Bài đã tự nộp.");
+}
+/* Đồng hồ: chỉ sửa chữ, không vẽ lại cả trang (khỏi mất chỗ cuộn); hết giờ thì tự nộp, kể cả khi đang ở mục khác. */
+setInterval(() => {
+  if (!mockLive()) return;
+  const left = S.mock.endsAt - Date.now();
+  if (left <= 0) { mockSubmit(true); return; }
+  for (const el of document.querySelectorAll(".mock-clock")) { el.textContent = mmss(left); el.classList.toggle("low", left < 5 * MIN); }
+}, 1000);
+const MOCK_SRC = [["all", "Đề cũ + Trắc nghiệm LT"], ["exam", "Chỉ đề cũ"], ["lt", "Chỉ trắc nghiệm LT"]];
+const MOCK_PREF = [["rep", "Ưu tiên câu ra nhiều đề"], ["new", "Ưu tiên câu chưa làm"], ["wrong", "Ưu tiên câu từng sai"], ["rand", "Ngẫu nhiên đều"]];
+function viewMock() {
+  const code = S.subject;
+  if (S.mock && S.mock.code !== code && mockLive()) return `<div class="empty"><h2>Đang thi thử dở môn khác</h2><p class="muted">${esc(S.subjects[S.mock.code]?.name || S.mock.code)} · còn ${mmss(S.mock.endsAt - Date.now())}</p><button class="btn red" data-act="mock-resume">Vào làm tiếp</button></div>`;
+  if (!S.mock || S.mock.code !== code) return mockSetup(code);
+  return S.mock.done ? mockResult() : mockExam();
+}
+function mockSetup(code) {
+  const s = S.subjects[code]; mockHistLoad(code);
+  const nEx = mockPool(code, "exam").length, nLt = mockPool(code, "lt").length;
+  const hist = S.mockHist[code]?.hist || [];
+  const head = `<h2>Thi thử</h2><p class="muted">Đề bấm giờ như thi thật: chọn đáp án không biết đúng sai, đổi được tới lúc nộp. Số câu mỗi bài theo tỉ lệ kho câu của bài đó. Nộp xong (hoặc hết giờ) mới chấm điểm trên 10, chia theo bài; câu sai vào Thắp nhang.</p>`;
+  if (!nEx && !nLt) return head + `<div class="empty"><h2>Môn này chưa có câu trắc nghiệm</h2><p class="muted">Cần đề cũ hoặc trắc nghiệm LT trước đã.</p></div>`;
+  const def = Math.min(60, nEx + nLt);
+  return head + `
+  <form class="panel stack" data-form="mock-start">
+    <input type="hidden" id="m-code" value="${code}">
+    <div class="row" style="align-items:end">
+      <label class="field" style="flex:1;min-width:180px">Nguồn câu<select id="m-src">${MOCK_SRC.map(([v, l]) => `<option value="${v}" ${(v === "exam" && !nEx) || (v === "lt" && !nLt) ? "disabled" : ""}>${l} (${v === "all" ? nEx + nLt : v === "exam" ? nEx : nLt})</option>`).join("")}</select></label>
+      <label class="field" style="flex:1;min-width:180px">Phạm vi<select id="m-upto"><option value="">Cả môn</option>${(s.lessons || []).filter((l) => !l.extra).map((l) => `<option value="${l.id}">Từ đầu tới ${esc(l.name)}</option>`).join("")}</select></label>
+    </div>
+    <div class="row" style="align-items:end">
+      <label class="field" style="flex:1;min-width:180px">Chọn câu<select id="m-pref">${MOCK_PREF.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
+      <label class="field" style="width:110px">Số câu<input type="number" id="m-n" min="5" max="200" value="${def}"></label>
+      <label class="field" style="width:110px">Phút<input type="number" id="m-min" min="1" max="300" value="${def}"></label>
+    </div>
+    <button class="btn red big">⏱ Phát đề</button>
+  </form>
+  ${hist.length ? `<section class="panel stack"><p class="eyebrow">Các lần thi thử</p>${hist.slice(0, 8).map((h) => `<div class="row between mock-h"><span>${fmtShort(h.at)} · ${h.n} câu · ${Math.round(h.usedMs / MIN)}/${h.mins} phút${h.blank ? ` · bỏ trống ${h.blank}` : ""}</span><b class="mono" style="color:${h.score >= 8 ? "var(--ecg)" : h.score >= 5 ? "var(--warn)" : "var(--alarm)"}">${h.score.toFixed(1)}/10</b></div>`).join("")}</section>` : ""}`;
+}
+function mockExam() {
+  const M = S.mock, it = M.items[M.i], q = mockQ(it);
+  const done = M.items.filter((x) => M.ans[x.id]).length, left = M.endsAt - Date.now();
+  const grid = M.items.map((x, j) => `<button class="mock-cell ${M.ans[x.id] ? "on" : ""} ${M.flag[x.id] ? "flag" : ""} ${j === M.i ? "cur" : ""}" data-act="mock-go" data-i="${j}" aria-label="Câu ${j + 1}">${j + 1}</button>`).join("");
+  const body = !q ? `<p class="muted">Đang tải câu…</p>` : `
+    <div class="row between"><span class="eyebrow">Câu ${M.i + 1}/${M.items.length}</span><button class="btn small ${M.flag[it.id] ? "amber" : "ghost"}" data-act="mock-flag">🚩 ${M.flag[it.id] ? "Bỏ đánh dấu" : "Đánh dấu xem lại"}</button></div>
+    <div class="stem">${qFront(q)}</div>
+    <div class="opts">${q.options.map((o) => `<button class="opt ${M.ans[it.id] === o.k ? "pick" : ""}" data-act="mock-pick" data-k="${esc(o.k)}"><span class="k">${esc(o.k)}</span><span>${esc(o.t)}</span></button>`).join("")}</div>
+    <div class="row between"><button class="btn ghost" data-act="mock-go" data-i="${M.i - 1}" ${M.i ? "" : "disabled"}>← Câu trước</button><button class="btn" data-act="mock-go" data-i="${M.i + 1}" ${M.i + 1 < M.items.length ? "" : "disabled"}>Câu sau →</button></div>
+    <p class="kbd">Phím tắt: A–${esc(q.options[q.options.length - 1].k)} chọn · ←/→ chuyển câu</p>`;
+  return `<div class="row between mock-top"><div><p class="eyebrow">Thi thử · ${esc(S.subjects[M.code]?.name || M.code)}</p><h2>Đã làm ${done}/${M.items.length}</h2></div><b class="mock-clock mono ${left < 5 * MIN ? "low" : ""}">${mmss(left)}</b></div>
+  <section class="panel qcard" id="mock-q">${body}</section>
+  <section class="panel stack"><div class="mock-grid">${grid}</div>
+    <p class="note">Ô sáng = đã chọn · 🚩 viền vàng = đánh dấu xem lại.</p>
+    <div class="row"><button class="btn red" data-act="mock-submit">Nộp bài</button><button class="btn ghost" data-act="mock-quit">Bỏ đề</button></div></section>`;
+}
+function mockResult() {
+  const M = S.mock, R = M.result, code = M.code;
+  const col = (x) => x >= 0.8 ? "var(--ecg)" : x >= 0.5 ? "var(--warn)" : "var(--alarm)";
+  const rows = Object.entries(R.by).map(([l, [r, n]]) => ({ l, r, n, p: r / n })).sort((a, b) => a.p - b.p || b.n - a.n);
+  const verdict = R.score >= 9 ? "Điểm này đi thi thật là được khen. Đừng chủ quan." : R.score >= 7 ? "Khá. Bài đỏ bên dưới là chỗ còn hở." : R.score >= 5 ? "Qua môn sát nút. Còn nhiều bài phải vá." : "Trượt. Bệnh nhân không chờ được đâu, ôn lại các bài đỏ ngay.";
+  const wrongIds = R.wrong.filter((id) => S.questions[code]?.[id]);
+  const review = M.items.map((it, j) => ({ it, j, q: mockQ(it) })).filter((x) => x.q && M.ans[x.it.id] !== x.q.answer);
+  return `<h1>${M.auto ? "⏰ Hết giờ · " : ""}${R.score.toFixed(1)}/10</h1>
+  <section class="panel stack">
+    <p class="mono" style="font-size:22px">${R.right}/${R.n} đúng${R.blank ? ` · bỏ trống ${R.blank}` : ""} · ${Math.max(1, Math.round(M.usedMs / MIN))}/${M.mins} phút</p>
+    <p>${verdict}</p>
+    <p class="note">Câu đã chọn mà sai đã vào Thắp nhang. Câu bỏ trống tính sai nhưng không đổi lịch ôn.</p>
+    <div class="row">${wrongIds.length ? `<button class="btn red" data-act="mock-redo">Luyện lại ${wrongIds.length} câu chưa đúng</button>` : ""}<button class="btn" data-act="mock-new">Thi đề mới</button></div>
+  </section>
+  <section class="panel stack"><p class="eyebrow">Theo bài · yếu nhất trước</p>
+    ${rows.map((x) => `<div class="mock-les"><span>${esc(lessonName(code, x.l))}</span><b class="mono" style="color:${col(x.p)}">${x.r}/${x.n}</b><span class="progress"><i style="width:${Math.round(x.p * 100)}%;background:${col(x.p)}"></i></span></div>`).join("")}
+  </section>
+  ${review.length ? `<section class="panel stack"><p class="eyebrow">Câu sai / bỏ trống (${review.length})</p>${review.map(({ it, j, q }) => `<details class="mock-rv"><summary><b>Câu ${j + 1}</b> · ${esc(lessonName(code, q.lesson))}${M.ans[it.id] ? "" : " · bỏ trống"}</summary>
+      <div class="stem">${qFront(q)}</div>
+      <div class="opts">${q.options.map((o) => `<div class="opt ${o.k === q.answer ? "right" : o.k === M.ans[it.id] ? "wrong" : "faded"}"><span class="k">${esc(o.k)}</span><span>${esc(o.t)}</span></div>`).join("")}</div>
+      ${q.explanation ? `<div class="explain">${esc(q.explanation)}</div>` : ""}${q.aiAnswer ? `<p class="note">⚠ Đáp án câu này do AI giải.</p>` : ""}</details>`).join("")}</section>` : ""}`;
+}
+/* ------------------------------------------------------------------ */
 /* VIEW: Nghĩa trang                                                   */
 /* ------------------------------------------------------------------ */
 function graveLit(g) {
@@ -3314,6 +3507,16 @@ document.addEventListener("click", async (ev) => {
     case "end-practice": if (S.practice.answeredCount) { S.practice.done = true; render(); } else { S.practice = { code: S.practice.code, kind: S.practice.kind === "exam" ? "exam" : "anki" }; render(); } window.scrollTo({ top: 0 }); break;
     case "restart-practice": S.practice = { code: S.practice.code, lesson: S.practice.lesson, kind: S.practice.kind === "exam" ? "exam" : "anki" }; render(); break;
     case "redo-source": redoSource(d.code, d.src, d.f); break;
+    case "mock-pick": mockPickAns(d.k); break;
+    case "mock-go": mockGo(+d.i); break;
+    case "mock-flag": { const M = S.mock, id = M.items[M.i].id; if (M.flag[id]) delete M.flag[id]; else M.flag[id] = 1; mockSave(); render(); break; }
+    case "mock-submit": { const M = S.mock, blank = M.items.filter((x) => !M.ans[x.id]).length, fl = Object.keys(M.flag).length;
+      if (!el.dataset.confirm) { el.dataset.confirm = "1"; el.textContent = blank || fl ? `Còn ${blank} câu trống${fl ? `, ${fl} câu đánh dấu` : ""}. Bấm lần nữa để nộp` : "Chắc chưa? Bấm lần nữa để nộp"; return; }
+      mockSubmit(); break; }
+    case "mock-quit": if (!el.dataset.confirm) { el.dataset.confirm = "1"; el.textContent = "Bỏ đề, không chấm? Bấm lần nữa"; return; } S.mock = null; mockSave(); render(); break;
+    case "mock-resume": S.subject = S.mock.code; go("mock"); break;
+    case "mock-new": S.mock = null; mockSave(); render(); break;
+    case "mock-redo": { const M = S.mock; startPractice(M.code, "", "all", M.result.wrong.length, "all", 0, "rand", new Set(M.result.wrong)); break; }
     case "start-review": startReview(d.code); break;
     case "flip": { S.review.flipped = true; render(); const it = S.review.queue[0], q = it && S.questions[it.code]?.[it.id];
       if (q && !isAnki(q) && !isCase(q) && weakExp(q) && S.sample) explainQuestion(it.code, it.id, null); break; }
@@ -3360,6 +3563,7 @@ document.addEventListener("submit", async (ev) => {
   const k = f.dataset.form;
   if (k === "ask") { const v = $("#ask-in")?.value || ""; askSend(v); return; }
   if (k === "start-practice") startPractice($("#p-code").value, $("#p-lesson").value, $("#p-mode").value, Math.max(1, Math.min(300, +$("#p-n").value || 20)), $("#p-kind").value, +$("#p-prio").value, $("#p-order")?.value || "rand");
+  if (k === "mock-start") mockStart($("#m-code").value, $("#m-src").value, Math.max(5, Math.min(200, +$("#m-n").value || 60)), Math.max(1, Math.min(300, +$("#m-min").value || 60)), $("#m-pref").value, $("#m-upto").value);
   if (k === "reader-search") { S.reader.q = $("#r-q").value.trim(); render(); }
   if (k === "import") runImport(f);
   if (k === "er") buildCase($("#e-code").value, $("#e-lesson").value);
@@ -3387,6 +3591,12 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && ev.target.id === "st-ask-in") { ev.preventDefault(); stAskSend(); return; }
   if (ev.target.matches("input, textarea, select") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const key = ev.key;
+  if (S.tab === "mock" && mockLive() && S.mock.code === S.subject) {
+    const q = mockQ(S.mock.items[S.mock.i]);
+    if (q?.options?.some((o) => o.k === key.toUpperCase())) { ev.preventDefault(); mockPickAns(key.toUpperCase()); }
+    else if (key === "ArrowRight" || key === "ArrowLeft") { ev.preventDefault(); mockGo(S.mock.i + (key === "ArrowRight" ? 1 : -1)); }
+    return;
+  }
   if ((S.tab === "practice" || S.tab === "cases") && S.practice?.items && !S.practice.done) {
     const P = S.practice;
     if (!P.answered) {
@@ -4248,6 +4458,7 @@ pmRender();
 async function boot() {
   try { const t = localStorage.getItem("pt.tab"); if (t && TABS.some(([id]) => id === t)) S.tab = t; } catch {}
   loadRun();
+  mockLoad();
   render();
   const [db, sample] = await Promise.all([window.claude?.use("db") ?? null, window.claude?.use("sample") ?? null]);
   S.sample = sample;
