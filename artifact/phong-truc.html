@@ -1855,6 +1855,8 @@ function practiceSetup() {
   const lessonsWithQ = exFirst(s.lessons || []).filter((l) => list.some((q) => q.lesson === l.id));
   const sources = exam && !lt ? Object.entries(list.reduce((m, q) => { const k = q.source || "Không rõ nguồn"; (m[k] ||= []).push(q); return m; }, {}))
     .sort((a, b) => Math.max(...b[1].map((q) => q.year || 0)) - Math.max(...a[1].map((q) => q.year || 0))) : [];
+  const withImg = exam && !lt ? list.filter((q) => q.img) : [];
+  if (withImg.length >= 2) sources.unshift([IMG_SRC, withImg]);
   const nRep = exam ? list.filter((q) => repN(q) >= 2).length : 0;
   return head + `
   ${sources.length ? `<section class="panel stack"><p class="eyebrow">Làm lại nguyên đề · mới nhất trước</p><div class="cases">${sources.map(([src, qq]) => {
@@ -1915,10 +1917,13 @@ function startDeck(code, lesson, only = null, label = "") {   // only: Set id th
   render();
   window.scrollTo({ top: 0 });
 }
-/* Làm lại nguyên một đề cũ, giữ thứ tự câu như trong đề. */
+/* Làm lại nguyên một đề cũ, giữ thứ tự câu như trong đề. IMG_SRC = mọi câu đề cũ có hình, gom theo bài. */
+const IMG_SRC = "🖼 Tổng hợp câu có hình";
 function redoSource(code, src) {
-  const items = qs(code).filter((q) => !isAnki(q) && (q.source || "Không rõ nguồn") === src)
-    .sort((a, b) => ((a.n || 0) - (b.n || 0)) || ((a.createdAt || 0) - (b.createdAt || 0))).map((q) => ({ id: q.id, code }));
+  const img = src === IMG_SRC, les = (S.subjects[code]?.lessons || []).map((l) => l.id);
+  const items = qs(code).filter((q) => !isAnki(q) && !isCase(q) && !String(q.id).startsWith("lt_") && (img ? q.img : (q.source || "Không rõ nguồn") === src))
+    .sort((a, b) => img ? (les.indexOf(a.lesson) - les.indexOf(b.lesson)) || String(a.source).localeCompare(String(b.source)) || ((a.n || 0) - (b.n || 0))
+      : ((a.n || 0) - (b.n || 0)) || ((a.createdAt || 0) - (b.createdAt || 0))).map((q) => ({ id: q.id, code }));
   if (!items.length) return;
   S.subject = code;
   stashRun();
