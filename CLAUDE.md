@@ -129,6 +129,8 @@ Trang không nhúng thêm được thì gói môn (đầu ra `live-data.js add` 
 `xpack/<CODE>_<i>` = `{j: khúc JSON ~60k ký tự}`, `xpack/<CODE>` = `{v, parts, media: {tên hình: "/_blob/<md5>"}}`,
 `xpack/index` = `{codes: [...]}`; hình thẻ là data URI ở `pgimg/<md5>`. Trang (`loadXPacks`) đọc sau pt-data và thay gói nhúng cùng mã;
 đổi `v` mỗi lần ghi lại để máy bỏ bản IndexedDB cũ. TK0055 đang nạp kiểu này (18/12/2026).
+Truyện cũng nạp được kiểu này (`loadXStories`): `xstory/<môn>_<i>` = `{j}`, `xstory/<môn>` = `{v, parts}`, `xstory/index` = `{codes}`;
+đầu ra `build-stories.js` + `map-story-cards.js` (không cần `live-data.js story`). Truyện TK (`tk`) nạp kiểu này; hình dùng lại `/_blob` của hình thẻ trong xpack.
 
 ## D. Nhập truyện ôn (tab "Đọc truyện")
 
