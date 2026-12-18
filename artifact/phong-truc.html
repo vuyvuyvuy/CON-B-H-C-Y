@@ -3477,6 +3477,25 @@ async function loadXPacks() {
     richCache.clear?.(); onData();
   } catch (e) { console.warn("xpack", e); }
 }
+/* Truyện nạp qua kho db (khi trang đã sát 16 MB): xstory/index {codes}, xstory/<code> {v, parts}, xstory/<code>_<i> {j: khúc JSON}.
+   Cùng dạng S.stories[code] như truyện nhúng; bản nhúng cùng mã bị thay. Đổi v mỗi lần ghi lại để máy bỏ bản IndexedDB cũ. */
+async function loadXStories() {
+  try {
+    const ix = await S.db.doc("xstory/index").get(); if (!ix.exists) return;
+    for (const code of ix.data().codes || []) {
+      const meta = await S.db.doc("xstory/" + code).get(); if (!meta.exists) continue;
+      const { v, parts } = meta.data(); const ck = `xstory:${code}:${v}`;
+      let s = await idbGet(ck);
+      if (!s) {
+        const snaps = await Promise.all(Array.from({ length: parts }, (_, i) => S.db.doc(`xstory/${code}_${i}`).get()));
+        s = JSON.parse(snaps.map((x) => x.data().j).join(""));
+        idbPut(ck, s).catch(() => {});
+      }
+      S.stories = { ...S.stories, [code]: s }; stLoad(code);
+    }
+    onData();
+  } catch (e) { console.warn("xstory", e); }
+}
 function loadInline() {
   const el = document.getElementById("pt-data"); if (!el) return false;
   try {
@@ -4283,7 +4302,7 @@ async function boot() {
     return;
   }
   S.db = db; pgFlush();
-  loadPacks(); loadXPacks();
+  loadPacks(); loadXPacks(); loadXStories();
   loadRunRemote();
   db.collection("subjects").onSnapshot((snap) => {
     const m = {};
