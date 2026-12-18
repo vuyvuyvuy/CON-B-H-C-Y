@@ -47,3 +47,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-18 · SPK0052 · Thẻ Anki GĐ2 (san17_006 + mẹo 16 thẻ): con so 50 phút (slide 60); sửa giải thích câu đề cũ tương ứng.
 - 2026-12-18 · SPK0052 · Thêm 4 câu có hình bị sót của GK Y23 (28/11/2026) (dc_san_c813–c816), ảnh lên asset + nhúng data URI.
 - 2026-12-18 · SPK0052 · Đề cũ có hình: thêm 19 câu bị sót (Y2018 CK Ca1/Ca2, Y2019 LT, Y2017 lần 1, Y2016, CK Y16; dc_san_c817–c835), gắn hình cho 5 câu đã có.
+- 2026-12-18 · SPK0052 · Nhập đề Y2019 (Y6) Giữa kì đợt 5 – Sản và Phụ: 33 câu (dc_san_c836–c868), 8 câu có hình; bỏ 7 câu Sản cần hình mà file không còn hình.
