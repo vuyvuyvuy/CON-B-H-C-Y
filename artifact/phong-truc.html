@@ -612,7 +612,9 @@ const pgImg = (u, attrs) => { const id = pgId(u); if (!id) return `<img src="${u
 const qImg = (q) => (typeof q.img === "string" && /^\/_blob\/[0-9a-f]+$/.test(q.img) ? (S.media?.[q.img] || !pgId(q.img) ? `<img class="qimg" src="${S.media?.[q.img] || q.img}" alt="Hình minh họa">` : pgImg(q.img, 'class="qimg" alt="Hình minh họa"')) : "");
 /* Hình kèm lời giải (đề cũ có ảnh slide/sách giải thích): q.eimg = ["/_blob/<id>"], ảnh nằm ở db pgimg/<id> */
 const eImg = (q) => (Array.isArray(q.eimg) ? q.eimg.filter(pgId).map((u) => pgImg(u, 'class="qimg" loading="lazy" alt="Hình giải thích"')).join("") : "");
-const qFront = (q) => isAnki(q) ? rich(q.front) : esc(q.stem) + qImg(q);
+/* Thẻ làm từ câu đề (x_…) không có img riêng thì mượn hình của câu gốc. */
+const imgOf = (q) => q.img ? q : (String(q.id).startsWith("x_") && q.forQ?.[0] && Object.values(S.questions || {}).map((m) => m?.[q.forQ[0]]).find(Boolean)) || q;
+const qFront = (q) => (isAnki(q) ? rich(q.front) : esc(q.stem)) + qImg(imgOf(q));
 /* Thẻ Anki có câu "bựa" (fun, **đậm** = keyword) thì hiện câu bựa trước, bản gốc gập lại bên dưới (mở sẵn nếu có hình). */
 const funHTML = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<mark>$1</mark>");
 /* Mẹo nhớ (meo): dòng riêng dưới câu bựa, chủ yếu cho thẻ liệt kê. */
@@ -1803,7 +1805,7 @@ function xcardMake(code, qid) {
   const q = S.questions[code]?.[qid]; if (!q?.explanation) return;
   const right = (q.options || []).find((o) => o.k === q.answer)?.t || q.answer || "";
   const now = Date.now();
-  saveQuestion(code, { id: "x_" + qid, kind: "anki", rel: true, forQ: [qid], lesson: q.lesson,
+  saveQuestion(code, { id: "x_" + qid, kind: "anki", rel: true, forQ: [qid], lesson: q.lesson, ...(q.img ? { img: q.img } : {}),
     front: esc(q.stem), back: `<b>${esc(right)}</b><br>${esc(q.explanation).replace(/\n/g, "<br>")}`,
     createdAt: now, thap: now, card: newCard(now) });
   toast("Đã làm thẻ từ phần giải thích, nằm trong Thắp nhang.");
