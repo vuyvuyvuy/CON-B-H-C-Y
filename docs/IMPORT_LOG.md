@@ -50,3 +50,4 @@ Chỉ ghi số lượng và tên đề, không chép nội dung câu hỏi.
 - 2026-12-18 · SPK0052 · Nhập đề Y2019 (Y6) Giữa kì đợt 5 – Sản và Phụ: 33 câu (dc_san_c836–c868), 8 câu có hình; bỏ 7 câu Sản cần hình mà file không còn hình.
 - 2026-12-18 · SPK0052 · Đề Y6 giữa kì đợt 5: thêm nốt 7 câu Sản cần hình (file gốc không còn hình), dc_san_c869–c875; đề đủ 40 câu.
 - 2026-12-18 · SPK0052 · Vẽ hình minh hoạ cho 7 câu Y6 mất hình (c869–c875).
+- 2026-12-18 · SPK0052 · Vẽ băng CTG minh hoạ: thêm 3 câu CTG đề nhớ (c876–c878), gắn hình 5 câu CTG cũ.
