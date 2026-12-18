@@ -569,12 +569,12 @@ function rich(html) {
       if (c.nodeType !== 1 || !RICH_OK.has(c.tagName)) { c.replaceWith(document.createTextNode(c.textContent || "")); continue; }
       const src = c.tagName === "IMG" ? c.getAttribute("src") : null;
       for (const a of [...c.attributes]) c.removeAttribute(a.name);
-      if (c.tagName === "IMG") { if (src && /^media\/[\w.\-]+$/.test(src)) { let u = S.media[src.slice(6)]; if (typeof u === "string" && u.startsWith("/_blob/")) u = S.media[u] || u; c.setAttribute("src", u || src); c.setAttribute("alt", ""); c.setAttribute("loading", "lazy"); } else { c.remove(); continue; } }
+      if (c.tagName === "IMG") { if (src && /^media\/[\w.\-]+$/.test(src)) { let u = S.media[src.slice(6)]; if (typeof u === "string" && u.startsWith("/_blob/")) u = S.media[u] || u; const pid = typeof u === "string" && pgId(u); if (pid) { c.setAttribute("data-pgid", pid); c.setAttribute("onerror", "pgErr(this)"); const d = pgData(pid); if (d) c.setAttribute("src", d); } else c.setAttribute("src", u || src); c.setAttribute("alt", ""); c.setAttribute("loading", "lazy"); } else { c.remove(); continue; } }
       clean(c);
     }
   };
   const root = doc.body.firstChild; clean(root);
-  const out = root.innerHTML; richCache.set(html, out); return out;
+  const out = root.innerHTML; if (!out.includes("data-pgid")) richCache.set(html, out); return out;
 }
 const isAnki = (q) => q?.kind === "anki";
 /* Thẻ bổ sung (rel): không thuộc bộ Anki để học, chỉ hiện ở "thẻ liên quan" của câu ghi trong forQ; vào Thắp nhang khi được chọn. */
@@ -3448,6 +3448,35 @@ function ingestCases(code, cz, cards) {
   }
   S.cases[code] = byL;
 }
+function ingestPack(p) {
+  const cards = {}; for (const c of p.cards || []) cards[c.id] = c;
+  if (p.cases) ingestCases(p.code, p.cases, cards);
+  const notes = {};
+  for (const [lesson, pages] of Object.entries(p.notes || {})) { const key = `inline:${p.code}:${lesson}`; notes[lesson] = key; S.notesCache[key] = pages; if (p.pdf?.[lesson]) S.notesPdf[key] = p.pdf[lesson]; else delete S.notesPdf[key]; }
+  S.pack[p.code] = { cards, notes };
+  rebuild(p.code);
+}
+/* Môn nạp sau (trang đã sát 16 MB, không nhúng thêm được): gói môn nằm trong db "xpack/<CODE>" (meta {v, parts, media})
+   + "xpack/<CODE>_<i>" ({j: từng khúc JSON}); hình thẻ là "/_blob/<id>" với ảnh ở db pgimg/<id>. Gói db thay gói nhúng cùng mã.
+   Bản sao để trong IndexedDB theo v để lần sau mở nhanh. */
+async function loadXPacks() {
+  try {
+    const ix = await S.db.doc("xpack/index").get(); if (!ix.exists) return;
+    for (const code of ix.data().codes || []) {
+      const meta = await S.db.doc("xpack/" + code).get(); if (!meta.exists) continue;
+      const { v, parts, media } = meta.data(); const ck = `xpack:${code}:${v}`;
+      let p = await idbGet(ck);
+      if (!p) {
+        const snaps = await Promise.all(Array.from({ length: parts }, (_, i) => S.db.doc(`xpack/${code}_${i}`).get()));
+        p = JSON.parse(snaps.map((x) => x.data().j).join(""));
+        idbPut(ck, p).catch(() => {});
+      }
+      Object.assign(S.media, media || {});
+      ingestPack(p);
+    }
+    richCache.clear?.(); onData();
+  } catch (e) { console.warn("xpack", e); }
+}
 function loadInline() {
   const el = document.getElementById("pt-data"); if (!el) return false;
   try {
@@ -3455,14 +3484,7 @@ function loadInline() {
     S.media = data.media || {};
     S.stories = data.stories || {}; for (const c in S.stories) stLoad(c);
     S.osce = data.osce || {}; for (const c in S.osce) osLoad(c);
-    for (const p of data.packs || []) {
-      const cards = {}; for (const c of p.cards || []) cards[c.id] = c;
-      if (p.cases) ingestCases(p.code, p.cases, cards);
-      const notes = {};
-      for (const [lesson, pages] of Object.entries(p.notes || {})) { const key = `inline:${p.code}:${lesson}`; notes[lesson] = key; S.notesCache[key] = pages; if (p.pdf?.[lesson]) S.notesPdf[key] = p.pdf[lesson]; }
-      S.pack[p.code] = { cards, notes };
-      rebuild(p.code);
-    }
+    for (const p of data.packs || []) ingestPack(p);
   } catch (e) { console.warn("inline", e); S.casesErr = "dữ liệu nhúng hỏng: " + (e.message || e); }
   S.packsLoaded = true;
   onData();
@@ -4261,7 +4283,7 @@ async function boot() {
     return;
   }
   S.db = db; pgFlush();
-  loadPacks();
+  loadPacks(); loadXPacks();
   loadRunRemote();
   db.collection("subjects").onSnapshot((snap) => {
     const m = {};

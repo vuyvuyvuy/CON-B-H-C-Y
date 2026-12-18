@@ -123,6 +123,13 @@ Mọi file tải về/giải nén để trong thư mục riêng của scratchpad
 9. Publish: `Artifact` publish `url` = link ở trên, `file_path` = `out.html` (+ `files` cho `pg/*.webp` mới).
    Không truyền `capabilities` (giữ nguyên). Mở trang kiểm tra môn mới hiện đủ bài, thẻ, ca.
 
+## C'. Môn nạp qua kho db (xpack) – khi trang đã sát 16 MB
+
+Trang không nhúng thêm được thì gói môn (đầu ra `live-data.js add` cho 1 môn: `{code, cards, cases, notes, pdf?}`) ghi vào db:
+`xpack/<CODE>_<i>` = `{j: khúc JSON ~60k ký tự}`, `xpack/<CODE>` = `{v, parts, media: {tên hình: "/_blob/<md5>"}}`,
+`xpack/index` = `{codes: [...]}`; hình thẻ là data URI ở `pgimg/<md5>`. Trang (`loadXPacks`) đọc sau pt-data và thay gói nhúng cùng mã;
+đổi `v` mỗi lần ghi lại để máy bỏ bản IndexedDB cũ. TK0055 đang nạp kiểu này (18/12/2026).
+
 ## D. Nhập truyện ôn (tab "Đọc truyện")
 
 Đầu vào: thư mục `<môn>/` gồm `manifest.json` (subject, series, books[{file, title, chapters}]), `q00.md` (giới thiệu),
