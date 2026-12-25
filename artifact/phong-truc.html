@@ -86,6 +86,8 @@ main { padding-block: 22px 60px; display: grid; gap: 18px; }
 .yr input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .yr small { font: 500 12px var(--font-mono); color: var(--muted); }
 .yr.none { opacity: .45; }
+.rt-yrs { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.rt-yrs > .btn { justify-self: start; max-width: 100%; min-height: 36px; text-align: left; }
 .yr:has(input:checked) { background: color-mix(in srgb, var(--ecg) 18%, transparent); border-color: var(--ecg); color: var(--ecg); opacity: 1; }
 .yr:has(input:checked) small { color: inherit; }
 .yr:has(input:focus-visible) { outline: 2px solid var(--spo2); outline-offset: 2px; }
@@ -1566,7 +1568,7 @@ const rtDayLabel = (P, d) => d === 0 ? "Hôm nay" : d === 1 ? "Ngày mai · " + 
 function rtStepBtn(code, l, x) {
   const ok = x.done >= x.n;
   const lab = x.k === "read" ? (ok ? "Đọc lại" : x.done ? "Đọc tiếp" : "Đọc") : x.k === "notes" ? "Mở" : ok ? "Ôn lại" : x.done ? "Làm tiếp" : "Bắt đầu";
-  return `<button class="btn small ${ok ? "ghost" : "red"}" data-act="rt-go" data-code="${code}" data-l="${l.id}" data-k="${x.k}">${lab}</button>`;
+  return `<button class="btn small ${ok ? "ghost" : "red"}" data-act="rt-go" data-code="${code}" data-l="${l.id}" data-k="${x.k}" data-step="1">${lab}</button>`;
 }
 function rtNext(P) {   // bước kế tiếp duy nhất: trả nợ ôn trước, rồi bài đang học, rồi đề cũ
   if (P.ankiDue.length) return { t: `Ôn ${P.ankiDue.length} thẻ đến hạn`, sub: "Trả nợ trước, học mới sau: thẻ để quá hạn là quên.", act: `data-act="rt-due" data-code="${P.code}"` };
@@ -1583,6 +1585,17 @@ function rtNext(P) {   // bước kế tiếp duy nhất: trả nợ ôn trướ
     const x2 = l2?.steps.find((x) => x.opt && x.done < x.n);
     if (x2) return { t: `Làm thêm: Bài ${l2.no} · ${x2.icon} ${x2.label.replace(" (tuỳ chọn)", "")}`, sub: `${esc(l2.name)} · còn sức thì làm, củng cố thêm.`, act: `data-act="rt-go" data-code="${P.code}" data-l="${l2.id}" data-k="${x2.k}"` }; }
   return { t: "Hết việc hôm nay 🎉", sub: P.examWrong ? `Muốn thêm thì làm lại ${P.examWrong} câu đề từng sai.` : "Mọi bài và đề đã làm. Nghỉ cho não ghi nhớ.", act: P.examWrong ? `data-act="rt-exwrong" data-code="${P.code}"` : "", calm: true };
+}
+/* Bước "Đề cũ của bài": số câu và hàng năm thi theo các năm đang chọn (dùng chung với mục Đề cũ). Tiến độ cả bài vẫn tính đủ mọi năm. */
+const yearName = (y) => y || "không rõ năm";
+function rtExam(code, lid) {
+  const list = examList(code).filter((q) => !isCase(q)), ys = examYears(list), years = S.exYears?.[code] || [];
+  const inY = list.filter((q) => q.lesson === lid && (!years.length || ys[q.id].some((y) => years.includes(y))));
+  return { list, years, inY, n: inY.length, done: inY.filter((q) => q.seen).length };
+}
+function rtYears(code, lid, E) {
+  const box = yearPicker(code, E.list, lid); if (!box) return "";
+  return `<div class="rt-yrs"><button class="btn small ghost" data-act="rt-years" aria-expanded="${!!S.rtYr}">📅 Năm thi: <b>${E.years.length ? E.years.map(yearName).join(", ") : "Mọi năm"}</b> ${S.rtYr ? "▴" : "▾"}</button>${S.rtYr ? box : ""}</div>`;
 }
 function viewRoute() {
   const P = routePlan(S.subject);
@@ -1611,11 +1624,13 @@ function viewRoute() {
     const isCur = l.id === P.left[0]?.id, isOpen = l.id === open;
     const dayHdr = !l.done && P.examAt && l.slot !== lastSlot ? `<p class="rt-day ${l.slot === 0 ? "today" : ""}">${rtDayLabel(P, l.slot)}</p>` : "";
     if (!l.done && P.examAt) lastSlot = l.slot;
-    const steps = l.steps.map((x, i) => {
-      const ok = x.done >= x.n, pc = Math.round(x.done / x.n * 100);
-      return `<div class="rt-step ${ok ? "ok" : l.cur === x ? "now" : ""} ${x.opt ? "opt" : ""}"><span class="n">${ok ? "✓" : x.opt ? "+" : i + 1}</span>
+    const steps = !isOpen ? "" : l.steps.map((x, i) => {
+      const E = x.k === "exam" ? rtExam(P.code, l.id) : null, cur = l.cur === x;
+      if (E?.years.length) x = { ...x, n: E.n, done: E.done };
+      const ok = x.n > 0 && x.done >= x.n, pc = Math.round(x.done / x.n * 100);
+      return `<div class="rt-step ${ok ? "ok" : cur ? "now" : ""} ${x.opt ? "opt" : ""}"><span class="n">${ok ? "✓" : x.opt ? "+" : i + 1}</span>
         <div style="min-width:0"><p><b>${x.icon} ${x.label}</b></p><p class="note">${x.k === "notes" ? (ok ? "đã đọc" : "đọc 1 lượt, xong bấm ✓") : `${x.done}/${x.n} ${x.unit}`}</p>${x.n > 1 ? `<div class="rt-bar"><i style="width:${pc}%"></i></div>` : ""}</div>
-        <div class="row" style="gap:6px;flex-wrap:nowrap">${x.k === "notes" ? `<button class="btn small ghost" data-act="rt-readmark" data-code="${P.code}" data-l="${l.id}" title="Đánh dấu đã đọc">${ok ? "↺" : "✓"}</button>` : ""}${rtStepBtn(P.code, l, x)}</div></div>`;
+        <div class="row" style="gap:6px;flex-wrap:nowrap">${x.k === "notes" ? `<button class="btn small ghost" data-act="rt-readmark" data-code="${P.code}" data-l="${l.id}" title="Đánh dấu đã đọc">${ok ? "↺" : "✓"}</button>` : ""}${E && !x.n ? "" : rtStepBtn(P.code, l, x)}</div>${E ? rtYears(P.code, l.id, E) : ""}</div>`;
     }).join("");
     return `${dayHdr}<div class="rt-l ${l.done ? "done" : isCur ? "cur" : ""} ${k === P.lessons.length - 1 ? "last" : ""}" id="rt-${l.id}">
       <span class="rt-dot">${l.done ? "✓" : l.no}</span>
@@ -1642,10 +1657,12 @@ function viewRoute() {
       <div class="row" style="gap:6px;flex-wrap:nowrap">${P.ankiDue.length ? `<button class="btn small" data-act="rt-due" data-code="${P.code}">Thẻ</button>` : ""}${P.thap.length ? `<button class="btn small amber" data-act="rt-thap" data-code="${P.code}">Câu sai</button>` : ""}</div></div>
     <p class="note">Tuần cuối không học bài mới: chỉ làm đề nguyên bộ (mục Đề cũ) và ôn lại chỗ sai.</p></section>`;
 }
-function rtGo(code, lid, k) {
+function rtGo(code, lid, k, step = false) {   // step: bấm từ chính bước đó; làm hết các năm đã chọn thì ôn lại, còn nút "việc kế tiếp" thì đi tiếp câu của năm khác
   const l = rtLesson(code, (S.subjects[code]?.lessons || []).find((x) => x.id === lid) || { id: lid }, qsAll(code).filter((q) => q.lesson === lid && !q.deleted && !isRel(q)), 0);
   const x = l.steps.find((y) => y.k === k); if (!x) return;
-  if (k === "exam") { const left = x.n - x.done; return left ? startPractice(code, lid, "new", Math.min(15, left), "exam", 0, "new") : startPractice(code, lid, qs(code).some((q) => q.lesson === lid && q.wrong > 0 && !isAnki(q) && !isLT(q)) ? "wrong" : "all", 20, "exam"); }
+  if (k === "exam") { const E = rtExam(code, lid), nw = E.n - E.done;
+    if (E.years.length && (nw || step)) return startPractice(code, lid, nw ? "new" : E.inY.some((q) => q.wrong > 0) ? "wrong" : "all", nw ? Math.min(15, nw) : 20, "exam", 0, nw ? "new" : "rand", null, E.years);
+    const left = x.n - x.done; return left ? startPractice(code, lid, "new", Math.min(15, left), "exam", 0, "new") : startPractice(code, lid, qs(code).some((q) => q.lesson === lid && q.wrong > 0 && !isAnki(q) && !isLT(q)) ? "wrong" : "all", 20, "exam"); }
   if (k === "read") {   // đang đọc dở quyển của bài này thì mở đúng chỗ dở, không nhảy về đầu chương
     if (stPref.mode === "tb") { stPref.mode = "story"; stPrefSave(); }
     const pos = stState(x.go.sc).pos, mine = pos && S.stories[x.go.sc].books.some((b) => b.anki === lid && b.f === pos.b);
@@ -1942,7 +1959,7 @@ function yearPicker(code, list, lesson) {
   if (all.length < 2) return "";
   const inL = list.filter((q) => !lesson || q.lesson === lesson);
   const chip = (v, name, n, checked) => `<label class="yr ${n ? "" : "none"}"><input type="checkbox" data-act="p-year" value="${v}" ${checked ? "checked" : ""}>${name} <small>${n}</small></label>`;
-  return `<fieldset class="yrs"><legend>Năm thi (chọn được nhiều năm; số nhỏ là số câu)</legend>${chip("", "Mọi năm", inL.length, !on.length)}${all.map((y) => chip(y, y || "Không rõ năm", inL.filter((q) => ys[q.id].includes(y)).length, on.includes(y))).join("")}</fieldset>`;
+  return `<fieldset class="yrs" data-code="${code}"><legend>Năm thi (chọn được nhiều năm; số nhỏ là số câu)</legend>${chip("", "Mọi năm", inL.length, !on.length)}${all.map((y) => chip(y, y || "Không rõ năm", inL.filter((q) => ys[q.id].includes(y)).length, on.includes(y))).join("")}</fieldset>`;
 }
 /* Đổi bài / năm / lọc: vẽ lại hàng năm và số câu khớp, giữ nguyên các ô khác của form. */
 function syncYears(focus) {
@@ -3307,7 +3324,8 @@ document.addEventListener("click", async (ev) => {
     case "practice-subject": S.subject = d.code; go("anki"); break;
     case "sub": go(d.id); break;
     case "rt-open": S.rtOpen = (S.rtOpen ?? routePlan(S.subject)?.left[0]?.id) === d.id ? "" : d.id; render(); requestAnimationFrame(() => $("#rt-" + d.id)?.scrollIntoView({ block: "nearest" })); break;
-    case "rt-go": rtGo(d.code, d.l, d.k); break;
+    case "rt-go": rtGo(d.code, d.l, d.k, !!d.step); break;
+    case "rt-years": { S.rtYr = !S.rtYr; const top = scrollY; render(); scrollTo(0, top); break; }
     case "rt-readmark": { const all = { ...(S.stats.rtRead || {}) }, m = { ...(all[d.code] || {}) }; if (m[d.l]) delete m[d.l]; else m[d.l] = Date.now(); all[d.code] = m; S.stats.rtRead = all; saveStats(); render(); break; }
     case "rt-due": { const ids = qs(d.code).filter((q) => isAnki(q) && q.seen && isDue(q)); if (ids.length) startDeck(d.code, "", new Set(ids.map((q) => q.id)), "Thẻ đến hạn"); else toast("Không còn thẻ đến hạn."); break; }
     case "rt-thap": S.subject = d.code; go("review"); startReview(d.code); break;
@@ -3415,9 +3433,11 @@ document.addEventListener("change", async (ev) => {
   if (d.act === "p-code") { stashRun(); S.practice = { code: el.value }; render(); }
   if (el.id === "p-lesson" || el.id === "p-mode") { if (el.id === "p-lesson") S.practice = { ...S.practice, lesson: el.value }; syncYears(); }
   if (d.act === "p-year") {   // "Mọi năm" (value rỗng) = bỏ hết năm đã chọn
-    const code = $("#p-code").value, y = +el.value, on = (S.exYears ||= {})[code] || [];
+    const code = el.closest(".yrs").dataset.code, y = +el.value, on = (S.exYears ||= {})[code] || [];
     S.exYears[code] = el.value === "" ? [] : el.checked ? [...on, y].sort((a, b) => b - a) : on.filter((x) => x !== y);
-    syncYears(el.value);
+    try { localStorage.setItem("pt.exy", JSON.stringify(S.exYears)); } catch {}
+    if ($("#p-years")) syncYears(el.value);
+    else { const top = scrollY; render(); scrollTo(0, top); $(`.rt-yrs input[value="${el.value}"]`)?.focus({ preventScroll: true }); }   // đang ở Lộ trình
   }
   if (d.act === "reader-lesson") { S.reader = { ...S.reader, lesson: el.value, page: 1 }; render(); }
   if (d.act === "e-code") { S.er = { code: el.value }; loadSavedCase(el.value); render(); }
@@ -4358,6 +4378,7 @@ setInterval(() => {
 setInterval(() => { if (PM.open && PM.endAt) { pmSay(PM.phase === "focus" ? "focus" : PM.phase); pmRender(); } }, 60e3);
 pmRender();
 async function boot() {
+  try { S.exYears = JSON.parse(localStorage.getItem("pt.exy") || "{}") || {}; } catch {}
   try { const t = localStorage.getItem("pt.tab"); if (t && TABS.some(([id]) => id === t)) S.tab = t; } catch {}
   loadRun();
   render();
