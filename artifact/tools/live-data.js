@@ -3,7 +3,7 @@
 // lấy dữ liệu từ bản đang chạy, thay/thêm môn mới, rồi nhúng lại vào phong-truc.html.
 //
 //   node live-data.js extract <index.html tải về> <data.json>
-//       tách pt-data của bản đang chạy ra file JSON {media, packs}
+//       tách pt-data của bản đang chạy ra file JSON {media, packs, stories, osce, slides}
 //   node live-data.js add <data.json> <outDir> [media-map.json]
 //       thay/thêm các môn trong <outDir>/packs/index.json (đầu ra của build-pack.js / build-cases.js / pdf-notes.py)
 //       vào data.json; media-map.json (tên hình -> URL hoặc data URI) gộp vào data.media
@@ -48,7 +48,8 @@ if (cmd === 'extract') {
   const [page, dataF, out] = a;
   const json = fs.readFileSync(dataF, 'utf8').replace(/</g, '\\u003c');
   let html = fs.readFileSync(page, 'utf8').replace(TAG, '');
-  const at = html.indexOf('<script>'); if (at < 0) throw new Error('không thấy <script> trong trang');
+  const at = html.indexOf('<script>\n"use strict"'); if (at < 0) throw new Error('không thấy <script> "use strict" trong trang');
+  if (!/^<!DOCTYPE html>/i.test(html)) throw new Error('trang phải là tài liệu HTML đầy đủ (bắt đầu bằng <!DOCTYPE html>)');
   fs.writeFileSync(out, html.slice(0, at) + `<script type="application/json" id="pt-data">${json}</script>\n` + html.slice(at));
   const mb = fs.statSync(out).size / 1048576;
   console.log(`${out}: ${mb.toFixed(2)} MB${mb > 15.5 ? '  ⚠ sát giới hạn 16 MB: drop môn đã thi hoặc nén hình' : ''}`);

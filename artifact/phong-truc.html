@@ -1,4 +1,9 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
 <title>Phòng Trực Y4</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +32,12 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
 html, body { background: var(--bg); color: var(--fg); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden]:not([hidden="until-found" i]) { display: none !important; }
 body { font: 15px/1.55 var(--font-body); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -303,6 +313,31 @@ details.covers .qlist { margin: 8px 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 .qimg{display:block;max-width:min(100%,420px);height:auto;margin:10px 0;border-radius:6px;background:#fff}
 
+/* Slide ôn bài */
+.sl-list { display: grid; gap: 8px; }
+.sl-row { display: flex; align-items: center; gap: 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px 8px 8px; }
+.sl-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; text-align: left; }
+.sl-open img { width: 112px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; flex: none; background: var(--line); }
+.sl-open small { display: block; margin-top: 3px; }
+#sl { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 64px; min-width: 0; max-width: 100%; }
+.sl-top { display: flex; gap: 8px; align-items: center; }
+.sl-top select { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.sl-top .btn { white-space: nowrap; flex: none; }
+.sl-stage { aspect-ratio: 16/9; max-height: max(260px, calc(100dvh - 250px)); display: flex; align-items: center; justify-content: center; background: var(--panel); border-radius: 8px; overflow: hidden; touch-action: pan-y; }
+.sl-img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; -webkit-user-select: none; user-select: none; }
+.sl-end { padding: 20px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.sl-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.sl-nav .btn { min-height: 48px; }
+.sl-nav .btn:disabled { opacity: .35; }
+.sl-dots { width: 0; min-width: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 3px; }
+.sl-dots button { flex: none; width: 84px; aspect-ratio: 16/9; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: var(--panel-2); font-weight: 700; }
+.sl-dots button[aria-current="true"] { border-color: var(--ecg); }
+.sl-dots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#sl.full { position: fixed; inset: 0; z-index: 30; background: var(--bg); padding: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)); }
+#sl.full .sl-stage { flex: 1; min-height: 0; max-height: none; aspect-ratio: auto; }
+#sl.full .sl-dots { display: none; }
+@media (max-width: 560px) { .sl-stage:has(.sl-end) { aspect-ratio: auto; max-height: none; } .sl-open img { width: 84px; } }
+
 /* Pomodoro nổi ở góc, có Mèo Trực mỏ hỗn */
 #app { padding-bottom: 84px; }
 #pomo { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 25; font-size: 14px; }
@@ -499,7 +534,8 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .wb-cap { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 14px 14px 14px 2px; padding: 12px 14px; font-size: 17px; line-height: 1.45; min-height: 58px; }
 @media (prefers-reduced-motion: reduce) { .wb-in .wb-stroke, .wb-in .wb-txt { animation-duration: .01s; } .wb.talking .wb-pill .wb-body, .wb.talking .wb-mouth { animation: none; } }
 </style>
-
+</head>
+<body>
 <header>
   <div class="wrap">
     <span class="logo"><i>✚</i> PHÒNG TRỰC</span>
@@ -997,7 +1033,7 @@ function liveStreak() {
 /* Thanh trên cùng chỉ có thứ dùng chung mọi môn; đề cũ, tình huống, cấp cứu, nạp đề nằm trong từng môn. */
 const TABS = [["home", "Các môn"], ["review", "Thắp nhang"], ["ask", "Hỏi bài"], ["graves", "Nghĩa trang"]];
 const SUBTABS = [["route", "Lộ trình"], ["subject", "Bài học"], ["cases", "Tình huống"], ["exams", "Đề cũ"], ["lt", "Trắc nghiệm LT"], ["anki", "Thẻ Anki"]];
-const SUBVIEWS = ["route", "subject", "cases", "practice", "er", "import", "reader", "sread"];
+const SUBVIEWS = ["route", "subject", "cases", "practice", "er", "import", "reader", "sread", "slides"];
 const inSubject = () => !!S.subject && !!S.subjects[S.subject] && SUBVIEWS.includes(S.tab);
 /* Mục con nào đang sáng: Cấp cứu nằm trong Tình huống, Nạp đề nằm trong Đề cũ. */
 const curSub = () => S.tab === "practice" ? (S.practice?.kind === "exam" ? "exams" : S.practice?.kind === "lt" ? "lt" : "anki") : S.tab === "import" ? "exams" : S.tab === "er" ? "cases" : S.tab === "reader" ? "subject" : S.tab;
@@ -1008,7 +1044,7 @@ function subjectBar() {
   return `<div class="subbar">
     <button class="btn small ghost" data-act="tab" data-id="home">← Các môn</button>
     <div><h1>${esc(s.name)}</h1><p class="muted">${esc(s.code)}${exam ? ` · thi ${fmtDate(exam.at)} · còn ${daysUntil(exam.at)} ngày` : ""}</p></div>
-    <nav class="subtabs" aria-label="Mục của môn">${SUBTABS.concat(stCodesOf(S.subject).length ? [["sread", "Truyện"]] : []).map(([id, label]) => `<button data-act="sub" data-id="${id}" aria-current="${curSub() === id}">${label}</button>`).join("")}</nav>
+    <nav class="subtabs" aria-label="Mục của môn">${(S.slides?.[S.subject] ? [["slides", "Slide"]] : []).concat(SUBTABS, stCodesOf(S.subject).length ? [["sread", "Truyện"]] : []).map(([id, label]) => `<button data-act="sub" data-id="${id}" aria-current="${curSub() === id}">${label}</button>`).join("")}</nav>
   </div>`;
 }
 function renderNav() {
@@ -1034,7 +1070,7 @@ function go(tab) {
 function render() {
   renderNav();
   const app = $("#app");
-  const view = { home: viewHome, cases: viewCases, subject: viewSubject, route: viewRoute, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories, sread: () => viewStories(stCodesOf(S.subject)) }[S.tab] || viewHome;
+  const view = { home: viewHome, cases: viewCases, subject: viewSubject, route: viewRoute, practice: viewPractice, review: viewReview, ask: viewAsk, er: viewER, import: viewImport, graves: viewGraves, reader: viewReader, read: viewStories, sread: () => viewStories(stCodesOf(S.subject)), slides: viewSlides }[S.tab] || viewHome;
   app.innerHTML = resumeBar() + (inSubject() ? subjectBar() : "") + view();
   afterRender();
   saveRun();
@@ -1852,17 +1888,18 @@ function relatedCards(code, q, max = 6) {
 }
 /* Phần giải thích (khung xanh) → 1 thẻ bổ sung (rel) id "x_<câu>", vào Thắp nhang ngay. */
 function xcardBtn(q, code) {
-  if (!q || isAnki(q) || isCase(q) || !q.explanation) return "";
+  if (!q || isAnki(q) || !(q.explanation || q.why)) return "";
   const c = S.questions[code]?.["x_" + q.id];
   return c && !c.deleted ? `<p class="note mono">🃏 Giải thích này đã thành thẻ Anki (ở Thắp nhang).</p>`
     : `<button class="btn small" data-act="xcard" data-code="${code}" data-id="${q.id}" style="justify-self:start">🃏 Đưa phần giải thích thành thẻ Anki</button>`;
 }
 function xcardMake(code, qid) {
-  const q = S.questions[code]?.[qid]; if (!q?.explanation) return;
+  const q = S.questions[code]?.[qid], ex = q?.explanation || q?.why; if (!ex) return;
+  const xf = isCase(q) && S.caseById[q.caseId]?.qs?.find((x) => x.id === qid)?.xf;
   const right = (q.options || []).find((o) => o.k === q.answer)?.t || q.answer || "";
   const now = Date.now();
   saveQuestion(code, { id: "x_" + qid, kind: "anki", rel: true, forQ: [qid], lesson: q.lesson, ...(q.img ? { img: q.img } : {}),
-    front: esc(q.stem), back: `<b>${esc(right)}</b><br>${esc(q.explanation).replace(/\n/g, "<br>")}`,
+    front: esc(xf || q.stem), back: `${xf ? "" : `<b>${esc(right)}</b><br>`}${esc(ex).replace(/\n/g, "<br>")}`,
     createdAt: now, thap: now, card: newCard(now) });
   toast("Đã làm thẻ từ phần giải thích, nằm trong Thắp nhang.");
   render();
@@ -2023,7 +2060,7 @@ function redoSource(code, src, f = "all") {
 function practiceSummary() {
   const P = S.practice;
   if (P.caseRef) return caseSummary(P);
-  if (P.kind === "anki") return `<h1>Xong phiên thẻ</h1><section class="panel stack"><p class="mono" style="font-size:22px">${P.answeredCount} lượt chấm · ${P.wrongCount} lần quên</p><p class="note">Thẻ quên sẽ tự hiện lại trong bộ thẻ khi đến giờ.</p><div class="row"><button class="btn red" data-act="tab" data-id="anki">Về bộ thẻ</button></div></section>`;
+  if (P.kind === "anki") return `<h1>Xong phiên thẻ</h1><section class="panel stack"><p class="mono" style="font-size:22px">${P.answeredCount} lượt chấm · ${P.wrongCount} lần quên</p><p class="note">Thẻ quên sẽ tự hiện lại trong bộ thẻ khi đến giờ.</p><div class="row"><button class="btn red" data-act="tab" data-id="anki">Về bộ thẻ</button>${slEnd(P)}</div></section>`;
   const pct = P.items.length ? Math.round(P.right / P.answeredCount * 100) : 0;
   const alive = P.hp > 0;
   return `<h1>${alive ? "🏥 Xuất viện" : "🪦 Hết ca"}</h1>
@@ -3319,7 +3356,7 @@ document.addEventListener("click", async (ev) => {
     case "ask-stop": S.ask?.ctl?.abort(); break;
     case "ask-clear": if (S.ask && !S.ask.busy) { S.ask.turns = []; askSave(); render(); } break;
     case "ask-card": askCard(+d.i); break;
-    case "open-subject": S.subject = d.code; S.openLesson = null; S.rtOpen = null; go("route"); break;
+    case "open-subject": S.subject = d.code; S.openLesson = null; S.rtOpen = null; S.sl = null; go(S.slides?.[d.code] ? "slides" : "route"); break;
     case "toggle-lesson": S.openLesson = S.openLesson === d.id ? null : d.id; S.openLimit = 40; render(); break;
     case "practice-subject": S.subject = d.code; go("anki"); break;
     case "sub": go(d.id); break;
@@ -3545,6 +3582,7 @@ function ingestPack(p) {
   const notes = {};
   for (const [lesson, pages] of Object.entries(p.notes || {})) { const key = `inline:${p.code}:${lesson}`; notes[lesson] = key; S.notesCache[key] = pages; if (p.pdf?.[lesson]) S.notesPdf[key] = p.pdf[lesson]; else delete S.notesPdf[key]; }
   S.pack[p.code] = { cards, notes };
+  if (p.slides) S.slides[p.code] = p.slides;
   rebuild(p.code);
 }
 /* Môn nạp sau (trang đã sát 16 MB, không nhúng thêm được): gói môn nằm trong db "xpack/<CODE>" (meta {v, parts, media})
@@ -3594,6 +3632,7 @@ function loadInline() {
     S.media = data.media || {};
     S.stories = data.stories || {}; for (const c in S.stories) stLoad(c);
     S.osce = data.osce || {}; for (const c in S.osce) osLoad(c);
+    S.slides = data.slides || {};
     for (const p of data.packs || []) ingestPack(p);
   } catch (e) { console.warn("inline", e); S.casesErr = "dữ liệu nhúng hỏng: " + (e.message || e); }
   S.packsLoaded = true;
@@ -4377,6 +4416,77 @@ setInterval(() => {
 }, 1000);
 setInterval(() => { if (PM.open && PM.endAt) { pmSay(PM.phase === "focus" ? "focus" : PM.phase); pmRender(); } }, 60e3);
 pmRender();
+/* ------------------------------------------------------------------ */
+/* Slide ôn bài: xem slide từng bài, hết bài là chỗ ôn Anki của đúng bài đó. S.slides[mã môn] = [{l: id bài, n: tên, s: [ảnh]}] */
+/* Vị trí đang xem giữ ở localStorage pt.sl và S.stats.sl (để máy khác mở tiếp). */
+/* ------------------------------------------------------------------ */
+S.slides = {};   // nạp từ pt-data ({slides: {<mã môn>: [{l, n, s:[id ảnh]}]}}) trong loadInline
+const slGet = () => { if (!S.slp) { let a = null; try { a = JSON.parse(localStorage.getItem("pt.sl") || "null"); } catch {} S.slp = a || { at: 0, m: {} }; }
+  const r = S.stats?.sl; if (r && (r.at || 0) > (S.slp.at || 0)) S.slp = JSON.parse(JSON.stringify(r)); return S.slp; };
+const slPos = (code) => (slGet().m[code] ||= { seen: {} });
+let slTimer = null;
+function slSave() { const p = slGet(); p.at = Date.now(); try { localStorage.setItem("pt.sl", JSON.stringify(p)); } catch {}
+  clearTimeout(slTimer); slTimer = setTimeout(() => { S.stats.sl = JSON.parse(JSON.stringify(p)); saveStats(); }, 4000); }
+function slGo(l, i) { const code = S.subject, d = S.slides[code]?.find((x) => x.l === l); if (!d) return;
+  const max = S.sl?.l === l && S.sl.i === i ? null : 0; i = Math.max(0, Math.min(d.s.length, i));
+  S.sl = { code, l, i, full: !!S.sl?.full }; const p = slPos(code); p.l = l; p.i = i; p.seen[l] = Math.max(p.seen[l] || 0, Math.min(d.s.length, i + 1));
+  slSave(); render(); if (max === 0 && !S.sl.full) $("#sl")?.scrollIntoView({ block: "start" });
+  for (const u of [d.s[i + 1], d.s[i + 2]]) if (u) new Image().src = "/_blob/" + u; }
+function slStep(k) { const L = S.slides[S.sl.code], n = L.findIndex((x) => x.l === S.sl.l), d = L[n], i = S.sl.i + k;
+  if (i < 0) { if (n > 0) slGo(L[n - 1].l, L[n - 1].s.length); return; }
+  if (i > d.s.length || (i === d.s.length && !slCards(d.l).length)) { if (L[n + 1]) slGo(L[n + 1].l, 0); return; }
+  slGo(d.l, i); }
+const slCards = (l) => qs(S.subject).filter((q) => isAnki(q) && q.lesson === l);
+function slAnki(l) { const c = slCards(l); if (!c.length) { toast("Thẻ đang tải, chờ vài giây rồi bấm lại."); return; }
+  if (S.sl) S.sl.full = false;
+  if (c.some((q) => !q.seen || isDue(q))) startDeck(S.subject, l, new Set(c.map((q) => q.id)), lessonName(S.subject, l)); else startPractice(S.subject, l, "all", 100, "anki"); }
+function slEnd(P) { const L = S.slides?.[P?.code]; if (!L || !P.lesson) return ""; const n = L.findIndex((x) => x.l === P.lesson); if (n < 0) return "";
+  return `${L[n + 1] ? `<button class="btn green" data-sl="open" data-l="${L[n + 1].l}" data-i="0">Slide bài tiếp: ${esc(L[n + 1].n)} →</button>` : ""}<button class="btn ghost" data-sl="open" data-l="${P.lesson}" data-i="0">Xem lại slide bài này</button>`; }
+function viewSlides() {
+  const code = S.subject, L = S.slides[code]; if (!L) return `<div class="empty"><p class="muted">Môn này chưa có slide.</p></div>`;
+  const p = slPos(code);
+  if (!S.sl || S.sl.code !== code) {
+    const cur = L.find((x) => x.l === p.l);
+    return `<section class="panel stack"><div class="row between"><h2>Slide ôn bài</h2>${cur ? `<button class="btn red" data-sl="open" data-l="${cur.l}" data-i="${p.i || 0}">Xem tiếp: ${esc(cur.n)} · ${Math.min((p.i || 0) + 1, cur.s.length)}/${cur.s.length}</button>` : ""}</div>
+      <p class="note">Xem hết slide một bài là tới phần ôn Anki của bài đó.</p>
+      <div class="sl-list">${L.map((x) => { const c = slCards(x.l), done = c.filter((q) => q.seen).length, seen = p.seen[x.l] || 0;
+        return `<div class="sl-row"><button class="sl-open" data-sl="open" data-l="${x.l}" data-i="0"><img src="/_blob/${x.s[0]}" alt="" loading="lazy"><span><b>${esc(x.n)}</b><small class="note">${x.s.length} slide · đã xem ${seen}${c.length ? ` · Anki ${done}/${c.length} câu` : ""}</small></span></button>${c.length ? `<button class="btn small" data-sl="anki" data-l="${x.l}">Ôn Anki</button>` : ""}</div>`; }).join("")}</div></section>`;
+  }
+  const n = L.findIndex((x) => x.l === S.sl.l), d = L[n], i = S.sl.i, end = i >= d.s.length, c = slCards(d.l), nx = L[n + 1];
+  const body = end ? `<div class="sl-end"><h2>Xong slide: ${esc(d.n)}</h2><p>Giờ tự trả lời ${c.length} câu tự luận của bài này. Đọc câu hỏi, viết dàn ý ra giấy rồi mới lật đáp án.</p>
+      <button class="btn red big" data-sl="anki" data-l="${d.l}">Ôn Anki bài này · ${c.length} câu</button>
+      <p class="note">Đã học ${c.filter((q) => q.seen).length}/${c.length} câu</p>
+      <div class="row" style="justify-content:center"><button class="btn ghost" data-sl="open" data-l="${d.l}" data-i="0">Xem lại từ đầu</button>${nx ? `<button class="btn ghost" data-sl="open" data-l="${nx.l}" data-i="0">Bài tiếp: ${esc(nx.n)} →</button>` : ""}</div></div>`
+    : `<img class="sl-img" data-sl="zoom" src="/_blob/${d.s[i]}" alt="${esc(d.n)}, slide ${i + 1}">`;
+  return `<section id="sl" class="${S.sl.full ? "full" : ""}">
+    <div class="sl-top"><button class="btn small ghost" data-sl="list">☰ Các bài</button>
+      <select id="sl-les" aria-label="Chọn bài">${L.map((x) => `<option value="${x.l}" ${x.l === d.l ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select>
+      <button class="btn small ghost" data-sl="full">${S.sl.full ? "✕ Thu nhỏ" : "⛶ Toàn màn hình"}</button></div>
+    <div class="sl-stage">${body}</div>
+    <div class="sl-nav"><button class="btn" data-sl="prev" ${n === 0 && i === 0 ? "disabled" : ""}>← Trước</button>
+      <span class="mono">${end ? "Ôn Anki" : `${i + 1}/${d.s.length}`}</span>
+      <button class="btn green" data-sl="next" ${!nx && (end || (i + 1 === d.s.length && !c.length)) ? "disabled" : ""}>${end ? "Bài tiếp →" : i + 1 === d.s.length && c.length ? "Ôn Anki →" : "Sau →"}</button></div>
+    <div class="sl-dots">${d.s.map((u, k) => `<button data-sl="open" data-l="${d.l}" data-i="${k}" aria-label="Slide ${k + 1}" aria-current="${k === i}"><img src="/_blob/${u}" alt="" loading="lazy"></button>`).join("")}${c.length ? `<button class="sl-dk" data-sl="open" data-l="${d.l}" data-i="${d.s.length}" aria-current="${end}">Anki</button>` : ""}</div>
+  </section>`;
+}
+document.addEventListener("click", (ev) => { const el = ev.target.closest?.("[data-sl]"); if (!el) return; const a = el.dataset.sl, l = el.dataset.l;
+  if (a === "open") { if (S.tab !== "slides") { const at = S.practice?.code; if (at && S.slides[at]) S.subject = at; go("slides"); } slGo(l, +el.dataset.i || 0); }
+  else if (a === "prev") slStep(-1); else if (a === "next") slStep(1);
+  else if (a === "list") { S.sl = null; render(); window.scrollTo({ top: 0 }); }
+  else if (a === "full") { S.sl.full = !S.sl.full; render(); }
+  else if (a === "anki") slAnki(l);
+  else if (a === "zoom") zoomView(el.src, el.alt); });
+document.addEventListener("change", (ev) => { if (ev.target.id === "sl-les") slGo(ev.target.value, 0); });
+document.addEventListener("keydown", (ev) => { if (S.tab !== "slides" || !S.sl || ST.open || document.querySelector(".zv") || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+  if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); slStep(ev.key === "ArrowRight" ? 1 : -1); } else if (ev.key === "Escape" && S.sl.full) { S.sl.full = false; render(); } });
+let slTouch = null;
+document.addEventListener("touchstart", (ev) => { slTouch = ev.touches.length === 1 && !document.querySelector(".zv") && ev.target.closest?.(".sl-stage") ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null; }, { passive: true });
+document.addEventListener("touchend", (ev) => { const t = slTouch, e = ev.changedTouches[0]; slTouch = null; if (!t || !e || !S.sl || S.tab !== "slides") return;
+  const dx = e.clientX - t.x, dy = e.clientY - t.y; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) slStep(dx < 0 ? 1 : -1); }, { passive: true });
+/* Ảnh slide tải hụt (mạng chập chờn): thử lại 3 lần. */
+document.addEventListener("error", (ev) => { const im = ev.target; if (im?.tagName !== "IMG" || !im.closest("#sl, .sl-list")) return; const k = +(im.dataset.try || 0); if (k > 2) return;
+  im.dataset.try = k + 1; const u = im.src; setTimeout(() => { im.removeAttribute("src"); im.src = u; }, 800 * (k + 1)); }, true);
+
 async function boot() {
   try { S.exYears = JSON.parse(localStorage.getItem("pt.exy") || "{}") || {}; } catch {}
   try { const t = localStorage.getItem("pt.tab"); if (t && TABS.some(([id]) => id === t)) S.tab = t; } catch {}
@@ -4411,3 +4521,5 @@ async function boot() {
 }
 boot();
 </script>
+</body>
+</html>
