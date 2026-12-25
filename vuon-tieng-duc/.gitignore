@@ -1,0 +1,16 @@
+# nội dung học chỉ nằm trong artifact riêng tư, không đưa vào repo công khai
+app/data/
+app/aud/
+app/img/
+tools/nguon/
+
+# tạo lại được
+node_modules
+__pycache__
+tools/texts.json
+tools/hv.json
+tools/out/
+tools/tts/voices
+tests/img/
+*.apkg
+*.wav
