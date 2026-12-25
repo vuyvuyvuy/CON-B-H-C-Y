@@ -1,0 +1,22 @@
+// Khởi động, điều hướng, đếm phút học
+V.ueben=()=>{const P=([r,t,d,c,a,b])=>`<a class="poster ${c}" href="#${r}"><span class="art">${ico(a)}${ico(b)}</span><h2>${t}</h2><p>${d}</p></a>`;show(`<div class="wrap stack"><h1>Luyện</h1><div class="g4">${[['hoeren','Nghe','6 đề như thi, audio thật của Uni sicher 2','skyc','headphone','studio-microphone'],['lesen','Đọc','Ja, Nein, nichts và câu chứng minh','mint','open-book','glasses'],['schreiben','Viết','Khung, ý, viết 60 phút, bản hai','pink','writing-hand','puzzle-piece'],['sprechen','Nói','220 đề có giọng đọc, thi trọn bộ','coral','studio-microphone','speech-balloon']].map(P).join('')}</div><h2>Từ 4 lên 5</h2><div class="g6">${[['band','Nâng band','Khởi động 5 phút và 9 bài nhắm đúng lỗi','sun','high-voltage','flexed-biceps'],['phieu','Đề giấy','Tô đáp án 51 đề, app chấm ngay','mint','clipboard','pencil'],['luot','Lướt','Thành ngữ, chuyện nhỏ, từ có tiếng','lilac','mobile-phone','speech-balloon'],['dai','Đài tiếng Đức','Nghe liền tay, chữ chạy theo tiếng','coral','radio','musical-notes'],['tagebuch','Sống bằng tiếng Đức','Ba câu mỗi ngày, tán gẫu','skyc','crescent-moon','hot-beverage'],['fehler','Sổ lỗi','Lỗi quay lại đúng lúc','pink','adhesive-bandage','memo'],['luat','Luật thi','Điểm rơi của từng kĩ năng','sun','scroll','light-bulb']].map(P).join('')}</div></div>`)};
+const NAV=[['garten','Vườn','sunflower'],['lich','Lịch','spiral-calendar'],['woerter','Từ','seedling'],['ueben','Luyện','flexed-biceps'],['karten','Ôn thẻ','card-file-box'],['fortschritt','Tiến độ','chart-increasing']];
+const PARENT={hoeren:'ueben',lesen:'ueben',schreiben:'ueben',sprechen:'ueben',tagebuch:'ueben',band:'ueben',phieu:'ueben',luot:'ueben',dai:'ueben',simp:'ueben',luat:'ueben',fehler:'karten'};
+function nav(){const r=PARENT[route()]||route();$('#tabs').innerHTML=NAV.map(([k,t,i])=>`<a href="#${k}" ${k===r?'aria-current="page"':''}>${ico(i)}${t}</a>`).join('')}
+function render(){document.body.classList.toggle('fd',route()==='luot');V[route()]();nav()}
+let prev=route();addEventListener('hashchange',()=>{hush();if(micStop){micStop();micStop=null}if(prev==='sprechen'&&route()!=='sprechen'&&T.ph!=='info'){stopAll();T.ph='info'}if(prev==='simp'&&M.ph&&M.ph!=='done'){mStop();M={ph:null}}if(prev==='hoeren'&&E.ph&&E.ph!=='done'){E.run=0;clearInterval(E.iv);E={ph:null}}if(prev==='band'){clearInterval(DR?.iv);if(['idee','reflex','grafik'].includes(DR?.k))DR=null}if(prev==='phieu')clearInterval(PH.iv);if(prev==='dai'){DJ.on=0;DJ.at=0}if(prev==='luot'){lIO?.disconnect();if(L)L.run=0}prev=route();closePop();render();scrollTo(0,0)});
+document.addEventListener('click',e=>{if(e.target.id==='pop')return closePop();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f){if(b.tagName!=='A')e.preventDefault();f(b)}});
+document.addEventListener('change',e=>{const f=CH[e.target.dataset?.c];if(f)f(e.target)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop();if(e.key==='Enter'&&e.target.id==='qin'){e.preventDefault();A.qcheck()}
+  if(K&&!$('#view textarea')&&route()==='karten'&&!/BUTTON|INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key===' '){e.preventDefault();A.kflip()}if(K?.open&&'1234'.includes(e.key))$$('.grades button')[e.key-1]?.click()}});
+/* bản nháp: chữ đang gõ không mất khi đổi trang hay app cập nhật */
+function drafts(){$$('[data-draft]').forEach(t=>{const v=S.d.draft?.[t.dataset.draft]?.v;if(v&&!t.value)t.value=v})}
+const dropDraft=k=>put('draft',k,{v:''});
+document.addEventListener('input',e=>{const k=e.target.dataset?.draft;if(k)put('draft',k,{v:e.target.value});if(e.target.classList?.contains('wr'))wordCount()});
+/* đếm phút: chỉ khi đang mở và vừa thao tác hoặc đang nghe */
+let lastAct=now();for(const x of['pointerdown','keydown','scroll'])addEventListener(x,()=>lastAct=now(),{passive:true,capture:true});
+const RSK={band:'k',simp:'p',luot:'w',phieu:'l',dai:'h'};
+setInterval(()=>{const k=Object.keys(SK).find(k=>SK[k][1]===route())||RSK[route()];if(k&&!document.hidden&&now()-lastAct<9e4)log(k,.25)},15e3);
+render();openStore().then(()=>{if(!S.remote)setTimeout(()=>route()==='fortschritt'&&render(),3000)});use('tts').then(t=>ttsReady=t);use('dictation').then(d=>dict=d);use('sample');use('downloads');
+// hình minh hoạ còn lại tải sau khi trang đã hiện
+addEventListener('load',()=>{const s=document.createElement('script');s.src='data/icons2.js';document.body.append(s)});

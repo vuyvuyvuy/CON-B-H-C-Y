@@ -9,6 +9,12 @@
 - Viết tiếng Việt với Vy (người dùng). Khi Vy gửi slide và nhờ soạn bài / làm thẻ Anki thì dùng skill
   `soan-bai-lam-sang`; skill đó ra bài soạn PDF + `.apkg`, rồi mới nhập vào app theo quy trình dưới.
 
+## Trong repo có hai app
+
+- **Phòng Trực** (ôn y): mọi phần dưới đây.
+- **Vườn tiếng Đức** (luyện TestDaF): thư mục `vuon-tieng-duc/`. Việc gì về app này thì đọc `vuon-tieng-duc/CLAUDE.md` trước;
+  ngoài quy tắc nhánh và quy tắc không commit nội dung ở trên, các phần dưới không áp dụng cho nó.
+
 ## App thật là Artifact, không phải bản Next.js
 
 App Vy dùng hằng ngày là **Phòng Trực**: `artifact/phong-truc.html`, publish tại
