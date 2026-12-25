@@ -1936,7 +1936,7 @@ function practiceSetup() {
     </div>
     ${exam && !lt ? `<div id="p-years">${yearPicker(code, list, P.lesson)}</div>` : ""}
     <div class="row" style="align-items:end">
-      <label class="field" style="width:120px"><span>Số câu${exam && !lt ? ` (có <span id="p-match" aria-live="polite">${matchN(code, list, P.lesson)}</span>)` : ""}</span><input type="number" id="p-n" min="1" max="300" value="20"></label>
+      <label class="field" style="width:120px"><span>Số câu${exam && !lt ? ` (có <span id="p-match" aria-live="polite">${matchN(code, list, P.lesson)}</span>)` : ""}</span><input type="number" id="p-n" min="1" value="20"></label>
       <button class="btn red big" style="flex:1;min-width:160px">Nhận bệnh nhân</button>
     </div>
   </form>`;
@@ -3450,7 +3450,7 @@ document.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const k = f.dataset.form;
   if (k === "ask") { const v = $("#ask-in")?.value || ""; askSend(v); return; }
-  if (k === "start-practice") startPractice($("#p-code").value, $("#p-lesson").value, $("#p-mode").value, Math.max(1, Math.min(300, +$("#p-n").value || 20)), $("#p-kind").value, +$("#p-prio").value, $("#p-order")?.value || "rand", null, $("#p-kind").value === "exam" ? S.exYears?.[$("#p-code").value] || [] : []);
+  if (k === "start-practice") startPractice($("#p-code").value, $("#p-lesson").value, $("#p-mode").value, Math.max(1, +$("#p-n").value || 20), $("#p-kind").value, +$("#p-prio").value, $("#p-order")?.value || "rand", null, $("#p-kind").value === "exam" ? S.exYears?.[$("#p-code").value] || [] : []);
   if (k === "reader-search") { S.reader.q = $("#r-q").value.trim(); render(); }
   if (k === "import") runImport(f);
   if (k === "er") buildCase($("#e-code").value, $("#e-lesson").value);
