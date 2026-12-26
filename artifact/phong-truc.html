@@ -1409,7 +1409,7 @@ function forecast(code, P = routePlan(code)) {
     return { l, w, A, ka, cov, p: base, nNew, sh: sh.length, moves: moves.map((m) => ({ ...m, l, gain: m.gain * w * 10 })) };
   });
   const W = sumBy(rows, (x) => x.w) || 1, seen = P.exams.filter((q) => q.seen).length;
-  const sc = Object.values(S.stats.scores || {}).filter((x) => x.fc > 0 && x.v != null), cal = sc.length ? sumBy(sc, (x) => x.v - x.fc) / (sc.length + 1) : 0;
+  const sc = Object.values(S.stats.scores || {}).filter((x) => x?.fc > 0 && x.v != null), cal = sc.length ? sumBy(sc, (x) => x.v - x.fc) / (sc.length + 1) : 0;
   const best = rows.flatMap((x) => x.moves).filter((m) => m.gain >= .02 && m.min >= 1).sort((a, b) => b.gain / b.min - a.gain / a.min).slice(0, 3);
   return { score: clampN(10 * sumBy(rows, (x) => x.w * x.p) / W + cal, 0, 10), pm: seen >= 100 ? .7 : seen ? 1 : 1.5, r, A: A0, rows, best };
 }
