@@ -775,7 +775,7 @@ function pgData(id) {
 const pgWait = new Set();
 function pgLoad(id, n) {
   idbGet(id).then((d) => d || S.db.doc("pgimg/" + id).get().then((snap) => snap.exists && snap.data().d))
-    .then((d) => { if (d) pgFill(id, d); else throw 0; })
+    .then((d) => pgFill(id, d || "/_blob/" + id))   // ảnh của môn đã thi có thể đã dọn khỏi kho: trình duyệt vẫn mở được bản gốc, app iPad thì báo lỗi rồi hiện chữ
     .catch(() => { if (n < 4) setTimeout(() => pgLoad(id, n + 1), 1500 * (n + 1)); else delete pgCache[id]; }); // mạng chập chờn: thử lại vài lần
 }
 const pgFlush = () => { const a = [...pgWait]; pgWait.clear(); for (const id of a) pgData(id); };
@@ -1891,6 +1891,7 @@ function qItem(s, q) {
 // /_blob page images can fail transiently (mobile data): retry 3× with backoff, then offer a manual retry
 window.pdfErr = (el) => {
   const n = +(el.dataset.try || 0) + 1; el.dataset.try = n;
+  if (n > 1 && el.src.includes("/_blob/") && S.tab === "reader") { S.reader = { ...S.reader, text: true }; render(); toast("Không tải được ảnh trang, đang hiện chữ."); return; }
   if (n <= 3) { const base = el.src.split("#")[0]; setTimeout(() => { if (el.isConnected) el.src = base + "#r" + n; }, 700 * n); return; }
   el.parentNode.innerHTML = '<p class="note">Không tải được ảnh trang (mạng yếu?). <button class="btn small" data-act="pdf-retry">Thử lại</button> hoặc xem dạng chữ bên dưới.</p>';
 };
