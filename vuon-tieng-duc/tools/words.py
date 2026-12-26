@@ -3,8 +3,11 @@ import json,re
 J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
 words=[]
 for l in open('tools/nguon/words.txt'):
-    s,de,pl,vi,syn,ex,exvi,ic=l.rstrip('\n').split('|')
-    words.append(dict(id='w:'+s+':'+re.sub(r'[^a-zäöüß]','',de.lower()),s=s,de=de,pl=pl,vi=vi,syn=syn,ex=ex,exvi=exvi,ic=ic.split()))
+    # mỗi dòng một thẻ, một từ: mục|từ|số nhiều|nghĩa|động từ: ba dạng|câu có [từ]|dịch câu|hình|mã cũ (nếu từ đã đổi cách viết)
+    s,de,pl,vi,vb,ex,exvi,ic,*old=l.rstrip('\n').split('|'); v,_,f=vb.partition(': ')
+    w=dict(id=old[0] if old else 'w:'+s+':'+re.sub(r'[^a-zäöüß]','',de.lower()),s=s,de=de,pl=pl,vi=vi,ex=ex,exvi=exvi,ic=ic.split())
+    if v: w['v']=v; w['f']=f
+    words.append(w)
 assert len({w['id'] for w in words})==len(words)
 open('app/data/words.js','w').write('window.WORDS='+J(words).replace('},{','},\n{')+';\n')
 I=json.load(open('node_modules/@iconify-json/fluent-emoji-flat/icons.json')); al=I.get('aliases',{})

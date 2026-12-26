@@ -1,8 +1,9 @@
 // kiểm tra: mọi câu app sẽ đọc đều có giọng ghi sẵn
-global.window=global;const fs=require('fs');for(const f of ['words','essays','content','talks','drill','uni','ansagen','clips','hvsets'])require('../app/data/'+f+'.js');
+global.window=global;const fs=require('fs');for(const f of ['words','essays','content','talks','drill','uni','ansagen','clips','hvsets','viet'])require('../app/data/'+f+'.js');
 const {splitS,clipKey,deOnly}=require('../app/js/audio.js');const map=new Set();for(const f in CLIPS)CLIPS[f].split(',').forEach((x,i)=>i%2||map.add(x));
 const has=t=>map.has(clipKey(t))||t.split('\n').every(l=>map.has(clipKey(l))||(splitS(l).length&&splitS(l).every(x=>map.has(clipKey(x)))));const miss={};let n=0;const ck=(g,t)=>{n++;if(!has(t))(miss[g]||=[]).push(t.slice(0,90))};const nb=t=>t.replace(/[\[\]]/g,'');
 WORDS.forEach(w=>{ck('w',w.de);ck('w2',w.de+'\n'+nb(w.ex))});ESSAYS.forEach(e=>e.s.forEach(s=>s[1].forEach(x=>ck('e',x[0]))));FRAME.forEach(f=>f.l.forEach(l=>ck('f',nb(l[0]))));REDE.forEach(r=>ck('r',r[1].replace(/…|\+ D/g,' ')));UMF.forEach(u=>ck('u',u[2]));
 TALKS.forEach(t=>{ck('tq',deOnly(t.q.join('\n')));ck('t',t.s.flatMap(x=>x[1]).join('\n').replace('[Name]','Vy'))});HOEREN.forEach(h=>h.l.forEach(l=>ck('h',l[1])));PARA.forEach(p=>{ck('pa',p[0]);ck('pa',p[1])});STARK.forEach(p=>ck('s',p[1]));FEHL.forEach(p=>ck('b',p[0].replace(/\{.*?\}/,p[1].split(' / ')[0]).replace(/\s+([,.])/g,'$1').replace(/\s+/g,' ')));
 PRAEF.forEach(p=>ck('v',nb(p[3])));NVV.forEach(p=>ck('n',nb(p[3])));IDIOM.forEach(p=>{ck('i',p[0]);ck('i',p[3])});DIALOG.forEach(d=>d.l.forEach(l=>ck('d',l[1])));ZAHLEN.forEach(z=>ck('z',nb(z)));for(const k in AN)ck('an',AN[k]);for(const k in ST)ck('an',ST[k]);for(const k in UNI.t)(UNI.t[k].g||[]).forEach(g=>ck('kw',g[0]));HOEREN.forEach(h=>h.g.forEach(g=>ck('kw',g[0])));
+const zC=t=>t.replace(/\s*…\s*/g,' ').replace(/ \+ [ADG]\b/g,'').replace(/\s+([,.])/g,'$1').trim();for(const id in VIET)VIET[id].flat().forEach(q=>q[2].forEach(x=>ck('vt',zC(x[2]))));
 console.log(n,'Texte;',Object.entries(miss).map(([k,v])=>k+':'+v.length+' '+JSON.stringify(v.slice(0,3))).join('\n'));

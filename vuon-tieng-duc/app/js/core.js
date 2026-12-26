@@ -36,7 +36,7 @@ async function openStore(){if(!window.claude?.use)return;
   }catch(e){S.err=e?.code||'db'}}
 
 /* ---- lịch ôn: 4 bậc rồi chuyển sang giãn cách kiểu Anki ---- */
-const srsDoc=id=>'srs-'+(id[0]==='w'?'w'+(id.split(':')[1]||'x')[0]:id[0]);
+const srsDoc=id=>'srs-'+(id[0]==='w'?'w'+(id.split(':')[1]||'x')[0]:id[0]==='z'?id.slice(0,2):id[0]);
 const rec=id=>S.d[srsDoc(id)]?.[id];
 const setRec=(id,r)=>put(srsDoc(id),id,r);
 const eachRec=f=>{for(const n in S.d)if(n.startsWith('srs-'))for(const k in S.d[n])f(k,S.d[n][k])};
@@ -47,12 +47,15 @@ function climb(id,ok){const r={s:0,iv:0,e:2.5,n:0,l:0,...rec(id)};r.n++;
   if(ok){if(r.s<4){r.s++;r.iv=[0,0,1,2,4][r.s];r.d=r.s<2?now():morning(r.iv)}else Object.assign(r,next(r,2))}
   else{r.l++;r.s=Math.max(1,r.s-1);r.iv=0;r.d=now()+6e4}
   setRec(id,r);log('n',1);return r}
+// thẻ từ trong chặng Anki: giãn cách thật, từ 7 ngày trở lên thì coi là nhớ lâu (bậc 4)
+function gradeW(id,g){const r={s:1,iv:0,e:2.5,n:0,l:0,...rec(id)};r.n++;Object.assign(r,next(r,g));if(!g){r.l++;r.s=Math.min(2,r.s)}else r.s=r.iv>=7?4:3;setRec(id,r);log('n',1)}
 // 0 quên 1 khó 2 nhớ 3 dễ
 function next(r,g){let e=r.e||2.5,iv=r.iv||0;if(g===0)return{e:Math.max(1.3,e-.2),iv:0,d:now()+6e5};
   if(g===1){e=Math.max(1.3,e-.15);iv=Math.max(1,iv*1.2)}else if(g===2)iv=iv<1?1:iv<2?3:iv*e;else{e+=.12;iv=iv<1?3:iv*e*1.3}
   iv=Math.min(120,Math.round(iv));return{e,iv,d:morning(iv)}}
 function grade(id,g){const r={s:4,iv:0,e:2.5,n:0,l:0,...rec(id)};r.n++;if(!g)r.l++;Object.assign(r,next(r,g));setRec(id,r);log('n',1)}
 const ivText=(r,g)=>{const x=next({...r},g).iv;return x?x<31?x+' ngày':Math.round(x/30)+' tháng':'10 phút'};
+
 function log(k,v){const d=dayKey(),o={...(bucket('log')[d]||{})};o[k]=(o[k]||0)+v;put('log',d,o)}
 function addErr(o){const id='e:'+hash(o.f+'|'+o.r).toString(36);put('err',id,o);if(!rec(id))setRec(id,{s:4,iv:0,e:2.5,d:now(),n:0,l:0})}
 
@@ -60,7 +63,8 @@ function addErr(o){const id='e:'+hash(o.f+'|'+o.r).toString(36);put('err',id,o);
 const genWords=()=>Object.keys(S.d).filter(k=>k.startsWith('words-')).flatMap(k=>Object.values(S.d[k])).filter(w=>w.de&&!w.x);
 let wc,wcN=-1;function allWords(){const g=genWords();if(g.length!==wcN){wcN=g.length;wc=[...WORDS,...g]}return wc}
 const wordBy=id=>allWords().find(w=>w.id===id);
-const art=de=>/^(der|die|das) /.exec(de)?.[1];
+// chỉ tính là mạo từ khi cả cụm là danh từ, không phải „die Schule schwänzen“
+const art=de=>/ [a-zäöüß]+(en|ern|eln|tun)$/.test(de)?undefined:/^(der|die|das) /.exec(de)?.[1];
 const cloze=(w,fill)=>{const p=esc(w.ex).split(/\[|\]/);return p.map((x,i)=>i%2?fill(x):x).join('')};
 const plain=w=>w.ex.replace(/[\[\]]/g,'');
 const answers=w=>w.ex.match(/\[[^\]]+\]/g)?.map(x=>x.slice(1,-1))||[w.de];

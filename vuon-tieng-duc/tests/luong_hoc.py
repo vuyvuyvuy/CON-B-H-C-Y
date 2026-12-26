@@ -62,8 +62,9 @@ async def main():
             await X("A.lopen2({dataset:{i:0}});$$('.fc')[0].scrollIntoView()"); await shot('lo'); 
             await nav('fortschritt'); await shot('fort',True); await nav('lich'); await shot('lich',True)
             await X("A.wkset($$('.wk')[2])"); await shot('wk'); await X("$('#wkr').value=30;A.wkok($('[data-a=wkok]'))")
-            print(await J("(()=>{const t=performance.now();const r=[30,45,60,75,90,105].map(m=>{const s=simulate(()=>m*.9,{lock:false});return [m,s.end[1],s.end[2],Math.round(100*s.done[1]/s.sum[1])].join(' ')});const s=simulate(()=>60);return {r,sum:s.sum,need:needMin(),wk:weakest(),gap:gap(),ms:performance.now()-t,n:UNITS.length,dup:UNITS.length-new Set(UNITS.map(u=>u.id)).size,def:(x=>[x.end[1],x.end[2],x.done,x.sum])(simulate(d=>want(d)*.9,{lock:false}))}})()"))
-            for u in ['e1','u1','du3','sp1','rf0','dr1','lv1a','x1h','x1s','x1p','rw3.1']: await X(f"A.unit({{dataset:{{u:'{u}'}}}})"); await pg.wait_for_timeout(200); print(u,await J("location.hash+' '+($('#pop h2')||$('h1')||$('h2')).textContent"));await J("closePop()")
+            print(await J("(()=>{const t=performance.now();const r=[30,45,60,75,90,105].map(m=>{const s=simulate(()=>m,{lock:false});return [m,s.end[1],s.end[2],Math.round(100*s.done[1]/s.sum[1])].join(' ')});const s=simulate(()=>60);return {r,sum:s.sum,need:needMin(),wk:weakest(),gap:gap(),ms:performance.now()-t,n:UNITS.length,dup:UNITS.length-new Set(UNITS.map(u=>u.id)).size,def:(x=>[x.end[1],x.end[2],x.done,x.sum])(simulate(d=>want(d),{lock:false}))}})()"))
+            for u in [x for x in await J("(()=>{const s={};return UNITS.filter(u=>{const k=u.sk+u.id.replace(/[0-9.]+/g,'#');return s[k]?0:s[k]=1}).map(u=>u.id)})()")]:
+                await J(f"A.unit({{dataset:{{u:'{u}'}}}})"); await pg.wait_for_timeout(120); print(u,await J("location.hash+' '+(($('#pop h2')||$('h1')||$('h2')||{}).textContent||'?')")); await J("closePop();filmStop();Q=null;K=null;KE=null")
             await J("W2.top='2.1';W2.tab='text';W2.clock=Date.now()-6e5;location.hash='garten'"); await nav('schreiben'); await shot('wr',True,1300)
             await nav('karten'); await shot('kart',True)
             for k in 'nvsbd': await J(f"setRec('{k}:3',{{s:4,iv:0,e:2.5,d:0,n:0,l:0}})"); r=await J(f"JSON.stringify(card('{k}:3').t)"); print(r[:200])
