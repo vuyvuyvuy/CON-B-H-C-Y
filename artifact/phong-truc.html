@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Phòng Trực Y4</title>
+<meta name="claude:search" content="App ôn thi y khoa có kho dữ liệu riêng: lộ trình theo ngày thi, truyện ôn bài, thẻ Anki, đề cũ, trắc nghiệm lý thuyết, ca tình huống, OSCE, thi thử, sổ lỗi, Thắp nhang (ôn lặp lại giải thích và câu sai). Nạp đề, slide, bộ Anki, truyện bằng cách ghi kho theo sổ tay nhúng đầu trang (script id pt-guide, bản sao ở doc meta/guide).">
+<!--pt-guide-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -489,7 +491,8 @@ html.focus .dock { margin-top: auto; }
 .hm td { border-top: 1px solid var(--line); padding: 8px 2px; text-align: center; font-variant-numeric: tabular-nums; }
 .hm td:first-child { overflow-wrap: anywhere; line-height: 1.35; }
 .hm .no { color: var(--alarm); font-weight: 700; }
-.gtext { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.6 var(--font-mono); background: var(--panel); border-radius: 10px; padding: 14px; max-height: 60vh; overflow-y: auto; }
+.gtext { overflow-wrap: anywhere; font-size: 15px; line-height: 1.6; padding-bottom: 12px; }
+.gtext p { margin: 1.4em 0 .4em; font-family: var(--font-display); font-size: 17px; } .gtext pre, .gtext code { font: 13px/1.6 var(--font-mono); } .gtext pre { white-space: pre-wrap; background: var(--panel); border-radius: 10px; padding: 12px; margin: 0 0 12px; }
 
 /* ---------- Lộ trình: các bài trên một đường kẻ ---------- */
 .rt-list { display: grid; }
@@ -887,7 +890,7 @@ const qPath = (code, id) => `subjects/${code}/questions/${id}`;
 const bucket = (id) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 8; };
 /* Bộ LT Sản cũ (id ..._bN) đã thay bằng bộ kiểu đề thi (..._cN): ẩn khỏi app, dữ liệu vẫn nằm trong kho. */
 const RETIRED = /^lt_san_san\d+_b\d+$/;
-const STATE_FIELDS = ["firstSeenAt", "seen", "wrong", "card", "lastWrongAt", "explanation", "aiExplained", "aiNote", "deleted", "thap", "guess", "err", "first", "qa"];
+const STATE_FIELDS = ["firstSeenAt", "seen", "wrong", "card", "lastWrongAt", "explanation", "aiExplained", "aiNote", "deleted", "thap", "guess", "err", "first", "qa", "wb"];
 function rebuild(code) {
   const pack = S.pack[code]?.cards || {}, docs = S.docs[code] || {}, m = {};
   for (const id in pack) { const d = docs[id]; if (d?.deleted) continue; m[id] = { ...pack[id], ...(d || {}), id }; }
@@ -903,9 +906,9 @@ function saveQuestion(code, q) {
   let body;
   if (packCard) {            // thẻ Anki: nội dung nằm trong gói, kho chỉ giữ trạng thái ôn
     body = {};
-    for (const k of STATE_FIELDS) if (q[k] !== undefined) body[k] = q[k];
+    for (const k of STATE_FIELDS) if (q[k] !== undefined && q[k] !== packCard[k]) body[k] = q[k];   // giống gói thì không chép, để sửa gói là mọi máy thấy bản mới
     if (q.lesson !== packCard.lesson) body.lesson = q.lesson;
-    for (const k of ["answer", "ansOld", "aiAnswer"]) if (q[k] !== undefined && q[k] !== packCard[k]) body[k] = q[k];   // đổi đáp án câu nằm trong gói
+    for (const k of ["answer", "ansOld", "aiAnswer", "rep"]) if (q[k] !== undefined && q[k] !== packCard[k]) body[k] = q[k];   // đổi đáp án câu nằm trong gói
   } else { body = { ...q }; delete body.id; }
   body.b = bucket(q.id);
   (S.docs[code] ||= {})[q.id] = body;          // cập nhật lạc quan
@@ -1088,7 +1091,8 @@ const isDue = (q, now = Date.now()) => q.card && q.card.state !== "suspended" &&
 const examOver = (code, now = Date.now()) => { const ex = S.subjects[code]?.exams || []; return ex.length > 0 && !ex.some((e) => !e.done && Date.parse(e.at) > now); };
 /* Hàng Thắp nhang: câu trắc nghiệm + thẻ giải thích (rel) đến hạn, và thẻ Anki được chọn tay (thap). */
 const inThap = (q) => !isAnki(q) || !!q.thap || isRel(q);
-const dueList = () => allQs().filter((q) => inThap(q) && !q.deleted && isDue(q) && !examOver(q.code)).sort((a, b) => a.card.due - b.card.due);
+/* Thẻ giải thích nạp qua deck chưa có lịch ôn thì coi như đến hạn ngay. */
+const dueList = () => allQs().filter((q) => inThap(q) && !q.deleted && (isDue(q) || (isRel(q) && !q.card)) && !examOver(q.code)).sort((a, b) => (a.card?.due || 0) - (b.card?.due || 0));
 
 // Bài ngoài lịch giảng (extra) lên đầu các danh sách câu; Lộ trình vẫn theo thứ tự gốc.
 const exFirst = (ls) => [...ls.filter((l) => l.extra), ...ls.filter((l) => !l.extra)];
@@ -1504,7 +1508,7 @@ function monHTML(e, D) {
     <p class="rhy ${k}"><b>${name}</b>: ${txt}</p>
     ${!D?.total ? '<p style="height:14px"></p>' : `<div class="vit">${vit(`data-act="open-subject" ${at}`, "Dự kiến", fc ? fmtP(fc.score) : "–", fc ? `±${fmtP(fc.pm)}` : "chưa đủ", "grn-t")}
       ${vit(`data-act="sub-of" ${at} data-id="exams"`, "Đề cũ", pc(P?.examSeen, P?.exams.length), P?.exams.length ? `${P.examSeen}/${P.exams.length}` : "chưa có", "blu-t")}
-      ${vit(`data-act="sub-of" ${at} data-id="anki"`, "Thẻ", pc(know, D?.cards), P?.ankiDue.length ? `${P.ankiDue.length} đến hạn` : D?.cards ? `${D.cards} thẻ` : "chưa có")}
+      ${vit(`data-act="sub-of" ${at} data-id="anki"`, "Thẻ", pc(know, D?.cards), P?.ankiDue.length ? `nợ ${P.ankiDue.length}` : D?.cards ? `${D.cards} thẻ` : "chưa có")}
       ${vit(`data-act="open-subject" ${at}`, "Cần/ngày", D.must >= 5 ? fmtMin(D.need) : "–", `đang ${fmtMin(D.cap)}`, k === "vf" ? "red-t" : k === "tachy" ? "amb-t" : "")}</div>`}
   </section>`;
 }
@@ -2909,7 +2913,7 @@ Cách làm:
   1 câu cà khịa ngắn.
   2–4 gạch đầu dòng "- ", mỗi dòng 1 ý, **in đậm** chữ khoá phải thuộc. Không mở bài, không kết bài, không nhắc lại câu hỏi, không "tóm lại".
   Dòng cuối: "Mẹo bựa: …" — 1 câu vần/viết tắt/liên tưởng lầy, càng lố càng dễ nhớ (vd chơi chữ, ví với chuyện tình, đồ ăn, drama), nhưng ánh xạ đúng kiến thức.
-- Văn bản thuần, không tiêu đề #, không bảng.
+- Không tiêu đề #. Chỉ khi so sánh từ 2 thứ trở lên mới dùng một bảng nhỏ, tối đa 3 cột.
 - Hỏi kiến thức: tra bài soạn (tim_bai_soan/doc_bai_soan) rồi trả lời bám sát bài của bộ môn; bài soạn và đề cũ khác nhau thì nói rõ, đi thi theo đáp án bộ môn.
 - Mẹo nhớ: có mẹo trong bài soạn thì bựa hoá nó thêm; không có thì tự chế. Luôn có dòng "Mẹo bựa:".
 - Xin hỏi vấn đáp: hỏi từng câu một như thầy hỏi thi (tình huống ngắn, không bắt liệt kê), chờ trả lời, chấm đúng gì thiếu gì trong 1–2 câu rồi hỏi câu kế; hết lượt thì cho điểm /10 và chỉ chỗ yếu. Lúc hỏi vấn đáp thì bỏ khuôn gạch đầu dòng và dòng mẹo.
@@ -2982,8 +2986,23 @@ async function askCard(i) {
   t.carded = await textToCards(code, A.turns[i - 1]?.content || "", t.content) || undefined;
   t.carding = false; askSave(); redraw();
 }
+/* Markdown gọn cho chữ Claude viết: đậm, tiêu đề, danh sách, bảng. Chữ thường giữ nguyên xuống dòng. */
 function askFmt(t) {
-  return esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#+\s*/gm, "").replace(/\n/g, "<br>");
+  const L = esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split("\n"), out = []; let br = false;
+  const row = (x) => x.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()), UL = /^\s*[-*•]\s+/, OL = /^\s*\d+[.)]\s+/;
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i]; let m;
+    if (/^\s*\|.*\|\s*$/.test(x) && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1] || "")) {
+      const R = []; let j = i + 2; while (j < L.length && /^\s*\|/.test(L[j])) R.push(row(L[j++]));
+      out.push(`<table><thead><tr>${row(x).map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${R.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`); i = j - 1; br = false; continue; }
+    if ((m = UL.test(x) ? UL : OL.test(x) ? OL : null)) {
+      const R = []; let j = i; for (; j < L.length && (m.test(L[j]) || (/^\s{2,}\S/.test(L[j]) && R.length)); j++) m.test(L[j]) ? R.push(L[j].replace(m, "")) : (R[R.length - 1] += "<br>" + L[j].trim().replace(UL, "· "));
+      const tag = m === UL ? "ul" : "ol"; if (R.length > 1 || tag === "ul") { out.push(`<${tag}>${R.map((r) => `<li>${r}</li>`).join("")}</${tag}>`); i = j - 1; br = false; continue; } }
+    if (/^#+\s/.test(x)) { out.push(`<p><b>${x.replace(/^#+\s*/, "")}</b></p>`); br = false; continue; }
+    if (!x.trim() && !br) continue;   // khối vừa xong đã có khoảng cách
+    out.push((br ? "<br>" : "") + x); br = true;
+  }
+  return out.join("");
 }
 async function askSend(text, opt = {}) {
   const A = askLoad(); text = String(text || "").trim();
@@ -3540,9 +3559,9 @@ function ankiCards(notes, lesson, source, from = 0) {
 }
 /* @apkg:end */
 /* ------------------------------------------------------------------ */
-/* Bài nạp qua kho: deck/<CODE>__<bài>[_k] = { code, lesson, cards, lt, cases, notes, figs }, */
-/* deck/index = { m: { <id>: <phiên bản> } }. Nội dung ở đây, trạng thái ôn vẫn ở subjects/<CODE>/questions. */
-/* Thêm bài mới chỉ cần ghi kho, không phải cập nhật lại trang.          */
+/* Nội dung nạp qua kho: deck/<CODE>__<bài hoặc tên đề>[_k] = { code, lesson?, title?, cards, lt, qs, cases, notes, figs, story }, */
+/* qs = câu đề cũ (mỗi câu có lesson, source, year, n). deck/index = { m: { <id>: <phiên bản> } }.          */
+/* Trạng thái ôn vẫn ở subjects/<CODE>/questions. Thêm bài hay đề chỉ cần ghi kho, không phải cập nhật trang. Mô tả đủ: #pt-guide. */
 /* ------------------------------------------------------------------ */
 S.decks = {}; S.deckIx = {};
 const seedRand = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
@@ -3556,10 +3575,11 @@ const cardHTML = (t) => /<\/?(b|i|u|br|div|ul|ol|li|p|img|table|sub|sup|small|ma
 function applyDecks(code) {
   const P = S.pack[code] ||= { cards: {}, notes: {} };
   for (const [did, d] of Object.entries(S.decks).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }))) {
-    if (d.code !== code || !d.lesson) continue;
-    const L = d.lesson, put = (o) => { P.cards[o.id] = o; }, pad = (i, n) => String(i + 1).padStart(n, "0");
-    (d.cards || []).forEach((c, i) => put({ source: d.source || "Anki", prio: 2, n: i + 1, ...c, id: c.id || `${L}_${pad(i, 3)}`, kind: "anki", lesson: L, front: cardHTML(c.front), back: cardHTML(c.back) }));
-    (d.lt || []).forEach((q, i) => { const id = q.id || `lt_${L}_d${pad(i, 2)}`, { opts, why, ...x } = q; put({ source: "Trắc nghiệm LT · tự soạn", n: i + 1, explanation: why || "", aiExplained: true, ...x, id, lesson: L, ...mcq(q, id) }); });
+    if (d.code !== code) continue;
+    const L = d.lesson || "", put = (o) => { P.cards[o.id] = o; }, pad = (i, n) => String(i + 1).padStart(n, "0");
+    (d.cards || []).forEach((c, i) => put({ source: d.source || "Anki", prio: 2, n: i + 1, ...c, id: c.id || `${L}_${pad(i, 3)}`, kind: "anki", lesson: c.lesson ?? L, front: cardHTML(c.front), back: cardHTML(c.back) }));
+    (d.qs || []).forEach((q, i) => { const id = q.id || `dc_${did}_c${i + 1}`, { opts, why, ...x } = q; put({ n: i + 1, source: d.source || d.title || "Đề cũ", explanation: why || "", ...x, id, lesson: q.lesson ?? L, ...mcq(q, id) }); });
+    (d.lt || []).forEach((q, i) => { const id = q.id || `lt_${L}_d${pad(i, 2)}`, { opts, why, ...x } = q; put({ source: "Trắc nghiệm LT · tự soạn", n: i + 1, explanation: why || "", aiExplained: true, ...x, ...(x.cards ? { cards: x.cards.map((n) => (typeof n === "number" ? `${L}_${pad(n - 1, 3)}` : n)) } : {}), id, lesson: L, ...mcq(q, id) }); });
     (d.cases || []).forEach((c, i) => { const cid = c.id || `c_${L}_${i + 1}`, qs = c.qs.map((q, j) => { const id = q.id || `${cid}_q${j + 1}`; return { id, stem: q.stem, why: q.why, covers: q.covers, ...mcq(q, id) }; }), full = { id: cid, title: c.title, setting: c.setting, qs };
       S.caseById[cid] = { ...full, code, lesson: L }; for (const q of qs) put({ ...q, kind: "case", lesson: L, caseId: cid });
       const by = S.cases[code] ||= {}; by[L] = [...(by[L] || []).filter((x) => x.id !== cid), full]; });
@@ -3576,8 +3596,82 @@ async function loadDecks(m) {
     } catch (e) { console.warn("deck", id, e); }
   }));
   if (!codes.size) return;
-  for (const c of codes) { applyDecks(c); rebuild(c); }
-  richCache.clear(); onData();
+  for (const c of codes) { applyDecks(c); rebuild(c); deckStory(c); }
+  richCache.clear(); deckLessons(); onData();
+}
+/* Sổ tay trong trang đổi thì chép vào kho (meta/guide), để Claude chỉ đọc kho cũng thấy bản mới nhất. */
+async function guideSync() {
+  const text = guideText(); if (!text) return; const v = [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+  try { const d = await S.db.doc("meta/guide").get(); if (!d.exists || d.data().v !== v) await S.db.doc("meta/guide").set({ v, at: Date.now(), text }); } catch (e) { console.warn("guide", e); }
+}
+/* Bài có trong deck mà môn chưa liệt kê: tự thêm vào danh sách bài (tên lấy ở title). */
+function deckLessons() {
+  if (!S.loaded.subjects || !S.db) return;
+  for (const code of new Set(Object.values(S.decks).filter((d) => d.story).map((d) => d.code))) { const k = S.stories["dk_" + code], ix = (S.subjects[code]?.lessons || []).map((l) => l.id); if (k && !ST.open) k.books.sort((a, b) => ix.indexOf(a.f) - ix.indexOf(b.f)); }
+  const add = {};
+  for (const d of Object.values(S.decks)) { const s = S.subjects[d.code]; if (s && d.lesson && d.title && !(s.lessons || []).some((l) => l.id === d.lesson)) (add[d.code] ||= {})[d.lesson] = d.title; }
+  for (const [code, m] of Object.entries(add)) saveSubject({ ...S.subjects[code], lessons: [...(S.subjects[code].lessons || []), ...Object.entries(m).map(([id, name]) => ({ id, name }))] });
+}
+/* Dò lại kho: deck nào chưa có trong mục lục thì thêm vào (Claude ở nơi khác ghi thiếu bước mục lục). */
+async function deckScan() {
+  toast("Đang dò kho…");
+  try {
+    const all = (await S.db.collection("deck").get()).docs.map((x) => x.id).filter((id) => id !== "index"), miss = all.filter((id) => !S.deckIx[id]);
+    if (miss.length) { const now = Date.now(), m = { ...S.deckIx, ...Object.fromEntries(miss.map((id) => [id, now])) }; await write("deck/index", () => S.db.doc("deck/index").set({ m })); await loadDecks(m); }
+    toast(miss.length ? `Đã thêm ${miss.length} gói chưa có trong mục lục.` : "Không sót gói nào."); render();
+  } catch { toast("Chưa dò được kho. Kiểm tra mạng rồi thử lại."); }
+}
+/* ------------------------------------------------------------------ */
+/* Truyện nạp qua deck: trường story là markdown của một quyển.         */
+/*   # Quyển 1. Tên / ## Chương 1. Tên / ### Mục / đoạn văn / - mục / | bảng | / ![](/_blob/<id>) rồi *chú thích* */
+/*   ### Hệ thống kiểm tra: danh sách câu hỏi, rồi **Đáp án:** và danh sách đáp án (đổi thành bảng Câu hỏi | Đáp án) */
+/* ------------------------------------------------------------------ */
+const mdPlain = (s) => s.replace(/\\([\\`*_{}[\]()#+\-.!<>|~])/g, "$1").replace(/\*+/g, "").trim();
+const mdInline = (s) => esc(s.replace(/\\([\\`_{}[\]()#+\-.!<>|~])/g, "$1")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, "$1<i>$2</i>");
+const mdFlag = (t) => (/≠ sách|⚠️|vở ghi sai/i.test(t) ? "l" : /(^|[^\p{L}])(Sách|GT)([^\p{L}]|$)|\(sách\)|giáo trình/u.test(t) ? "s" : undefined);
+function storyBook(f, md, anki, title) {
+  const blocks = [], seen = {}, L = md.replace(/\r/g, "").split("\n"), chapters = [];
+  const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(36); };
+  const push = (b, key) => { let i = hash(`${f}|${b.t}|${key}`); if (seen[i]) i += "_" + ++seen[i]; else seen[i] = 1; blocks.push({ i, ...b, c: ch }); };
+  const ITEM = /^\s*(?:\d+[.)]|[-*•])\s+(.*)$/; let ch = -1, quiz = false;
+  const list = (k) => { const out = []; for (; k < L.length; k++) { const t = L[k]; if (!t.trim()) continue; const m = ITEM.exec(t); if (m) out.push(m[1].trim()); else if (out.length && /^\s{2,}/.test(t)) out[out.length - 1] += " " + t.trim(); else break; } return [out, k]; };
+  const table = (head, rows, rev) => { const lech = head.some((h) => /slide|vở/i.test(h)) && head.some((h) => /sách|sửa|hướng dẫn/i.test(h));
+    push({ t: "tb", rev: rev || undefined, head: head.map(mdInline), rows: rows.map((r) => ({ q: hash(f + "|" + mdPlain(r[0] || "")), cells: r.map((x, j) => ({ h: mdInline(x), f: lech && j === r.length - 1 ? "l" : mdFlag(mdPlain(x)) })) })) }, [head[0], ...rows.map((r) => r[0])].map(mdPlain).join("|")); };
+  for (let k = 0; k < L.length; k++) {
+    const t = L[k]; let m; if (!t.trim()) continue;
+    if ((m = /^(#{1,3})\s+(.*)$/.exec(t))) { const h = "h" + m[1].length, name = m[2].trim(); quiz = false;
+      if (h === "h1") title ||= mdPlain(name); if (h === "h2") { ch++; if (/^Chương/i.test(mdPlain(name))) chapters.push(mdPlain(name)); }
+      push({ t: h, h: mdInline(name) }, mdPlain(name)); if (h === "h3") quiz = /kiểm tra/i.test(name); continue; }
+    if (quiz && ITEM.test(t)) { const [qs, k1] = list(k); let as = [], k2 = k1; if (/^\s*\*{0,2}Đáp án/i.test(L[k1] || "")) [as, k2] = list(k1 + 1); table(["Câu hỏi", "Đáp án"], qs.map((q, i) => [q, as[i] || ""]), true); k = k2 - 1; continue; }
+    if ((m = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)/.exec(t))) { let j = k + 1, cap = ""; while (j < L.length && !L[j].trim()) j++;
+      if (/^\s*\*[^*].*\*\s*$/.test(L[j] || "")) { cap = mdInline(L[j].trim().slice(1, -1)); k = j; } push({ t: "img", src: m[2], alt: mdPlain(m[1]), cap }, m[2]); continue; }
+    if (/^\s*\|/.test(t)) { const rows = []; while (k < L.length && /^\s*\|/.test(L[k])) rows.push(L[k++]); k--;
+      const cells = rows.filter((r) => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map((r) => r.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((x) => x.trim())); if (cells.length) table(cells[0], cells.slice(1), cells[0].some((h) => /hỏi|Đáp án|Trả lời/i.test(h))); continue; }
+    let x = t.trim(); const li = ITEM.exec(x); while (k + 1 < L.length && L[k + 1].trim() && !/^\s*(#|!\[|\||[-*•]\s|\d+[.)]\s)/.test(L[k + 1])) x += " " + L[++k].trim();
+    if (li) x = x.replace(ITEM, "$1"); push({ t: li ? "li" : "p", h: mdInline(x), f: mdFlag(mdPlain(x)) }, mdPlain(x));
+  }
+  return { f, title: title || "Truyện", chapters, anki, blocks };
+}
+/* Thẻ thuộc chương nào: thẻ có ghi ch (số chương) thì theo đó; không thì chia thành khối liền nhau, mỗi thẻ về chương có nhiều cụm chữ trùng nhất. */
+function storyCards(b, cards) {
+  const hs = b.blocks.filter((x) => x.t === "h2").map((x) => ({ c: x.c, real: b.chapters.includes(mdPlain(stPlain(x.h))) })).filter((x) => x.real).map((x) => x.c); if (!hs.length || !cards.length) return {};
+  const grams = (s) => { const w = norm(stPlain(s)).split(/[^\p{L}\p{N}]+/u).filter(Boolean), g = new Set(); for (let i = 0; i + 1 < w.length; i++) g.add(w[i] + " " + w[i + 1]); return g; };
+  const text = hs.map((c) => grams(b.blocks.filter((x) => x.c === c).map((x) => x.h || x.cap || (x.rows || []).map((r) => r.cells.map((y) => y.h).join(" ")).join(" ")).join(" ")));
+  const out = Object.fromEntries(hs.map((c) => [c, []]));
+  for (const q of cards) {
+    let k = q.ch ? Math.min(hs.length, q.ch) - 1 : -1;
+    if (k < 0) { const g = [...grams(`${q.front} ${q.back}`)]; let top = -1; text.forEach((s, i) => { const n = g.filter((x) => s.has(x)).length; if (n > top) { top = n; k = i; } }); }
+    out[hs[k]].push(q.id);
+  }
+  return out;
+}
+function deckStory(code) {
+  const by = {}; for (const [, d] of Object.entries(S.decks).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }))) if (d.code === code && d.story && d.lesson) (by[d.lesson] ||= []).push(d);
+  if (!Object.keys(by).length) return;
+  const at = (l) => { const i = (S.subjects[code]?.lessons || []).findIndex((x) => x.id === l); return i < 0 ? 1e3 : i; }, key = "dk_" + code, first = !S.stories[key];
+  const books = Object.entries(by).sort((a, b) => at(a[0]) - at(b[0])).map(([l, ds]) => { const b = storyBook(l, ds.map((d) => d.story).join("\n\n"), l, ds[0].bookTitle); b.chCards = storyCards(b, Object.values(S.questions[code] || {}).filter((q) => isAnki(q) && !isRel(q) && q.lesson === l)); return b; });
+  S.stories = { ...S.stories, [key]: { code: key, subject: S.subjects[code]?.name || code, series: Object.values(by)[0][0].series || "Truyện ôn", anki: code, bytes: 0, books } };
+  if (first) stLoad(key);
 }
 /* Ghi một bài: doc nội dung trước, mục lục sau (mục lục đổi thì mọi máy đang mở tự nạp). Doc tối đa 256 KB nên bài dài tách phần. */
 async function saveDeck(code, lesson, body) {
@@ -4082,6 +4176,7 @@ document.addEventListener("click", async (ev) => {
     case "imp-noimg": S.imp.items[+d.i].img = null; render(); break;
     case "score-skip": S.stats.scores = { ...S.stats.scores, [d.code]: null }; saveStats(); render(); break;
     case "health": case "guide": go(a); break;
+    case "deck-scan": deckScan(); break;
     case "guide-copy": copyText(guideText()); break;
     case "h-copy": hCopy(d.code, d.k); break;
     case "hb-run": hbRun(d.code); break;
@@ -5235,7 +5330,8 @@ function viewHealth() {
     ${HB ? `<div class="stack"><p>Claude đang viết giải thích: <b>${HB.done}/${HB.n}</b></p><div class="progress"><i style="width:${Math.round(HB.done / HB.n * 100)}%"></i></div><button class="btn small" style="justify-self:start" data-act="hb-stop">Dừng</button></div>` : ""}
     <div class="folds">${list.map((s) => {
       const open = S.keep?.["h-" + s.code], H = open || nextExamAt(s.code) ? healthOf(s.code) : null, miss = H ? H.rows.filter((r) => !r.l.extra && r.v.slice(0, 4).some((x) => !x)).length : 0;
-      return `<details class="fold" data-keep="h-${s.code}" data-health="${s.code}"><summary>${esc(s.name)}<small>${H ? [H.n ? `${H.n} câu cần sửa` : "", miss ? `${miss} bài còn thiếu` : ""].filter(Boolean).join(", ") || (H.rows.length ? "ổn" : "chưa có bài") : "đã thi"}</small></summary><div class="stack hb">${open ? healthHTML(s.code, H) : ""}</div></details>`; }).join("")}</div>`;
+      return `<details class="fold" data-keep="h-${s.code}" data-health="${s.code}"><summary>${esc(s.name)}<small>${H ? [H.n ? `${H.n} câu cần sửa` : "", miss ? `${miss} bài còn thiếu` : ""].filter(Boolean).join(", ") || (H.rows.length ? "ổn" : "chưa có bài") : "đã thi"}</small></summary><div class="stack hb">${open ? healthHTML(s.code, H) : ""}</div></details>`; }).join("")}</div>
+    <button class="btn small" style="justify-self:start" data-act="deck-scan">Dò gói mới trong kho</button>`;
 }
 function healthHTML(code, H = healthOf(code)) {
   const at = `data-code="${code}"`, col = ["Truyện", "Thẻ", "Đề cũ", "LT", "Ca"];
@@ -5269,12 +5365,14 @@ async function copyText(t) {
 /* ------------------------------------------------------------------ */
 /* VIEW: Sổ tay cho Claude — nguyên tắc dựng app, để dự án nào cũng làm giống nhau. Nội dung ở <script id="pt-guide">. */
 /* ------------------------------------------------------------------ */
+/* Bản để đọc trên màn hình: gói mẫu dạng JSON gập lại, phần còn lại hiện thành bài viết. */
+const guideHTML = () => guideText().replace(/^# .*\n/, "").split(/^```(?:json \w+)?$/m).map((t, i) => (i % 2 ? `<details class="fold"><summary>Gói mẫu</summary><pre>${esc(t.trim())}</pre></details>` : askFmt(t.trim()).replace(/`([^`<]+)`/g, "<code>$1</code>"))).join("");
 const guideText = () => ($("#pt-guide")?.textContent || "").trim();
 function viewGuide() {
   return `<div class="row between nowrap"><h1>Sổ tay cho Claude</h1><button class="btn small" data-act="tab" data-id="me">Về Hồ sơ</button></div>
     <p>Dự án nào có app này thì dán sổ tay vào phần hướng dẫn của dự án, Claude sẽ nạp đề, làm thẻ, sửa app đúng cách cũ.</p>
     <button class="cta" data-act="guide-copy"><span>Chép sổ tay<small>rồi dán vào hướng dẫn của dự án</small></span><span class="go" aria-hidden="true">📋</span></button>
-    <details class="fold" data-keep="gtext" open><summary>Nội dung</summary><div class="gtext" tabindex="0">${esc(guideText())}</div></details>`;
+    <details class="fold" data-keep="gtext" open><summary>Nội dung</summary><div class="gtext rich" tabindex="0">${guideHTML()}</div></details>`;
 }
 async function boot() {
   try { S.exYears = JSON.parse(localStorage.getItem("pt.exy") || "{}") || {}; } catch {}
@@ -5288,11 +5386,11 @@ async function boot() {
     try { const lim = await sample.limits(); S.canImages = !!lim.images; S.imgMax = lim.images?.maxCount; } catch {}
   }
   if (!db) {
-    S.loaded.subjects = true;
+    S.loaded.subjects = true; deckLessons();
     $("#app").innerHTML = `<div class="empty"><h2>Không kết nối được kho dữ liệu</h2><p class="muted">Mở trang này từ claude.ai bằng tài khoản của bạn. Bản tải về máy hoặc mở ngoài Claude sẽ không có dữ liệu.</p></div>`;
     return;
   }
-  S.db = db; pgFlush();
+  S.db = db; pgFlush(); setTimeout(guideSync, 4000);
   loadPacks(); loadXPacks(); loadXStories();
   db.doc("deck/index").onSnapshot((s) => { if (s.exists) loadDecks(s.data().m || {}); }, () => {});
   loadRunRemote();
@@ -5301,7 +5399,8 @@ async function boot() {
     for (const d of snap.docs) { m[d.id] = { code: d.id, ...d.data() }; watchQuestions(d.id); }
     S.subjects = m;
     for (const code in S.docs) if (m[code]) rebuild(code);
-    S.loaded.subjects = true;
+    S.loaded.subjects = true; deckLessons();
+    if (S.hot) { const h = S.hot; S.hot = null; if (h.seg) S.seg = h.seg; if (S.subjects[h.subject]) { S.subject = h.subject; go(["route", "subject", "cases", "setup", "errs", "sheet", "sread"].includes(h.tab) ? h.tab : TABS.some(([id]) => id === h.tab) ? h.tab : "route"); } else if (TABS.some(([id]) => id === h.tab)) go(h.tab); }
     onData();
   }, () => { S.loaded.subjects = true; onData(); });
   db.doc("meta/stats").onSnapshot((snap) => { if (snap.exists) { S.stats = { ...S.stats, ...snap.data() }; onData(); } });
@@ -5309,7 +5408,10 @@ async function boot() {
     const m = {}; for (const d of snap.docs) m[d.id] = d.data(); S.graves = m; onData();
   });
 }
-boot();
+/* App có bản mới thì trang tự nạp lại: giữ đúng màn đang mở. Phiên làm bài, chỗ đọc truyện vốn đã lưu ở máy và kho. */
+window.claude?.hot?.snapshot?.(() => ({ tab: S.tab, subject: S.subject, seg: S.seg }));
+const hotStart = (d) => { if (d?.tab) S.hot = d; boot(); };
+if (window.claude?.hot?.ready) window.claude.hot.ready(hotStart); else hotStart(window.claude?.hot?.data);
 </script>
 </body>
 </html>

@@ -1,0 +1,173 @@
+---
+name: phong-truc
+description: "Use when làm việc với app ôn thi Phòng Trực (Phòng Trực Y4): nạp đề cũ, slide, bộ Anki, trắc nghiệm LT, ca tình huống hoặc truyện vào app; đưa giải thích hay câu trả lời trong chat thành thẻ Thắp nhang; giải thích, soi lại đáp án một câu của app; sửa giao diện hay tính năng của app; lên kế hoạch ôn thi theo app. Dùng cả khi người học chỉ gửi ảnh chụp màn hình app, link artifact Phòng Trực, hoặc nói thắp nhang, lộ trình, bảng trắng, tờ ruột, sổ lỗi."
+---
+
+# Sổ tay Phòng Trực
+
+Viết cho Claude ở mọi dự án, mọi phiên. Đọc hết trước khi nạp bài, thêm thẻ, sửa app hoặc giải thích câu hỏi của app.
+
+Phòng Trực là app ôn thi y khoa của một người học, chạy ở https://claude.ai/artifact/Dcb23dMtWcJ8sTwkMoz4Z8 (riêng tư, có kho dữ liệu `db`). Trang giữ code và nội dung cũ, kho giữ nội dung nạp thêm và trạng thái ôn.
+
+| Người học nhờ | Làm gì |
+|---|---|
+| Thêm bài, thẻ, trắc nghiệm, đề cũ, ca, truyện | Ghi kho theo mục 4. Trang tự nhận, không phải cập nhật trang |
+| Đưa giải thích hay câu trả lời trong chat thành thẻ | Ghi kho theo mục 5 |
+| Hỏi vì sao đáp án là X | Trả lời theo mục 3, phần Đáp án, rồi đề nghị đưa vào Thắp nhang |
+| Sửa giao diện, thêm tính năng | Mục 6 |
+
+Không dựng app mới, không làm bản rút gọn ở nơi khác, không xuất tệp rồi để người học tự nạp khi ghi kho được.
+
+## 1. Cách học để điểm cao
+
+1. Mỗi môn một lộ trình, đi theo thứ tự bài. Trong một bài: 📖 truyện (chưa có truyện thì bài soạn) → 🃏 thẻ Anki → 📝 đề cũ của bài → ✍️ trắc nghiệm LT → 🩺 ca tình huống (tuỳ chọn). Không có chế độ nước rút.
+2. Đọc truyện trọn vẹn, đúng mạch. Không chèn việc khác vào giữa chương.
+3. Làm đề cũ ngay sau khi học bài đó, mỗi ngày một ít, xong hết trước ngày thi ít nhất một ngày. Dồn vào hôm cuối thì không còn lượt ôn lại câu sai.
+4. Câu từng ra ở nhiều đề làm trước, rồi tới câu chưa làm. Không bốc ngẫu nhiên.
+5. Đề năm nay lặp nhiều câu cũ (≥ 60%) thì dồn giờ cho đề cũ. Lặp ít (< 25%) thì dồn giờ cho thẻ, LT và hiểu bài.
+6. Sai thì ghi vì sao sai, đưa giải thích vào Thắp nhang, hôm sau gặp lại. Đoán mò mà đúng vẫn tính là chưa thuộc.
+7. Thi thử đủ câu, đủ giờ ít nhất một lần, 2 đến 3 ngày trước khi thi. Tối cuối chỉ xem tờ ruột và câu sai.
+8. Số giờ còn lại tính theo tốc độ học thật của người học, không tính theo tốc độ mong muốn.
+
+## 2. Tính năng phải luôn có
+
+Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với nội dung mới.
+
+| Chỗ | Phải có |
+|---|---|
+| Mọi câu có giải thích (đề cũ, LT, ca, OSCE, Hỏi bài) | Nút đưa giải thích vào Thắp nhang. Thẻ kèm hình của câu gốc |
+| Sau khi trả lời | Đáp án, giải thích, thẻ Anki liên quan (chọn được từng thẻ), nút soi lại đáp án, chọn lý do sai, nút "Đoán mò", hỏi thêm Claude |
+| Danh sách đề cũ | Theo từng đề và theo bài có % ra thi. Chọn được "chưa làm" hoặc "câu sai". Bài ngoài lịch giảng đứng đầu. Có mục gom mọi câu có hình |
+| Lộ trình | Việc hôm nay theo giờ thật, đủ 5 bước của từng bài, nhớ chỗ đang làm dở |
+| Truyện | Quẹt ngang lật trang, slide bên trái cuộn dọc, kéo đổi độ rộng, chụm phóng to hình, hỏi ngay trong truyện, cuối chương có thẻ và LT của đúng chương đó rồi quay lại đúng trang |
+| LT làm sai | Bảng trắng tự mở: Claude vừa vẽ vừa đọc, giọng cà khịa gắt. Dừng, tua từng đoạn, đổi giọng được |
+| Thi thử | Tính giờ, không lộ đáp án trước khi nộp, chấm điểm, làm lại câu sai |
+| Sổ lỗi, Tờ ruột | Gom câu sai theo lý do và theo bài. Tờ ruột gom ý còn yếu để đọc tối cuối |
+| Nhịp học | Giây mỗi thẻ, phút mỗi chương, giờ học theo ngày |
+
+## 3. Chuẩn nội dung
+
+**Thẻ Anki**
+- Mặt trước là một câu hỏi đứng một mình vẫn hiểu, nêu rõ đang hỏi gì của bệnh nào. Không có "slide nói gì", "con số nào", "lưu ý".
+- Mặt sau ngắn, keyword trong `<b>`. Một thẻ một ý. Phủ hết ý của bài, kể cả ý chỉ có trong bảng và hình.
+- `prio`: 3 hay thi, 2 có thể thi, 1 ít thi. Thêm `fun` (câu dễ thuộc) và `meo` (mẹo nhớ) khi có.
+- Thẻ dịch Anh sang Việt để môn riêng, có một dòng định nghĩa.
+
+**Trắc nghiệm LT**
+- Viết như đề thi: tình huống ngắn, chấm thang điểm, phân loại ca. Danh sách có 6 ý thì ra 6 câu, mỗi câu một ý, không hỏi "gồm những gì".
+- 4 lựa chọn cùng loại, dài ngang nhau, mồi nhử hợp lý. Đáp án đúng không dài hơn 1,35 lần lựa chọn sai dài nhất. Đủ mức dễ, hiểu, vận dụng.
+- Không hỏi liều thuốc, trừ khi người học yêu cầu.
+
+**Đề cũ**
+- Nhập đủ mọi câu, đúng thứ tự, kể cả câu trùng đề khác. Đề thiếu thì báo thiếu câu nào.
+- Mỗi câu phải tự đứng được: câu "tiếp theo tình huống trên" thì chép lại tình huống. Câu không có lựa chọn thì thêm lựa chọn hoặc viết lại cho rõ hỏi gì.
+- Câu có hình phải có hình. Mất hình thì vẽ lại và ghi "Hình minh hoạ (vẽ lại)".
+- Đề bài và lựa chọn không lộ đáp án, không chứa ghi chú của người chép đề. Ghi chú chuyển vào giải thích.
+- Xếp từng câu vào đúng bài. Câu không thuộc bài nào trong lịch giảng thì vào bài có `extra: true`, tên "Ngoài lịch giảng: …".
+
+**Đáp án và giải thích**
+- Thứ tự tin cậy: đáp án bộ môn, sách và hướng dẫn Việt Nam, slide, bài giải của nhóm. Nhóm giải cũng sai, phải tự kiểm.
+- Giải thích 1 đến 3 câu: vì sao đúng, vì sao lựa chọn dễ nhầm lại sai. Không mâu thuẫn với đáp án, không viết dở.
+- Tự giải thì đặt `aiAnswer: true`. Không chắc thì mở đầu giải thích bằng "⚠ Chưa chắc: " và nói rõ vướng ở đâu.
+- Slide khác sách thì ghi cả hai và nói đi thi chọn bên nào.
+
+**Chữ trong app và khi trả lời**: ngắn, rõ, vào thẳng việc. Bảng có nhiều ý trong một ô thì xuống dòng đánh số, không nối bằng dấu chấm phẩy. Giọng cà khịa chỉ dùng ở bảng trắng và Hỏi bài.
+
+## 4. Nạp nội dung vào kho
+
+Dùng công cụ ghi kho của artifact (loại ghi được từng doc theo đường dẫn, có kiểm phiên bản). Làm đúng 5 bước:
+
+1. Đọc `subjects/<MÃ MÔN>` để lấy danh sách bài `lessons: [{id, name}]`. Môn chưa có thì tạo: `{name, order, semester, exams: [{title, at: "2027-01-07T13:30:00+07:00", done: false}], lessons: []}`.
+2. Đọc `deck/index`. Trường `m` liệt kê các gói đã có.
+3. Ghi mỗi bài hoặc mỗi đề thành một doc `deck/<MÃ MÔN>__<tên>`. Doc tối đa 256 KB, dài hơn thì tách `deck/<MÃ MÔN>__<tên>_1`, `_2`…, mỗi doc đều có `code` và `lesson`.
+4. Ghi lại `deck/index`: giữ mọi mục cũ, thêm `"<MÃ MÔN>__<tên>": <số mới, lấy giờ hiện tại tính bằng mili giây>`. App thấy số đổi thì nạp lại gói đó. Sửa gói cũ cũng phải đổi số.
+5. Đọc lại doc vừa ghi, đếm số câu và số thẻ, báo cho người học.
+
+Có chạy được lệnh thì soi gói trước khi ghi: `node scripts/check-bank.js <gói.json>` (nằm cạnh sổ tay này trong skill `phong-truc`). Hết dòng LỖI mới ghi.
+
+Gói của một bài:
+
+```json bai
+{
+  "code": "NHI0053", "lesson": "nhi1", "title": "Bài 1 · Hen trẻ em", "source": "Slide",
+  "cards": [
+    {"front": "Cơn hen nặng ở trẻ em: SpO₂ dưới bao nhiêu?", "back": "<b>&lt; 92%</b>", "prio": 3, "ch": 1,
+     "fun": "Dưới **92** là chín phần nguy", "meo": "🎬 Phòng khám ①/⑥: máy đo kêu ở số 92"}
+  ],
+  "lt": [
+    {"stem": "Bé 4 tuổi khò khè, nói từng từ, SpO₂ 90%, co kéo hõm ức. Mức độ cơn hen?",
+     "opts": ["Nặng", "Nhẹ", "Trung bình", "Doạ ngưng thở"],
+     "why": "SpO₂ < 92% và nói từng từ là cơn nặng. Doạ ngưng thở phải có lơ mơ hoặc phổi câm.", "lv": 2, "cards": [1]}
+  ],
+  "cases": [
+    {"title": "Bé khò khè nửa đêm", "setting": "Bé trai 5 tuổi, tiền căn hen, vào cấp cứu lúc 2 giờ sáng vì khó thở, nói từng từ.",
+     "qs": [{"stem": "Việc đầu tiên?", "opts": ["Thở oxy, khí dung salbutamol", "Chụp X-quang ngực thẳng", "Kháng sinh tĩnh mạch sớm", "Đo chức năng hô hấp"], "why": "Cơn nặng xử trí trước, xét nghiệm sau."}]}
+  ],
+  "notes": ["- Chữ của trang 1 bài soạn, **ý chính** in đậm", "- Chữ của trang 2"]
+}
+```
+
+Gói của một đề cũ (mỗi đề một doc, câu nào cũng có `lesson`):
+
+```json de
+{
+  "code": "NHI0053", "source": "Y2023 · Cuối kì Nhi (28/11/2025)",
+  "qs": [
+    {"n": 1, "lesson": "nhi1", "year": 20251128, "stem": "Trẻ 3 tuổi lên cơn hen nặng, thuốc cắt cơn đầu tay là gì?",
+     "options": [{"k": "A", "t": "Salbutamol khí dung"}, {"k": "B", "t": "Montelukast"}, {"k": "C", "t": "Budesonide hít duy trì"}, {"k": "D", "t": "Theophylline uống"}],
+     "answer": "A", "why": "Đồng vận β2 tác dụng ngắn cắt cơn nhanh nhất. Montelukast và budesonide dùng để ngừa cơn.", "aiAnswer": true}
+  ]
+}
+```
+
+Gói truyện của một bài (trường `story` là markdown, `# Quyển`, `## Chương`, `### mục`; cuối chương có `### Hệ thống kiểm tra`):
+
+```json truyen
+{
+  "code": "NHI0053", "lesson": "nhi1", "series": "Tên bộ truyện",
+  "story": "# Quyển 1. Tiếng khò khè\n\n## Chương 1. Đêm trực đầu tiên\n\nĐứa bé thở như có con mèo trong ngực. SpO₂ tụt xuống **90%**.\n\n### Hệ thống kiểm tra – Chương 1\n\n1. Cơn hen nặng ở trẻ em: SpO₂ dưới bao nhiêu?\n\n**Đáp án:**\n\n1. Dưới 92%."
+}
+```
+
+Quy ước:
+- `opts`: lựa chọn đầu tiên là đáp án đúng, app tự trộn. Đề cũ giữ thứ tự gốc thì dùng `options` và `answer`.
+- App tự đặt id theo thứ tự: thẻ `<lesson>_001`, LT `lt_<lesson>_d01`, đề `dc_<tên gói>_c1`. Id gắn với tiến độ ôn, nên gói đã có thì chỉ thêm vào cuối hoặc giữ id cũ, không chèn giữa, không đánh số lại.
+- `cards` trong một câu LT là số thứ tự các thẻ mà câu đó hỏi. `ch` trong thẻ là số chương truyện dạy thẻ đó. Có hai trường này thì cuối chương mới ra đúng thẻ và LT của chương.
+- Cùng một đề thì cùng một chuỗi `source`. `year` dạng số YYYYMMDD, không rõ ngày thì YYYYMM00. Câu từng ra ở đề khác thì thêm `rep: ["tên đề kia"]`.
+- Hình: ghi `pgimg/<32 ký tự hex>` = `{"d": "data:image/webp;base64,…"}` (dưới 250 KB, rộng khoảng 900 px), rồi đặt `"img": "/_blob/<32 ký tự hex>"` trong thẻ hoặc câu. Trong truyện: `![mô tả](/_blob/<hex>)`, dòng dưới là `*chú thích*`.
+- Quên ghi mục lục thì vào Hồ sơ → Kiểm tra kho → Dò gói mới trong kho.
+
+Không ghi đè `subjects/<MÃ MÔN>/questions/*`, `meta/*`, `story/*`, `mock/*`: đó là trạng thái ôn và lịch sử của người học. Sửa đáp án hay giải thích của câu cũ nằm trong `questions` thì chỉ `merge` đúng trường cần sửa (`answer`, `explanation`, `aiAnswer`).
+
+## 5. Đưa giải thích trong chat vào Thắp nhang
+
+Thắp nhang là hàng ôn hằng ngày. Giải thích xong một câu, đề nghị đưa vào đó. Ghi thẻ vào gói `deck/<MÃ MÔN>__them` (đã có thì thêm vào cuối `cards`), rồi đổi số trong `deck/index`:
+
+```json them
+{
+  "code": "NHI0053", "source": "Từ chat",
+  "cards": [
+    {"id": "x_dc_NHI0053__de1_c1", "rel": true, "forQ": ["dc_NHI0053__de1_c1"], "lesson": "nhi1",
+     "front": "Trẻ 3 tuổi lên cơn hen nặng, vì sao chọn salbutamol khí dung mà không chọn montelukast?",
+     "back": "<b>Salbutamol cắt cơn trong vài phút</b><br>Montelukast chỉ ngừa cơn, không có tác dụng tức thì."}
+  ]
+}
+```
+
+- `rel: true` để thẻ vào Thắp nhang ngay hôm đó.
+- Thẻ của một câu trong app: id là `x_<id câu>`, `forQ` chứa id câu, `img` chép từ câu. Câu ngoài app: id là `u_<bài>_<mốc thời gian>`, bỏ `forQ`.
+- Mặt trước là câu hỏi đủ bối cảnh, không chỉ "Vì sao chọn A?".
+
+## 6. Sửa code trang
+
+- Code gốc: repo `vuyvuyvuy/CON-B-H-C-Y`, nhánh `claude/medical-srs-app`, tệp `artifact/phong-truc.html`, quy trình trong `CLAUDE.md`. Sửa ở đó, dựng lại với dữ liệu đang chạy rồi mới cập nhật artifact. Chỉ có artifact mà không có repo thì sửa đúng đoạn cần sửa, không viết lại trang.
+- Bản đang chạy có thể mới hơn repo: so hai bản trước khi cập nhật.
+- Giữ không khí phòng trực ban đêm: monitor đầu giường ở màn Hôm nay, nén nhang ở Thắp nhang, giấy ở truyện, thi thử và tờ ruột. Mỗi màn một nút đỏ chính.
+- Không thêm chữ dẫn dắt, không thêm hai nút làm cùng một việc. Màn hẹp 360 px không tràn ngang, chữ không đè nhau.
+- Không đổi quyền của artifact (db, assets, sample).
+
+## 7. Trước khi báo xong
+
+- Số câu, số thẻ đọc lại từ kho khớp với tài liệu gốc. Thiếu thì nói thiếu câu nào.
+- Mọi câu: đáp án nằm trong lựa chọn, có giải thích, có bài, không lộ đáp án, có hình nếu đề nhắc tới hình.
+- Báo cáo ngắn: thêm bao nhiêu, câu nào tự giải, câu nào chưa chắc, học ở mục nào của app.

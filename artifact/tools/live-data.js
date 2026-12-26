@@ -49,8 +49,13 @@ if (cmd === 'extract') {
   const json = fs.readFileSync(dataF, 'utf8').replace(/</g, '\\u003c');
   let html = fs.readFileSync(page, 'utf8').replace(TAG, '');
   const at = html.indexOf('<script>\n"use strict"'); if (at < 0) throw new Error('không thấy <script> "use strict" trong trang');
+  // Sổ tay (nguồn: .claude/skills/phong-truc/SKILL.md) nhúng ngay sau <title> để Claude nào mở trang cũng đọc thấy trước tiên.
+  const guide = fs.readFileSync(path.join(__dirname, '../../.claude/skills/phong-truc/SKILL.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n+/, '');
+  if (!html.includes('<!--pt-guide-->')) throw new Error('trang thiếu chỗ nhúng sổ tay <!--pt-guide-->');
+  const gtag = `<script type="text/markdown" id="pt-guide">\n${guide.replace(/<\/script/gi, '<\\/script')}</script>`;
   if (!/^<!DOCTYPE html>/i.test(html)) throw new Error('trang phải là tài liệu HTML đầy đủ (bắt đầu bằng <!DOCTYPE html>)');
-  fs.writeFileSync(out, html.slice(0, at) + `<script type="application/json" id="pt-data">${json}</script>\n` + html.slice(at));
+  html = html.slice(0, at) + `<script type="application/json" id="pt-data">${json}</script>\n` + html.slice(at);
+  fs.writeFileSync(out, html.replace('<!--pt-guide-->', () => gtag));
   const mb = fs.statSync(out).size / 1048576;
   console.log(`${out}: ${mb.toFixed(2)} MB${mb > 15.5 ? '  ⚠ sát giới hạn 16 MB: drop môn đã thi hoặc nén hình' : ''}`);
 } else if (cmd === 'story') {
