@@ -38,7 +38,7 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 | Mọi câu có giải thích (đề cũ, LT, ca, OSCE, Hỏi bài) | Nút đưa giải thích vào Thắp nhang. Thẻ kèm hình của câu gốc |
 | Sau khi trả lời | Đáp án, giải thích, thẻ Anki liên quan (chọn được từng thẻ), nút soi lại đáp án, chọn lý do sai, nút "Đoán mò", hỏi thêm Claude |
 | Danh sách đề cũ | Theo từng đề và theo bài có % ra thi. Chọn được "chưa làm" hoặc "câu sai". Bài ngoài lịch giảng đứng đầu. Có mục gom mọi câu có hình |
-| Hôm nay | Đồng hồ đếm ngược ngày, giờ, phút, giây tới giờ thi, chạy từng giây. Câu phán theo số ngày còn lại, danh hiệu, mèo, "Án tử gần nhất", "Hàng chờ hành quyết": giữ giọng đùa, không đổi thành chữ nghiêm túc |
+| Hôm nay | Chỉ tiêu của riêng hôm nay bằng số: còn mấy chương, mấy thẻ, mấy câu đề. Không thay bằng tổng hay % cả môn. Đồng hồ đếm ngược ngày, giờ, phút, giây tới giờ thi, chạy từng giây. Câu phán theo số ngày còn lại, danh hiệu, mèo, "Án tử gần nhất", "Hàng chờ hành quyết": giữ giọng đùa, không đổi thành chữ nghiêm túc |
 | Lộ trình | Việc hôm nay theo giờ thật, đủ 5 bước của từng bài, nhớ chỗ đang làm dở |
 | Truyện | Quẹt ngang lật trang, slide bên trái cuộn dọc, kéo đổi độ rộng, chụm phóng to hình, hỏi ngay trong truyện, cuối chương có thẻ và LT của đúng chương đó rồi quay lại đúng trang |
 | LT làm sai | Bảng trắng tự mở: Claude vừa vẽ vừa đọc, giọng cà khịa gắt. Dừng, tua từng đoạn, đổi giọng được |
