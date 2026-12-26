@@ -11,4 +11,5 @@ cat > "$out/.claude-plugin/plugin.json" <<JSON
   "description": "Sổ tay của app ôn thi Phòng Trực: cách học, tính năng phải giữ, chuẩn thẻ và đề, cách nạp nội dung vào app."
 }
 JSON
-find "$out" -type f
+out="$(cd "$out" && pwd)"; rm -f "$out.plugin"; (cd "$out" && zip -qr "$out.plugin" .claude-plugin skills)
+echo "$out.plugin"
