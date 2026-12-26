@@ -135,6 +135,7 @@ Quy ước:
 - `cards` trong một câu LT là số thứ tự các thẻ mà câu đó hỏi. `ch` trong thẻ là số chương truyện dạy thẻ đó. Có hai trường này thì cuối chương mới ra đúng thẻ và LT của chương.
 - Cùng một đề thì cùng một chuỗi `source`. `year` dạng số YYYYMMDD, không rõ ngày thì YYYYMM00. Câu từng ra ở đề khác thì thêm `rep: ["tên đề kia"]`.
 - Hình: ghi `pgimg/<32 ký tự hex>` = `{"d": "data:image/webp;base64,…"}` (dưới 250 KB, rộng khoảng 900 px), rồi đặt `"img": "/_blob/<32 ký tự hex>"` trong thẻ hoặc câu. Trong truyện: `![mô tả](/_blob/<hex>)`, dòng dưới là `*chú thích*`.
+- Kho tối đa 100 MB và ảnh chiếm phần lớn: chỉ cắt đúng hình cần nhìn, không lưu nguyên trang slide.
 - Quên ghi mục lục thì vào Hồ sơ → Kiểm tra kho → Dò gói mới trong kho.
 
 Không ghi đè `subjects/<MÃ MÔN>/questions/*`, `meta/*`, `story/*`, `mock/*`: đó là trạng thái ôn và lịch sử của người học. Sửa đáp án hay giải thích của câu cũ nằm trong `questions` thì chỉ `merge` đúng trường cần sửa (`answer`, `explanation`, `aiAnswer`).

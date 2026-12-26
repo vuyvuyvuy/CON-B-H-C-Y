@@ -19,7 +19,7 @@
 `.claude/skills/phong-truc/SKILL.md` là **sổ tay duy nhất** về cách học, tính năng phải giữ, chuẩn thẻ/LT/đề/giải thích và
 cách ghi nội dung vào kho. Đọc nó trước mọi việc với Phòng Trực. File này được nhúng vào trang (`#pt-guide`) lúc dựng, trang tự
 chép sang kho `meta/guide`, và cùng nội dung nằm trong plugin riêng của Vy. Đổi nguyên tắc thì **chỉ sửa SKILL.md**, dựng lại trang,
-cập nhật artifact, lưu lại plugin.
+cập nhật artifact, lưu lại plugin (`bash artifact/tools/pack-plugin.sh <thư mục ra>` rồi SavePlugin thư mục đó).
 
 ## App thật là artifact, không phải bản Next.js
 
@@ -41,7 +41,9 @@ db_write_files) hoặc `Artifact` / `ArtifactData`. Chưa thấy thì tìm bằn
 | Ảnh | `pgimg/<32 hex>` = `{d: data URI}`, dùng qua `/_blob/<32 hex>`; bản gốc ở asset cùng id |
 | Lịch sử | `meta/stats`, `meta/run`, `story/<môn>`, `mock/<CODE>`, `osce/<CODE>`, `insight/<CODE>`, `graves/<id>` |
 
-Kho tối đa 100 MB, mỗi doc 256 KB. Gần đầy thì xóa `pgimg` của môn đã thi (kiểm tra không câu, thẻ, truyện nào còn dùng).
+Kho tối đa 100 MB, mỗi doc 256 KB. Gần đầy thì xóa `pgimg` ảnh trang bài soạn của môn đã thi
+(kiểm tra id có trong asset và không câu, thẻ, truyện nào còn dùng): trang tự mở bản gốc `/_blob`, app iPad thì hiện chữ của trang.
+Đã dọn: MAT, TKLS, GMHS0058 (26/12/2026). Kế tiếp nếu cần: SPK0052 (275 ảnh, ~39 MB).
 Id thẻ và câu giữ nguyên mãi: đổi id là mất tiến độ ôn.
 
 ## Nhập tài liệu
