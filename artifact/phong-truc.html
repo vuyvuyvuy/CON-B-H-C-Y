@@ -1347,9 +1347,12 @@ function onData() {
     pendingRender = false;
     renderNav();
     const busy = ((S.tab === "practice" || S.tab === "cases") && S.practice?.items && !S.practice.done) || (S.tab === "review" && S.review) || (S.tab === "er" && S.er?.case) || S.tab === "import" || (S.tab === "mock" && mockLive()) || S.qa || S.gen?.busy || document.activeElement?.matches?.("#app input, #app textarea") || (S.tab === "ask" && (S.ask?.busy || document.activeElement?.id === "ask-in"));
-    if (!busy) render();
+    if (!busy) { const txt = typed(), f = document.activeElement?.id; render(); retype(txt); if (f && txt[f] != null) document.getElementById(f)?.focus({ preventScroll: true }); }
   });
 }
+/* Chữ đang gõ dở không bị mất khi dữ liệu mới về hoặc app nạp bản mới. */
+const typed = () => Object.fromEntries([...document.querySelectorAll("#app textarea[id], #app input[type=text][id]")].filter((e) => e.value !== e.defaultValue).map((e) => [e.id, e.value]));
+const retype = (m) => { for (const [id, v] of Object.entries(m || {})) { const e = document.getElementById(id); if (e && e.value === e.defaultValue) e.value = v; } };
 
 /* ------------------------------------------------------------------ */
 /* Bộ máy tăng điểm: nhịp học thật → khối lượng còn lại → việc hôm nay → điểm dự kiến.  */
@@ -5400,7 +5403,8 @@ async function boot() {
     S.subjects = m;
     for (const code in S.docs) if (m[code]) rebuild(code);
     S.loaded.subjects = true; deckLessons();
-    if (S.hot) { const h = S.hot; S.hot = null; if (h.seg) S.seg = h.seg; if (S.subjects[h.subject]) { S.subject = h.subject; go(["route", "subject", "cases", "setup", "errs", "sheet", "sread"].includes(h.tab) ? h.tab : TABS.some(([id]) => id === h.tab) ? h.tab : "route"); } else if (TABS.some(([id]) => id === h.tab)) go(h.tab); }
+    if (S.hot) { const h = S.hot; S.hot = null; if (h.seg) S.seg = h.seg; if (S.subjects[h.subject]) { S.subject = h.subject; go(["route", "subject", "cases", "setup", "errs", "sheet", "sread"].includes(h.tab) ? h.tab : TABS.some(([id]) => id === h.tab) ? h.tab : "route"); } else if (TABS.some(([id]) => id === h.tab)) go(h.tab);
+      retype(h.txt); }
     onData();
   }, () => { S.loaded.subjects = true; onData(); });
   db.doc("meta/stats").onSnapshot((snap) => { if (snap.exists) { S.stats = { ...S.stats, ...snap.data() }; onData(); } });
@@ -5409,7 +5413,7 @@ async function boot() {
   });
 }
 /* App có bản mới thì trang tự nạp lại: giữ đúng màn đang mở. Phiên làm bài, chỗ đọc truyện vốn đã lưu ở máy và kho. */
-window.claude?.hot?.snapshot?.(() => ({ tab: S.tab, subject: S.subject, seg: S.seg }));
+window.claude?.hot?.snapshot?.(() => ({ tab: S.tab, subject: S.subject, seg: S.seg, txt: typed() }));
 const hotStart = (d) => { if (d?.tab) S.hot = d; boot(); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(hotStart); else hotStart(window.claude?.hot?.data);
 </script>
