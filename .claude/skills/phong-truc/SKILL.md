@@ -150,7 +150,7 @@ Gói truyện của một bài (trường `story` là markdown, `# Quyển`, `##
 Quy ước:
 - `opts`: lựa chọn đầu tiên là đáp án đúng, app tự trộn. Đề cũ giữ thứ tự gốc thì dùng `options` và `answer`.
 - App tự đặt id theo thứ tự: thẻ `<lesson>_001`, LT `lt_<lesson>_d01`, đề `dc_<tên gói>_c1`. Id gắn với tiến độ ôn, nên gói đã có thì chỉ thêm vào cuối hoặc giữ id cũ, không chèn giữa, không đánh số lại.
-- `cards` trong một câu LT là số thứ tự các thẻ mà câu đó hỏi. `ch` trong thẻ là số chương truyện dạy thẻ đó. Có hai trường này thì cuối chương mới ra đúng thẻ và LT của chương.
+- `cards` trong một câu LT là số thứ tự các thẻ mà câu đó hỏi. `ch` trong thẻ là số chương truyện dạy thẻ đó, `0` khi truyện không dạy ý đó (thẻ làm thêm từ đề cũ): thẻ chỉ hiện ở bước Anki của bài, không lẫn vào chương nào. Có hai trường này thì cuối chương mới ra đúng thẻ và LT của chương.
 - `ex` trong thẻ là danh sách id câu đề đã hỏi đúng ý thẻ đó: `"ex": ["dc_NHI0053__de1_c1"]`. App tự lấy câu hỏi, đáp án, tên đề từ kho và gộp câu trùng, nên ghi đủ id kể cả câu trùng, không chép chữ của câu vào thẻ. Ghi lại gói thẻ thì giữ nguyên `ex` cũ.
 - Cùng một đề thì cùng một chuỗi `source`. `year` dạng số YYYYMMDD, không rõ ngày thì YYYYMM00. Câu từng ra ở đề khác thì thêm `rep: ["tên đề kia"]`.
 - Hình: ghi `pgimg/<32 ký tự hex>` = `{"d": "data:image/webp;base64,…"}` (dưới 250 KB, rộng khoảng 900 px), rồi đặt `"img": "/_blob/<32 ký tự hex>"` trong thẻ hoặc câu. Trong truyện: `![mô tả](/_blob/<hex>)`, dòng dưới là `*chú thích*`.

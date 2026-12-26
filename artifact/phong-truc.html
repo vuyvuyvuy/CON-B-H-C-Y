@@ -3703,13 +3703,14 @@ function storyBook(f, md, anki, title) {
   }
   return { f, title: title || "Truyện", chapters, anki, blocks };
 }
-/* Thẻ thuộc chương nào: thẻ có ghi ch (số chương) thì theo đó; không thì chia thành khối liền nhau, mỗi thẻ về chương có nhiều cụm chữ trùng nhất. */
+/* Thẻ thuộc chương nào: thẻ có ghi ch (số chương) thì theo đó, ch = 0 thì không thuộc chương nào; không thì chia thành khối liền nhau, mỗi thẻ về chương có nhiều cụm chữ trùng nhất. */
 function storyCards(b, cards) {
   const hs = b.blocks.filter((x) => x.t === "h2").map((x) => ({ c: x.c, real: b.chapters.includes(mdPlain(stPlain(x.h))) })).filter((x) => x.real).map((x) => x.c); if (!hs.length || !cards.length) return {};
   const grams = (s) => { const w = norm(stPlain(s)).split(/[^\p{L}\p{N}]+/u).filter(Boolean), g = new Set(); for (let i = 0; i + 1 < w.length; i++) g.add(w[i] + " " + w[i + 1]); return g; };
   const text = hs.map((c) => grams(b.blocks.filter((x) => x.c === c).map((x) => x.h || x.cap || (x.rows || []).map((r) => r.cells.map((y) => y.h).join(" ")).join(" ")).join(" ")));
   const out = Object.fromEntries(hs.map((c) => [c, []]));
   for (const q of cards) {
+    if (q.ch === 0) continue;   // thẻ làm từ đề cũ, truyện không dạy: chỉ nằm ở bước Anki của bài
     let k = q.ch ? Math.min(hs.length, q.ch) - 1 : -1;
     if (k < 0) { const g = [...grams(`${q.front} ${q.back}`)]; let top = -1; text.forEach((s, i) => { const n = g.filter((x) => s.has(x)).length; if (n > top) { top = n; k = i; } }); }
     out[hs[k]].push(q.id);
