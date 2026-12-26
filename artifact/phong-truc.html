@@ -235,7 +235,6 @@ details.orig > summary { cursor: pointer; }
 /* ---------- tình huống ---------- */
 .cases { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .chip.rep { border-color: var(--warn); color: var(--warn); }
-.rep-line { margin-top: 6px; }
 .exbox { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line, #345); }
 .exq { margin: 6px 0; padding-left: 18px; font-size: 14px; line-height: 1.5; } .exq li { margin-bottom: 10px; }
 .stack > * { min-width: 0; }
@@ -561,11 +560,7 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .st-tr.th { font-weight: 700; background: color-mix(in srgb, var(--sfg) 8%, transparent); break-after: avoid; }
 .st-ans { cursor: pointer; }
 .st-ans:not(.show) > span:first-child { filter: blur(6px); user-select: none; -webkit-user-select: none; }
-.st-qb { display: flex; gap: 6px; margin-top: 6px; visibility: hidden; }
-.st-ans.show .st-qb { visibility: visible; }
-.st-qb button, .st-tfoot button { font: 600 12px var(--font-body); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--sline); background: none; color: inherit; }
-.st-qb button[aria-pressed=true][data-v="1"] { background: #2e9e6b; border-color: #2e9e6b; color: #fff; }
-.st-qb button[aria-pressed=true][data-v="0"] { background: #d9534f; border-color: #d9534f; color: #fff; }
+.st-tfoot button { font: 600 12px var(--font-body); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--sline); background: none; color: inherit; }
 .st-tfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; break-inside: avoid; font: 600 12px var(--font-body); color: var(--smut); }
 .st-tag { display: inline-block; font: 700 .62em/1.5 var(--font-body); padding: 0 6px; border-radius: 99px; vertical-align: .15em; white-space: nowrap; text-indent: 0; }
 .st-tag.l { background: #e8862a; color: #fff; }
@@ -584,7 +579,7 @@ html.st-lock, html.st-lock body { overflow: hidden; }
 .st-anki button { font: 700 14px var(--font-body); padding: 9px 16px; border-radius: 99px; border: 0; background: var(--alarm); color: #fff; }
 .st-pno { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: 0; right: 0; text-align: center; font: 12px var(--font-mono); color: var(--smut); pointer-events: none; }
 .st-bar { position: absolute; left: 0; right: 0; z-index: 2; display: grid; gap: 8px; padding: 8px max(12px, env(safe-area-inset-left, 0px)); background: color-mix(in srgb, var(--sbg) 92%, #808080); color: var(--sfg); font: 14px var(--font-body); }
-.st-bar.top { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 8px); border-bottom: 1px solid var(--sline); grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; }
+.st-bar.top { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 8px); border-bottom: 1px solid var(--sline); grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr); grid-auto-columns: auto; align-items: center; }
 .st-bar.bot { bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); border-top: 1px solid var(--sline); }
 .st-bar button, .st-panel .st-x { background: none; border: 1px solid var(--sline); color: inherit; border-radius: 8px; padding: 6px 11px; font: inherit; min-height: 36px; }
 .st-bar button[aria-pressed=true] { background: var(--sfg); color: var(--sbg); }
@@ -1615,7 +1610,7 @@ function studyRoast(k, min) {
 }
 /* Mỗi môn một màu cố định theo thứ tự môn; bảng màu tách bạch được trên nền tối. */
 const SUBJ_COLORS = ["#5cc8ff", "#ff8a5c", "#3ddc97", "#c58cff", "#ffd166", "#ff5c8a", "#4fd1c5", "#a3e635", "#f472b6", "#94a3b8"];
-const subjColor = (code) => { if (!S.subjects[code]) return "#6b7a80"; const i = subjectList().findIndex((x) => x.code === code); return SUBJ_COLORS[(i < 0 ? 9 : i) % SUBJ_COLORS.length]; };
+const subjColor = (code) => { if (!S.subjects[code]) return "#43535a"; const i = subjectList().findIndex((x) => x.code === code); return SUBJ_COLORS[(i < 0 ? 9 : i) % SUBJ_COLORS.length]; };
 /* Hiện 14 ngày gần nhất, lướt ngang sang trái xem ngày cũ (tới ngày có dữ liệu sớm nhất, tối đa 120 ngày). Số liệu tổng tính trên 14 ngày gần nhất. */
 function studyChart(days = 14) {
   const m = S.stats.studyMs || {}, now = Date.now();
@@ -2680,7 +2675,7 @@ function wbOpen(code, id, choice) {
   WB.paused = false;
   const el = document.createElement("div");
   el.id = "wb"; el.className = "wb";
-  el.innerHTML = `<div class="wb-top"><span class="eyebrow">🎙️ Giảng bảng · ${esc(lessonName(code, q.lesson))}</span>
+  el.innerHTML = `<div class="wb-top"><span class="eyebrow">🎙️ ${esc(rtName(lessonName(code, q.lesson)))}</span>
     <span class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" data-wb="pause" id="wb-pause">⏸ Dừng</button><button class="btn small ghost" data-wb="replay">↻ Xem lại</button><button class="btn small ghost" data-wb="new">🎲 Giảng kiểu khác</button><button class="btn small ghost" data-wb="set">⚙️ Giọng</button><button class="btn small ghost" data-wb="mute">${WB.muted ? "🔇" : "🔊"}</button><button class="btn small" data-wb="close">✕</button></span></div>
     <div class="wb-set" id="wb-set" hidden></div>
     <div class="wb-board"><svg viewBox="0 0 1000 620" id="wb-svg"></svg></div>
@@ -3083,16 +3078,16 @@ function viewCases() {
   const rowOf = (x, sub) => `<button class="li ic3 ${fin(x) ? "ok" : ""}" data-act="play-case" data-id="${x.c.id}"><span class="ck">${fin(x) ? "✓" : ""}</span><span><span class="t">${esc(x.c.title)}</span><span class="s">${sub}${x.c.qs.length} câu${x.st.done && !fin(x) ? `, đã làm ${x.st.done}` : ""}</span></span>${x.st.wrong ? `<span class="e"><b class="amb-t">sai ${x.st.wrong}</b></span>` : ""}</button>`;
   const flat = lessons.flatMap((l) => byL[l.id].map((c) => ({ c, l, st: caseStats(code, [c]) }))), fin = (x) => x.st.done >= x.st.n, next = flat.find((x) => !fin(x)), wrong = sumBy(flat, (x) => x.st.wrong), done = flat.filter(fin).length;
   const os = S.osce[code] || [], sc = S.oscore[code]?.s || {}, on = os.filter((c) => sc[c.id]).length, osNext = os.find((c) => !sc[c.id]);
-  const main = next ? `<button class="cta" data-act="play-case" data-id="${next.c.id}"><span>${esc(next.c.title)}<small>${esc(next.l.name)}, ${next.c.qs.length} câu${next.st.done ? `, đã làm ${next.st.done}` : ""}</small></span><span class="go" aria-hidden="true">▶</span></button>`
+  const main = next ? `<button class="cta" data-act="play-case" data-id="${next.c.id}"><span>${esc(next.c.title)}<small>${esc(rtName(next.l.name))}, ${next.c.qs.length} câu${next.st.done ? `, đã làm ${next.st.done}` : ""}</small></span><span class="go" aria-hidden="true">▶</span></button>`
     : osNext ? `<button class="cta" data-act="os-play" data-code="${code}" data-id="${osNext.id}"><span>${esc(osNext.t)}<small>OSCE, ${osNext.bans.length} bàn</small></span><span class="go" aria-hidden="true">▶</span></button>`
     : wrong ? `<button class="cta calm" data-act="case-wrong" data-code="${code}" data-lesson=""><span>Làm lại ${wrong} câu từng sai<small>đã làm hết ${flat.length} ca</small></span><span class="go" aria-hidden="true">▶</span></button>` : "";
   return `${main}
     ${wrong && next ? `<div class="row"><button class="btn" data-act="case-wrong" data-code="${code}" data-lesson="">Làm lại ${wrong} câu từng sai</button></div>` : ""}
     <div class="folds">
     ${os.length ? `<details class="fold" data-keep="cs-osce"><summary>OSCE nhiều bàn<small>${on}/${os.length} ca</small></summary><div class="list">${os.map((c) => { const r = sc[c.id]; return `<button class="li ic3 ${r ? "ok" : ""}" data-act="os-play" data-code="${code}" data-id="${c.id}"><span class="ck">${r ? "✓" : ""}</span><span><span class="t">${esc(c.t)}</span><span class="s">${esc(c.grp)}, mức ${esc(String(c.lv).toLowerCase())}, ${c.bans.length} bàn</span></span>${r ? `<span class="e"><b class="${r.last >= 8 ? "grn-t" : r.last >= 5 ? "amb-t" : "red-t"}">${fmtP(r.last)}/10</b></span>` : ""}</button>`; }).join("")}</div></details>` : ""}
-    ${flat.length < lessons.length * 1.5 ? `</div><section class="sec"><h2>Ca theo bài <small>${done}/${flat.length} ca</small></h2><div class="list">${flat.map((x) => rowOf(x, `${esc(x.l.name)}, `)).join("")}</div></section><div>`
+    ${flat.length < lessons.length * 1.5 ? `</div><section class="sec"><h2>Ca theo bài <small>${done}/${flat.length} ca</small></h2><div class="list">${flat.map((x) => rowOf(x, `${esc(rtName(x.l.name))}, `)).join("")}</div></section><div>`
     : lessons.map((l) => { const L = flat.filter((x) => x.l === l), dn = L.filter(fin).length;
-      return `<details class="fold" data-keep="cs-${l.id}" ${next?.l === l ? "open" : ""}><summary>${esc(l.name)}<small>${dn === L.length ? "✓ " : ""}${dn}/${L.length} ca</small></summary><div class="list">${L.map((x) => rowOf(x, "")).join("")}</div></details>`; }).join("")}
+      return `<details class="fold" data-keep="cs-${l.id}" ${next?.l === l ? "open" : ""}><summary>${esc(rtName(l.name))}<small>${dn === L.length ? "✓ " : ""}${dn}/${L.length} ca</small></summary><div class="list">${L.map((x) => rowOf(x, "")).join("")}</div></details>`; }).join("")}
     </div>
     <div class="list">${ask}</div>`;
 }
@@ -3466,7 +3461,6 @@ function mockResult() {
     <section class="sec"><h2>Theo bài <small>yếu nhất trước</small></h2><div class="list">${rows.map((x) => `<button class="li" data-act="rt-lesson" data-code="${code}" data-l="${esc(x.l)}"><span><span class="t">${esc(rtName(lessonName(code, x.l)))}</span><span class="mb"><i style="width:${Math.round(x.p * 100)}%;background:var(--${x.p >= .8 ? "ecg" : x.p >= .5 ? "warn" : "alarm"})"></i></span></span><span class="e"><b>${x.r}/${x.n}</b></span></button>`).join("")}</div></section>
     ${bad.length ? `<section class="sec"><h2>Câu chưa đúng</h2><div class="qfs">${bad.sort((a, b) => no[a] - no[b]).map((id) => qFold(S.questions[code][id], code, M.ans[id] || "", `Câu ${no[id]}, ${M.ans[id] ? `bạn chọn ${esc(M.ans[id])}` : "bỏ trống"}`)).join("")}</div></section>` : ""}`;
 }
-/* Cắt đề dài tại đầu câu ("Câu 12.", "12)", "12.") để không câu nào bị chẻ đôi. */
 
 /* ------------------------------------------------------------------ */
 /* Đọc bộ thẻ Anki (.apkg) ngay trong trang: zip → SQLite → ghi chú.    */
@@ -3800,7 +3794,6 @@ LUẬT
 Chỉ trả về JSON.
 
 ${pageBlock(L)}${tail ? `\n\n--- CUỐI ĐỀ (có thể có bảng đáp án) ---\n${tail}` : ""}`;
-/* Cắt đề dài tại đầu câu ("Câu 12.", "12)", "12.") để không câu nào bị chẻ đôi. */
 function chunkExam(text, max = 7000) {
   const chunks = []; let cur = "";
   for (const line of text.split(/\r?\n/)) { if (/^\s*(câu|cau|question|q)?\s*\d{1,3}\s*[\.\):\-]/i.test(line) && cur.length > max) { chunks.push(cur); cur = ""; } cur += line + "\n"; }
@@ -4498,7 +4491,7 @@ const stChDone = (code, b) => stChaps(b).filter((c) => stChAt(code, b, c.k)).len
 /* Trang truyện của môn: tờ giấy cho thấy đúng đoạn đang đọc dở, bên dưới là từng quyển. */
 const stPeek = (code, pos) => {   // đoạn chữ ở chỗ đang đọc
   const b = stBook(code, pos.b), k = b ? b.blocks.findIndex((x) => x.i === pos.i) : -1, out = []; if (k < 0) return "";
-  for (const x of b.blocks.slice(k).filter((x) => x.t === "p").slice(0, 6)) { if (!x.h) continue;
+  for (const x of b.blocks.slice(k).filter((x) => x.t === "p" && x.h && !/^(<i>|Tag:)/.test(x.h)).slice(0, 6)) {
     let t = stPlain(x.h); if (!out.length && pos.f > 0.02) { const at = t.indexOf(" ", Math.floor(t.length * pos.f)); if (at > 0) t = t.slice(at + 1); }
     out.push(t); if (out.join(" ").length > 300) break; }
   return out.join(" ").slice(0, 340);
@@ -4622,7 +4615,6 @@ function stBlockHTML(x) {
     default: return `<p class="${x.f ? "st-f" + x.f : ""}" data-i="${x.i}">${stTag(x.f)}${x.h}</p>`;
   }
 }
-const stTableSum = (x) => { const qz = stState(ST.code).qz; return `Nhớ ${x.rows.filter((r) => qz[r.q]?.v === 1).length}/${x.rows.length}`; };
 function stOpen(code, f, at) {   // at = {i, n, f}; bỏ trống = chỗ đọc dở của quyển (nếu có), không thì đầu quyển
   const book = stBook(code, f); if (!book) return;
   const pos = stState(code)[stPosKey()];
@@ -4678,7 +4670,7 @@ function stFill() {   // cuối mỗi chương: nút ôn đúng các thẻ Anki 
   stPaint();
 }
 /* Highlight lưu theo id khối + vị trí ký tự trong chữ của khối (bỏ qua nhãn, nút, hàng tiêu đề lặp — thứ thay đổi theo chế độ). */
-const ST_SKIP = ".st-qb, .st-tag, .st-tfoot, .st-tr.rep, .st-anki";
+const ST_SKIP = ".st-tag, .st-tfoot, .st-tr.rep, .st-anki";
 function stTexts(el) {
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement.closest(ST_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   const out = []; let n; while ((n = w.nextNode())) out.push(n); return out;
@@ -5243,14 +5235,14 @@ function viewHealth() {
     ${HB ? `<div class="stack"><p>Claude đang viết giải thích: <b>${HB.done}/${HB.n}</b></p><div class="progress"><i style="width:${Math.round(HB.done / HB.n * 100)}%"></i></div><button class="btn small" style="justify-self:start" data-act="hb-stop">Dừng</button></div>` : ""}
     <div class="folds">${list.map((s) => {
       const open = S.keep?.["h-" + s.code], H = open || nextExamAt(s.code) ? healthOf(s.code) : null, miss = H ? H.rows.filter((r) => !r.l.extra && r.v.slice(0, 4).some((x) => !x)).length : 0;
-      return `<details class="fold" data-keep="h-${s.code}" data-health="${s.code}"><summary>${esc(s.name)}<small>${H ? [H.n ? `${H.n} câu cần sửa` : "", miss ? `${miss} bài còn thiếu` : ""].filter(Boolean).join(", ") || "ổn" : ""}</small></summary><div class="stack hb">${open ? healthHTML(s.code, H) : ""}</div></details>`; }).join("")}</div>`;
+      return `<details class="fold" data-keep="h-${s.code}" data-health="${s.code}"><summary>${esc(s.name)}<small>${H ? [H.n ? `${H.n} câu cần sửa` : "", miss ? `${miss} bài còn thiếu` : ""].filter(Boolean).join(", ") || (H.rows.length ? "ổn" : "chưa có bài") : "đã thi"}</small></summary><div class="stack hb">${open ? healthHTML(s.code, H) : ""}</div></details>`; }).join("")}</div>`;
 }
 function healthHTML(code, H = healthOf(code)) {
   const at = `data-code="${code}"`, col = ["Truyện", "Thẻ", "Đề cũ", "LT", "Ca"];
   const row = ([k, t, tip]) => { const L = H.bad[k]; if (!L.length) return ""; const canFix = k === "noExp" && S.sample && !S.hb;
     return `<div class="li"><span><span class="t">${t}</span>${tip ? `<span class="s">${tip}</span>` : ""}</span><span class="e"><b>${L.length}</b>${canFix ? `<button class="btn small" data-act="hb-run" ${at}>Viết ${Math.min(30, L.length)} câu</button>` : ""}<button class="btn small" data-act="h-copy" ${at} data-k="${k}">Chép</button></span></div>`; };
-  return `<div class="list">${HEALTH.map(row).join("") || `<p class="grn-t" style="padding:8px 0">Không câu nào hỏng.</p>`}</div>
-    ${H.rows.length ? `<table class="hm"><thead><tr><th scope="col">Bài</th>${col.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${H.rows.map((r) => `<tr><td>${esc(rtName(r.l.name))}</td>${r.v.map((x, i) => `<td class="${x || i === 4 || r.l.extra ? "" : "no"}">${x || "–"}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="note">Môn này chưa có bài nào.</p>`}
+  return `<div class="list">${HEALTH.map(row).join("") || (H.rows.length ? `<p class="grn-t" style="padding:8px 0">Không câu nào hỏng.</p>` : "")}</div>
+    ${H.rows.length ? `<table class="hm"><thead><tr><th scope="col">Bài</th>${col.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${H.rows.map((r) => `<tr><td>${esc(rtName(r.l.name))}</td>${r.v.map((x, i) => `<td class="${x || i === 4 || r.l.extra ? "" : "no"}">${x || "–"}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="note">Chưa có bài. Nạp slide hoặc đề cũ để bắt đầu.</p>`}
     <div class="row"><button class="btn small" data-act="sub-of" ${at} data-id="import">Nạp thêm</button><button class="btn small" data-act="sub-of" ${at} data-id="setup">Lịch thi, bài</button></div>`;
 }
 /* Viết giải thích hàng loạt: tuần tự từng câu, lỗi thì dừng, đóng trang thì phần đã viết vẫn còn. */
