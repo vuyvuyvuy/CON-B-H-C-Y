@@ -372,6 +372,16 @@ details.fold > summary small { font-weight: 500; font-size: 13px; color: var(--m
 .mon-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 16px 0; }
 .mon-top h1 { font-size: 24px; min-width: 0; overflow-wrap: anywhere; }
 .mon-top .d { font: 700 17px var(--font-mono); color: var(--alarm); white-space: nowrap; }
+.clock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 12px 16px 0; }
+.clock div { background: rgba(0,0,0,.35); border: 1px solid color-mix(in srgb, var(--alarm) 35%, transparent); border-radius: 8px; text-align: center; padding: 10px 2px 7px; }
+.clock b { display: block; font: 700 clamp(28px, 8vw, 46px)/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--alarm); }
+.clock span { font-size: 12px; color: var(--muted); }
+.verdict { padding: 10px 16px 0; font-weight: 700; font-size: 15px; }
+.rstrip { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 4px 4px; }
+.rstrip:focus-visible { outline: 2px solid var(--spo2); border-radius: 8px; }
+.rstrip .face svg { display: block; width: 52px; height: auto; }
+.rstrip b { display: block; font-size: 16px; } .rstrip small { display: block; font-size: 13px; color: var(--muted); }
+.rstrip .fire { text-align: right; white-space: nowrap; } .rstrip .fire b { font: 700 19px var(--font-mono); }
 .mon-sub { padding: 2px 16px 0; font-size: 13px; color: var(--muted); }
 .ecg { position: relative; height: 92px; margin-top: 4px; overflow: hidden; background: linear-gradient(#0d1d20 1px, transparent 1px) 0 0 / 100% 23px, linear-gradient(90deg, #0d1d20 1px, transparent 1px) 0 0 / 23px 100%; }
 .ecg svg { display: block; width: 100%; height: 100%; }
@@ -1188,7 +1198,7 @@ function subjectBar() {
   const s = S.subjects[S.subject], cur = curSub(), g = GROUP_OF[cur], segs = segsOf(s.code, g), at = nextExamAt(s.code), set = cur === "setup" || cur === "import";
   const btn = ([id, label], on) => `<button data-act="sub" data-id="${id}" aria-current="${on}">${label}</button>`;
   return `<div class="subj">
-    <div class="row between nowrap"><div style="min-width:0"><h1>${esc(s.name)}</h1>${at ? `<p class="note">Thi ${fmtDate(at)}, còn <b>${daysUntil(at)}</b> ngày</p>` : examOver(s.code) ? `<p class="note">Đã thi xong</p>` : ""}</div>
+    <div class="row between nowrap"><div style="min-width:0"><h1>${esc(s.name)}</h1>${at ? `<p class="note">Thi ${fmtDate(at)}, còn <b class="mono red-t" data-cdl="${esc(at)}">${cdLine(at)}</b></p>` : examOver(s.code) ? `<p class="note">Đã thi xong</p>` : ""}</div>
       <button class="gear" data-act="sub" data-id="setup" aria-current="${set}" aria-label="Bài, lịch thi, nạp đề của môn">${ICON.gear}</button></div>
     <nav class="tabs" aria-label="Mục của môn">${GROUPS.map((x) => btn(x, x[0] === g)).join("")}</nav>
     ${segs.length > 1 ? `<div class="seg" role="group" aria-label="${GROUPS.find((x) => x[0] === g)[1]}">${segs.map((x) => btn(x, x[0] === cur)).join("")}</div>` : ""}
@@ -1499,14 +1509,35 @@ const SHIFT_ROAST = {
   done: ["Xong ca trực. Không phải giỏi, chỉ là không lười.", "Hết việc hôm nay. Đi ngủ cho não ghi nhớ.", "Đủ chỉ tiêu. Mai lại có ca mới."],
 };
 const dayPick = (a) => a[Math.floor(Date.parse(ymd(new Date())) / DAY) % a.length];
+/* Đồng hồ đếm ngược tới giờ thi: ô lớn ở Hôm nay (data-cd), một dòng ở đầu môn (data-cdl). Chạy từng giây, không vẽ lại trang. */
+const cdParts = (at) => { const ms = Math.max(0, +new Date(isNaN(at) ? at : +at) - Date.now()); return [Math.floor(ms / DAY), Math.floor(ms % DAY / 36e5), Math.floor(ms % 36e5 / 6e4), Math.floor(ms % 6e4 / 1000)]; };
+const two = (v) => String(v).padStart(2, "0");
+const clockCells = (at) => cdParts(at).map((v, i) => `<div><b>${two(v)}</b><span>${["ngày", "giờ", "phút", "giây"][i]}</span></div>`).join("");
+const cdLine = (at) => { const [d, h, m, s] = cdParts(at); return `${d ? d + " ngày " : ""}${two(h)}:${two(m)}:${two(s)}`; };
+setInterval(() => {
+  document.querySelectorAll("[data-cd]").forEach((el) => { const b = el.querySelectorAll("b"); cdParts(el.dataset.cd).forEach((v, i) => { if (b[i] && b[i].textContent !== two(v)) b[i].textContent = two(v); }); });
+  document.querySelectorAll("[data-cdl]").forEach((el) => { el.textContent = cdLine(el.dataset.cdl); });
+}, 1000);
+function verdict(d) {
+  if (d <= 0) return ["HÔM NAY. Cầu nguyện đi, học không kịp nữa đâu.", "var(--alarm)"];
+  if (d <= 3) return ["Vùng tử thần. Ngủ là xa xỉ phẩm.", "var(--alarm)"];
+  if (d <= 7) return ["Một tuần. Đủ để học… nếu bỏ điện thoại xuống.", "#ff9a4f"];
+  if (d <= 14) return ["Còn kịp. Năm nào cũng có người nói câu này, rồi rớt.", "var(--warn)"];
+  return ["Còn xa. Đó chính xác là điều người rớt môn từng nghĩ.", "var(--ecg)"];
+}
+/* Danh hiệu + mèo ở Hôm nay, chạm vào mở Hồ sơ. */
+const rankStrip = () => { const r = rank(), n = liveStreak(); return `<button class="rstrip" data-act="tab" data-id="me"><span class="face">${CAT_SVG("pm-cat")}</span><span><b style="color:${r.color}">${r.title}</b><small>${r.sub}</small></span><span class="fire"><b>${n}🔥</b><small>ngày liền</small></span></button>`; };
 function monHTML(e, D) {
-  const [k, name, txt] = rhythm(D), d = daysUntil(e.at), fc = D?.total ? forecast(e.code, D.P) : null, P = D?.P;
+  const [k, name, txt] = rhythm(D), [vt, vc] = verdict(daysUntil(e.at)), fc = D?.total ? forecast(e.code, D.P) : null, P = D?.P;
   if (fc) S.stats.fc = { ...S.stats.fc, [e.code]: Math.round(fc.score * 10) / 10 };
   const pc = (a, b) => b ? Math.round(a / b * 100) + "%" : "–", know = D ? qs(e.code).filter((q) => isAnki(q) && q.seen).length : 0;
   const vit = (act, l, v, s, c = "") => `<button ${act}><span>${l}</span><b class="${c}">${v}</b><small>${s}</small></button>`, at = `data-code="${e.code}"`;
   return `<section class="mon" aria-label="Tình trạng môn sắp thi">
-    <div class="mon-top"><h1>${esc(e.subject)}</h1><span class="d">${d ? `còn ${d} ngày` : "hôm nay"}</span></div>
+    <p class="mon-sub" style="padding-top:12px;font-weight:700;color:var(--alarm)">Án tử gần nhất</p>
+    <div class="mon-top" style="padding-top:0"><h1>${esc(e.subject)}</h1></div>
     <p class="mon-sub">Thi ${fmtDate(e.at)}</p>
+    <div class="clock" role="timer" aria-label="Thời gian còn lại tới giờ thi" data-cd="${esc(e.at)}">${clockCells(e.at)}</div>
+    <p class="verdict" style="color:${vc}">${vt}</p>
     ${ecgHTML(k)}
     <p class="rhy ${k}"><b>${name}</b>: ${txt}</p>
     ${!D?.total ? '<p style="height:14px"></p>' : `<div class="vit">${vit(`data-act="open-subject" ${at}`, "Dự kiến", fc ? fmtP(fc.score) : "–", fc ? `±${fmtP(fc.pm)}` : "chưa đủ", "grn-t")}
@@ -1543,7 +1574,7 @@ function viewHome() {
   if (!subjectList().length) return `<div class="empty"><h2>Chưa có môn nào</h2><button class="btn red" data-act="add-subject">Thêm môn đầu tiên</button></div>`;
   const now = new Date(), up = allExams().filter((e) => !e.done && Date.parse(e.at) > +now), next = up[0];
   const side = `${resumeRows()}${scoreAsk()}`, others = up.slice(1).filter((e, i, a) => e.code !== next?.code && a.findIndex((x) => x.code === e.code) === i).slice(0, 4);
-  const aside = `<div class="sec">${side ? `<h2>Đang dở</h2><div class="list">${side}</div>` : ""}${others.length ? `<h2 style="margin-top:8px">Kỳ thi kế tiếp</h2><div class="list">${others.map((e) => subjRow(S.subjects[e.code], e)).join("")}</div>` : ""}</div>`;
+  const aside = `<div class="sec">${side ? `<h2>Đang dở</h2><div class="list">${side}</div>` : ""}${others.length ? `<h2 style="margin-top:8px">Hàng chờ hành quyết</h2><div class="list">${others.map((e) => subjRow(S.subjects[e.code], e)).join("")}</div>` : ""}</div>`;
   if (!next) return `<section class="mon"><div class="mon-top"><h1>Không có ca trực</h1></div>${ecgHTML("flat")}<p class="rhy flat" style="padding-bottom:16px">Chưa có lịch thi nào sắp tới. Mở một môn, bấm ${ICON.gear.replace('class="ic"', 'class="ic" style="width:17px;height:17px;vertical-align:-3px"')} để thêm.</p></section><button class="cta" data-act="tab" data-id="subjects"><span>Chọn môn để học<small>${subjectList().length} môn</small></span><span class="go" aria-hidden="true">▶</span></button>${aside}`;
   setTimeout(() => backfillCards(next.code), 0);
   const D = dayPlan(next.code, now);
@@ -1551,7 +1582,7 @@ function viewHome() {
     <button class="cta" data-act="imp-mode" data-m="slide" data-code="${next.code}"><span>Nạp slide bài đầu tiên<small>PDF, ảnh hoặc chữ. Claude làm thẻ và trắc nghiệm ngay trong app.</small></span><span class="go" aria-hidden="true">▶</span></button>
     <div class="cols"><section class="sec"><h2>Nên có thêm</h2><div class="list"><button class="li ic3" data-act="imp-mode" data-m="exam" data-code="${next.code}"><span class="i">📝</span><span><span class="t">Đề cũ các năm</span><span class="s">Có đề sớm thì biết bài nào hay ra</span></span><span class="e">Nạp</span></button>
       <div class="li ic3"><span class="i">📖</span><span><span class="t">Truyện ôn</span><span class="s">Gửi bài soạn cho Claude trong khung chat để viết</span></span></div></div></section>${aside}</div>`;
-  return `${monHTML(next, D)}${ctaHTML(D)}<div class="cols">${shiftHTML(D)}${aside}</div>`;
+  return `${monHTML(next, D)}${ctaHTML(D)}${rankStrip()}<div class="cols">${shiftHTML(D)}${aside}</div>`;
 }
 /* ------------------------------------------------------------------ */
 /* VIEW: Môn học                                                       */
