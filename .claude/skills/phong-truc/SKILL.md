@@ -37,6 +37,7 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 |---|---|
 | Mọi câu có giải thích (đề cũ, LT, ca, OSCE, Hỏi bài) | Nút đưa giải thích vào Thắp nhang. Thẻ kèm hình của câu gốc |
 | Sau khi trả lời | Đáp án, giải thích, thẻ Anki liên quan (chọn được từng thẻ), nút soi lại đáp án, chọn lý do sai, nút "Đoán mò", hỏi thêm Claude |
+| Thẻ Anki | Lật thẻ là thấy "Đề đã hỏi": câu hỏi, đáp án, ra ở đề nào. Có nhãn "đã ra N đề" |
 | Danh sách đề cũ | Theo từng đề và theo bài có % ra thi. Chọn được "chưa làm" hoặc "câu sai". Bài ngoài lịch giảng đứng đầu. Có mục gom mọi câu có hình |
 | Hôm nay | Chỉ tiêu của riêng hôm nay bằng số: còn mấy chương, mấy thẻ, mấy câu đề. Không thay bằng tổng hay % cả môn. Đồng hồ đếm ngược ngày, giờ, phút, giây tới giờ thi, chạy từng giây. Câu phán theo số ngày còn lại, danh hiệu, mèo, "Án tử gần nhất", "Hàng chờ hành quyết": giữ giọng đùa, không đổi thành chữ nghiêm túc |
 | Lộ trình | Việc hôm nay theo giờ thật, đủ 5 bước của từng bài, nhớ chỗ đang làm dở |
@@ -52,7 +53,14 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 - Mặt trước là một câu hỏi đứng một mình vẫn hiểu, nêu rõ đang hỏi gì của bệnh nào. Không có "slide nói gì", "con số nào", "lưu ý".
 - Mặt sau ngắn, keyword trong `<b>`. Một thẻ một ý. Phủ hết ý của bài, kể cả ý chỉ có trong bảng và hình.
 - `prio`: 3 hay thi, 2 có thể thi, 1 ít thi. Thêm `fun` (câu dễ thuộc) và `meo` (mẹo nhớ) khi có.
+- Mỗi thẻ nối với mọi câu đề cũ đã hỏi đúng ý của thẻ: trường `ex` (mục 4). Môn nào cũng làm, và làm lại mỗi khi nạp thêm thẻ hay thêm đề. Chỉ nối khi mặt sau thẻ trả lời được câu đó, đọc từng câu mà nối, không nối theo chữ giống nhau. Câu không có thẻ nào khớp thì báo số lượng.
 - Thẻ dịch Anh sang Việt để môn riêng, có một dòng định nghĩa.
+
+**Truyện**
+- Mỗi chương đọc khoảng 10 phút (1.500 đến 2.000 chữ). Dài hơn thì tách chương.
+- Thẻ và LT cuối chương chỉ hỏi ý đã có trong chính chương đó (`ch` đúng số chương), không lẫn chương khác.
+- Có chuyển tiếp: cuối chương dẫn sang chương sau, đầu chương nối lại chương trước.
+- Bộ mới thì đổi mới nhân vật, bối cảnh, hệ thống. Không viết tiếp hay lặp bộ cũ.
 
 **Trắc nghiệm LT**
 - Viết như đề thi: tình huống ngắn, chấm thang điểm, phân loại ca. Danh sách có 6 ý thì ra 6 câu, mỗi câu một ý, không hỏi "gồm những gì".
@@ -64,6 +72,8 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 - Mỗi câu phải tự đứng được: câu "tiếp theo tình huống trên" thì chép lại tình huống. Câu không có lựa chọn thì thêm lựa chọn hoặc viết lại cho rõ hỏi gì.
 - Câu có hình phải có hình. Mất hình thì vẽ lại và ghi "Hình minh hoạ (vẽ lại)".
 - Đề bài và lựa chọn không lộ đáp án, không chứa ghi chú của người chép đề. Ghi chú chuyển vào giải thích.
+- Đáp án có sẵn cũng phải đối chiếu lại với bài soạn trước khi nạp. Chưa chắc thì ghi chưa chắc.
+- Nạp xong thì so đề với danh sách bài: bài nào chưa có câu đề, còn thiếu phần nào. Lịch học có thể xen bài của khối khác (Y4 lẫn Y6) nên phải so theo từng bài, không theo tên đề.
 - Xếp từng câu vào đúng bài. Câu không thuộc bài nào trong lịch giảng thì vào bài có `extra: true`, tên "Ngoài lịch giảng: …".
 
 **Đáp án và giải thích**
@@ -73,6 +83,13 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 - Slide khác sách thì ghi cả hai và nói đi thi chọn bên nào.
 
 **Chữ trong app và khi trả lời**: ngắn, rõ, vào thẳng việc. Bảng có nhiều ý trong một ô thì xuống dòng đánh số, không nối bằng dấu chấm phẩy. Giọng cà khịa chỉ dùng ở bảng trắng và Hỏi bài.
+
+**Nhận tài liệu và soạn cả môn**
+- Nhận slide: so tên bài và tên giảng viên trên slide với lịch giảng, báo ngay slide sai hoặc thiếu. Hỏi thiếu gì thì liệt kê theo ngày và bài.
+- Bài không có slide thì lấy trong sách. Có slide thì sách dùng để đối chiếu.
+- Tài liệu gửi kèm lời dặn "chưa làm gì" thì chỉ cất, chờ bảo mới làm.
+- Thứ tự soạn do Claude chọn cho hợp lý, không cần theo lịch giảng. Đã giao cả loạt thì làm đến hết, không hỏi lại giữa chừng.
+- Xong bài hay quyển nào thì nạp app ngay bài đó, đủ truyện, thẻ, LT, để học trước.
 
 ## 4. Nạp nội dung vào kho
 
@@ -134,6 +151,7 @@ Quy ước:
 - `opts`: lựa chọn đầu tiên là đáp án đúng, app tự trộn. Đề cũ giữ thứ tự gốc thì dùng `options` và `answer`.
 - App tự đặt id theo thứ tự: thẻ `<lesson>_001`, LT `lt_<lesson>_d01`, đề `dc_<tên gói>_c1`. Id gắn với tiến độ ôn, nên gói đã có thì chỉ thêm vào cuối hoặc giữ id cũ, không chèn giữa, không đánh số lại.
 - `cards` trong một câu LT là số thứ tự các thẻ mà câu đó hỏi. `ch` trong thẻ là số chương truyện dạy thẻ đó. Có hai trường này thì cuối chương mới ra đúng thẻ và LT của chương.
+- `ex` trong thẻ là danh sách id câu đề đã hỏi đúng ý thẻ đó: `"ex": ["dc_NHI0053__de1_c1"]`. App tự lấy câu hỏi, đáp án, tên đề từ kho và gộp câu trùng, nên ghi đủ id kể cả câu trùng, không chép chữ của câu vào thẻ. Ghi lại gói thẻ thì giữ nguyên `ex` cũ.
 - Cùng một đề thì cùng một chuỗi `source`. `year` dạng số YYYYMMDD, không rõ ngày thì YYYYMM00. Câu từng ra ở đề khác thì thêm `rep: ["tên đề kia"]`.
 - Hình: ghi `pgimg/<32 ký tự hex>` = `{"d": "data:image/webp;base64,…"}` (dưới 250 KB, rộng khoảng 900 px), rồi đặt `"img": "/_blob/<32 ký tự hex>"` trong thẻ hoặc câu. Trong truyện: `![mô tả](/_blob/<hex>)`, dòng dưới là `*chú thích*`.
 - Kho tối đa 100 MB và ảnh chiếm phần lớn: chỉ cắt đúng hình cần nhìn, không lưu nguyên trang slide.
@@ -167,6 +185,7 @@ Thắp nhang là hàng ôn hằng ngày. Giải thích xong một câu, đề ng
 - Giữ không khí phòng trực ban đêm: monitor đầu giường ở màn Hôm nay, nén nhang ở Thắp nhang, giấy ở truyện, thi thử và tờ ruột. Mỗi màn một nút đỏ chính.
 - Không thêm chữ dẫn dắt, không thêm hai nút làm cùng một việc. Màn hẹp 360 px không tràn ngang, chữ không đè nhau.
 - Không đổi quyền của artifact (db, assets, sample).
+- Người học dặn điều gì dùng lâu dài (cách soạn, cách hiện, cách báo) thì thêm vào sổ tay này ngay trong lần đó.
 
 ## 7. Trước khi báo xong
 
