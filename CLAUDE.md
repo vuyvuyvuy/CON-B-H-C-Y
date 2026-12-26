@@ -118,19 +118,33 @@ Sửa `artifact/phong-truc.html` trong repo (đây là bản gốc, không có p
 ## Khu M2 AMBOSS (tách hẳn khỏi Phòng Trực)
 
 Artifact riêng **M2 Lernplan**: `artifact/m2-amboss.html`, publish tại https://claude.ai/artifact/57MNiEaRFALmsUUzJRL1Ap
-(riêng tư, capabilities `db` + `sample` + `downloads`). Không đụng Phòng Trực khi sửa khu này, và ngược lại.
+(slug `214792c9-579c-4d78-b4d4-af4cacdca311`, riêng tư, capabilities `{db:{}, downloads:{}, sample:{images:true}}`).
+Không đụng Phòng Trực khi sửa khu này, và ngược lại.
 
-Kho db riêng:
-- `cfg/plan` {start, rest, perDay, target?, kqTotal, cpc}; `days/<YYYYMMDD>` {min, kq, kmin, amin, xmin, rv, rvms, nv, nw, ch, tk, r0}; đồng hồ học đang chạy giữ ở localStorage `m2.timer`; kiểu đọc lật trang/cuộn `m2.pager`, nền trang `m2.paper`
-- `kap/<id>` tiến độ chương (+ `nc`/`nd` số thẻ đang ôn/chờ duyệt; `prep` đã soạn sẵn từ vựng + bài dễ hiểu + thẻ nền, `prepAt` đang soạn); `txt/<id>-<k>` bài AMBOSS Vy dán; `easy/<id>` bài dễ hiểu; `mk/<id>` đánh dấu
-- `cards/<ch>` {ch, due, list} thẻ Anki theo chương (`<ch>~2` doc phụ khi đầy; `_d<Tag>` thẻ chung của Tag; `_fall`; `_apkg-<n>` ngoài lộ trình); `img/<khoá>` hình thẻ dùng chung, mỗi hình 1 lần (data URI, 600px ≤~30KB), `imgidx/main` danh sách khoá; `voc/<id>` từ vựng Bước 1 của chương; `gacha/main` {spent, got, lvl} máy gacha (xu = 2/thẻ ôn + 1/phút học + 30/chương xong + thưởng nhiệm vụ ngày `days/<hôm nay>.qc` và tuần `days/<thứ hai>.wq`, 150 xu/lượt; cấp độ = tổng xu đã kiếm, cấp đã chúc mừng ở `gacha/main.lvl`) (học trước khi đọc, gạch chân trong bài); `dict/<từ>`; `chat/<id>`
-- Nhập Ankiphil: gắn Tag theo tag `$Lernpläne::100-Tage::NNN`, chọn chương trong Tag theo tên (xem `bestInDay`)
+**Luật nội dung (Vy cấm làm khác):** không tự soạn bài cho Vy đọc. Bài đọc là nguyên văn AMBOSS Vy nhập; từ vựng, thẻ, câu hỏi,
+chấm Dạy Mèo, hỏi đáp chỉ lấy ý từ bài đó và phải chỉ được đoạn nguồn (`b` = số khối). Chương chưa có bài thì để trống.
+Không viết bot/bookmarklet lấy bài từ AMBOSS, không nhận mật khẩu. Chữ trong app ngắn, không văn nói.
 
-Prompt: quy tắc soạn thẻ kiến thức ở `artifact/m2/prompts/the-kien-thuc.md` (nhúng lúc build); bài dễ hiểu `EASY_PROMPT` trong trang.
-SRS: FSRS-5 tham số mặc định (`schedule` trong trang; `cfg.ret` mức nhớ mong muốn), bước học như Anki mặc định (1′/10′, ra bước học: Được 1 ngày, Dễ 4 ngày, Khó 6′), sau đó FSRS; nhật ký ôn ở `rl/<YYYYMMDD>` {l:[[id, nút, ngày cách, giờ, ms]]} để sau tối ưu tham số. Thẻ "!Hammer" ra trước. Thẻ kiến thức/apkg chỉ vào hàng ôn khi chương "Đọc xong".
+Tab và đường dẫn: `#today` (đường chặng trong ngày), `#plan` Bài, `#cau` Câu hỏi, `#on` Thẻ, `#tien-do` Tôi, `#cai-dat`, `#nhap`,
+`#read-t1-7` đọc, `#lam` đang làm câu, `#day-t1-7` Dạy Mèo, `#duyet-…` thẻ nháp.
 
-Bài AMBOSS Vy gửi dạng ảnh chụp PDF: OCR bằng `artifact/m2/tools/ocr-amboss.py` (cách dùng ở đầu file), ghi db bằng `ArtifactData` batch.
+Kho db (mô tả đủ các trường ở khối chú thích đầu script và đầu từng phần trong trang):
+- `cfg/plan` {start, rest, perDay, target?, kqTotal, cpc, extra, ret, nw thẻ mới/ngày, rule {pre, mix, brake, last}}
+- `days/<YYYYMMDD>` phút học, thẻ, câu, chương xong, kế hoạch chốt của ngày, trùm, rương, nhiệm vụ đã nhận
+- `kap/<id>` tiến độ chương {st, pct, pos, nb, nc, nq, vd, pt, qz, tb, cut…}; `txt/<id>-<k>` bài AMBOSS theo khối, `<mark class="y1|y2">` = tô vàng, `blockquote.bm|bc|bt` = Merke/Cave/Tipp
+- `q/<ch>` câu hỏi rút từ bài; `qs/<ch>` kết quả làm; `tb/<ch>` các lần giảng lại; `mk/<id>` đánh dấu; `voc/<id>`; `dict/<từ>`; `chat/<id>`; `easy/<id>` bản cũ, không soạn thêm
+- `cards/<ch>` {ch, due, list} (`<ch>~2` doc phụ, `_d<Tag>` thẻ chung của Tag, `_fall`, `_apkg-<n>` ngoài lộ trình). `due` = hạn sớm nhất của thẻ ĐÃ MỞ, chưa mở thì `9e15`: trang chỉ tải doc có `due` ≤ hôm nay. Ghi thẻ từ ngoài trang phải giữ đúng luật này
+- `img/<khoá>`, `imgidx/main` hình thẻ dùng chung; `rl/<YYYYMMDD>` nhật ký ôn; `gacha/main` {spent, got, lvl}
+- localStorage chỉ giữ thứ riêng từng máy: `m2.timer`, `m2.pager`, `m2.paper`, `m2.revmode`, nháp Dạy Mèo
 
-Build: `python3 -I artifact/m2/tools/lernplan.py <M2_Lernplan.pdf> artifact/m2-amboss.html <scratch>/m2-out.html`
-rồi `Artifact` publish `url` ở trên (đọc trang trước), không truyền `capabilities` nếu không đổi.
-Id chương `t<Tag>_<số>` phải giữ nguyên (tiến độ đọc nằm trong db theo id). Danh sách chương AMBOSS không commit.
+Nhập bài: Vy tự thả nhiều PDF/ảnh hoặc dán bài trong `#nhap`; trang nhận chương theo mã bài trong tên file (`article-XXXXXX`, trường `u` của chương),
+tên bài hoặc tên file, cắt cột chữ, nhờ Claude chép nguyên văn (`SCAN_PROMPT`), soát lại với ảnh (`PROOF_PROMPT`), rồi tự soạn từ vựng, thẻ, câu hỏi (`prepAll`).
+Câu hỏi được Claude khác làm thử, chỉ giữ câu bài đủ dữ kiện (`Q_CHECK`). Ankiphil: gắn Tag theo tag `$Lernpläne::100-Tage::NNN`, chọn chương theo tên (`bestInDay`).
+
+SRS: FSRS-5 tham số mặc định (`schedule`; `cfg.ret`), bước học như Anki (1′/10′; ra bước học: Được 1 ngày, Dễ 4 ngày), sau đó FSRS. Thẻ chương vừa đọc ra trước, rồi "!Hammer",
+tổng thẻ mới ≤ `cfg.nw`. Thẻ kiến thức/apkg chỉ mở khi chương "Đọc xong". Quy tắc soạn thẻ: `artifact/m2/prompts/the-kien-thuc.md` (nhúng lúc build).
+
+Build: `python3 -I artifact/m2/tools/lernplan.py <M2_Lernplan.pdf> artifact/m2-amboss.html <scratch>/m2-out.html`, bọc thành một tài liệu HTML đủ
+(`<!doctype html><html><head><meta charset=utf8><meta name=viewport …></head><body>` + nội dung + `</body></html>`), rồi publish bằng `publish_files`
+(slug ở trên, `base_version` lấy từ `get_artifact`), không khai lại capabilities nếu không đổi.
+Id chương `t<Tag>_<số>`, id thẻ, id câu phải giữ nguyên (tiến độ nằm trong db theo id). Danh sách chương và link AMBOSS không commit.

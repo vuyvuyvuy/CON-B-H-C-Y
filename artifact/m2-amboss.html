@@ -1,5 +1,6 @@
 <title>M2 Lernplan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Study app for the German second medical state exam (M2 Staatsexamen). It follows a 100-day AMBOSS study plan: a daily path of card review, chapters, quizzes and a mixed boss round. It stores imported chapter texts, vocabulary, spaced-repetition cards, question banks and progress in its database. All questions and cards come only from the imported chapter texts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Nunito:wght@400;600;700;800;900&family=Tiny5&display=swap">
@@ -388,6 +389,7 @@ body.focus #tpill { display: none; }
 .empty b { font-size: 18px; font-weight: 900; }
 
 /* ---------- khung chung ---------- */
+.sheet article.doc { margin: 0; width: 100%; max-width: none; padding: 0; }
 .card p, .sheet p, .wrap > p { margin: 0; }
 [lang=de] { hyphens: auto; -webkit-hyphens: auto; }
 .stats4 a { color: inherit; }
@@ -873,7 +875,7 @@ function viewToday() {
   const w = wquests(c), wc = (S.days[key(wkStart())] || {}).wq || [], wn = w.filter((q) => q.v >= q.t).length, wpay = w.some((q) => q.v >= q.t && !wc.includes(q.k)) || (wn === w.length && !wc.some((q) => q.startsWith("w:all")));
   const lib = toRead().length, job = IMP.jobs.filter((j) => !/done|err|skip/.test(j.st)).length, t = TM.get();
   $("#app").innerHTML = `<div class="wrap today">
-    <header class="hud"><div class="hudt"><span class="date">${WD[new Date().getDay()]} ${new Date().getDate()}/${new Date().getMonth() + 1}${isRest() ? " · ngày ôn" : ""}${dl != null && dl >= 0 ? ` · còn ${dl} ngày` : ""}</span><h1>${!L.length ? "Đang mở…" : all ? "Xong hôm nay" : `Còn ${n} chặng`}</h1></div>
+    <header class="hud"><div class="hudt"><span class="date">${WD[new Date().getDay()]} ${new Date().getDate()}/${new Date().getMonth() + 1}${isRest() ? " · ngày ôn" : ""}${dl != null && dl >= 0 ? ` · còn ${dl} ngày` : ""}</span><h1>${!L.length ? (S.off ? "Mất kết nối" : "Đang mở…") : all ? "Xong hôm nay" : `Còn ${n} chặng`}</h1></div>
       <div class="streak" title="Số ngày học liền (ngày ôn không làm đứt chuỗi)">${pxSvg(SPR.fire)}<b>${st}</b><span>ngày liền</span></div>
       <div class="lvl"><span class="lv">Lv ${lv.L}</span><div class="xp" title="${esc(lv.rank)} · ${lv.cur}/${lv.need} xu tới cấp ${lv.L + 1}"><i style="width:${(lv.cur / lv.need * 100).toFixed(1)}%"></i></div><span class="xu">${pxSvg(SPR.coin)}${x.left}</span></div>
       <ol class="week" aria-label="7 ngày gần nhất">${weekStrip(c)}</ol></header>
@@ -1183,7 +1185,7 @@ async function impJob(j, sample, per) {
     const html = j.g.map((_, i) => j.done[i].html).join("\n"); end = /ENDE-DER-SEITE/.test(html); title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1].replace(/<[^>]+>/g, "").trim() || ""; blocks = tidy(html); j.fix = Object.values(j.done).reduce((a, x) => a + (x.fix || 0), 0);
   }
   if (wordsOf(blocks) < 40) throw new Error("Không đọc được nội dung bài");
-  j.blocks = blocks; j.end = end; j.ch ||= chByTitle(title); j.title = title; j.g = null;
+  j.blocks = blocks; j.end = end; j.ch ||= chByTitle(title) || chByTitle(j.name.replace(/\s*[-–|_]\s*AMBOSS.*$/i, "")); j.title = title; j.g = null;   // tên bài trong ảnh, không có thì tên file
   if (!j.ch) return step("ask", 1); if (hasTxt(j.ch) && !j.force) return step("dup", 1);
   await impSave(j);
 }
@@ -1471,8 +1473,9 @@ function pagerSetup() {
   view.addEventListener("click", (e) => {
     if (e.target.closest("button, a, input, select, textarea, summary, details, label, .pbar")) return;
     if (PG.swiped) { PG.swiped = false; return; }
+    if (e.clientY < 48) { document.body.classList.toggle("ui"); return; }   // chạm mép trên: luôn mở được thanh công cụ
     const x = e.clientX / innerWidth, edge = x < 0.2 || x > 0.8;
-    if (!edge && e.target.closest(".gl, mark.hl, figure[data-miss], .tbl, img")) return;
+    if (!edge && e.target.closest(".gl, mark.hl, mark.cov, figure[data-miss], img")) return;
     if (edge && e.detail > 1) getSelection().removeAllRanges();   // chạm nhanh ở mép làm trình duyệt bôi chữ: bỏ, vẫn lật
     if (!getSelection().isCollapsed) return;
     // mép: lật ngay (chạm nhanh liên tục vẫn lật đủ); giữa: chờ xem có phải nháy đúp tra từ không
@@ -1960,10 +1963,10 @@ function queue(mode = "all") {
   rev.sort((a, b) => a[1].c.due - b[1].c.due);
   // thẻ Ankiphil "!Hammer" (hay ra thi) học trước, rồi theo thứ tự thêm vào
   const hammer = (c) => (c.tags || []).some((t) => /!Hammer/i.test(t)) ? 0 : 1;
-  fresh.sort((a, b) => hammer(a[1]) - hammer(b[1]) || a[1].at - b[1].at);
-  // thẻ của chương vừa đọc xong hôm nay học luôn (nhớ lâu nhất khi học ngay sau khi đọc), không tính vào giới hạn thẻ mới
-  const fresh2 = new Set(td.ch || []);
-  return { rev, fresh: fresh.filter(([ch, c]) => fresh2.has(base(ch)) || (c.t === "vocab" ? nv-- > 0 : nw-- > 0)) };
+  // thẻ của chương vừa đọc xong hôm nay ra trước (nhớ lâu nhất khi học ngay sau khi đọc), vẫn nằm trong giới hạn thẻ mới để không dồn
+  const now = new Set(td.ch || []), late = (ch) => (now.has(base(ch)) ? 0 : 1);
+  fresh.sort((a, b) => late(a[0]) - late(b[0]) || hammer(a[1]) - hammer(b[1]) || a[1].at - b[1].at);
+  return { rev, fresh: fresh.filter(([, c]) => (c.t === "vocab" ? nv-- > 0 : nw-- > 0)) };
 }
 // số thẻ đã nhập nhưng chưa mở (chương chưa đọc xong) — đếm từ kap.nc, không cần tải thẻ
 function lockedCount() {
