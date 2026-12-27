@@ -10,7 +10,8 @@ App luyện TestDaF của Vy: thi giấy ngày 13/5/2027, mục tiêu TDN 5 cả
 | Trong artifact | Chép về đây khi cần | Là gì |
 |---|---|---|
 | `data/*.js` | `app/data/` | từ vựng, bài viết, đề nói, đề nghe, đáp án, icon, mục lục giọng đọc |
-| `aud/*.mp3` | `app/aud/` | `u*` là audio sách thật, còn lại là giọng máy |
+| `aud/*.mp3` | `app/aud/` | `u*` là Uni sicher 2: track có trong `nguon/uni.json` là giọng gốc của sách, có trong `nguon/uni2.json` là giọng máy đọc lời thoại sách. Còn lại đều là giọng máy |
+| `aud/uhr-*.mp4` | `app/aud/` | đồng hồ nổi của phần nói, tạo lại bằng `python3 tools/uhr.py` |
 | `img/` | `app/img/` | biểu đồ của đề viết và đề nói |
 | `nguon/` | `tools/nguon/` | nguồn để tạo lại data: từ vựng, bài nâng band, đề nghe tự soạn, Uni sicher 2 |
 
@@ -35,7 +36,8 @@ Chạy từ thư mục `vuon-tieng-duc/`, cần `npm ci` và đủ `app/data`, `
 | Bài viết, thẻ từng cụm của bài viết | `tools/nguon/viet/bai.txt` (bài), `[1-6]*.txt` (cụm), `doi.json` (cách đổi cụm) | `python3 tools/mkviet.py` |
 | Bài nâng band | `tools/nguon/drill/*.txt` | `python3 tools/mkdrill.py` |
 | Đề nghe tự soạn | `tools/nguon/hv/s*.txt` | `python3 tools/hvparse.py`, rồi `python3 tools/tts/hvgen.py hv11` (tên những file cần đọc lại) |
-| Uni sicher 2 | `tools/nguon/uni.json` (mốc giờ), `uni-hoi.json` (từ khoá, câu hỏi, link Drive) | `python3 tools/mkuni.py` |
+| Uni sicher 2 | `tools/nguon/uni2/<track>.txt` (lời thoại, mỗi dòng một câu), `uni-hoi.json` (từ khoá, câu hỏi, thứ tự track, link Drive) | `python3 tools/tts/unigen.py <track>` nếu đổi lời thoại, rồi `python3 tools/mkuni.py` |
+| Số liệu biểu đồ của đề nói | `tools/nguon/grafik.txt` | `python3 tools/mkgrafik.py` |
 | Đề nói, bài đọc, đáp án | sửa thẳng trong `app/data` | |
 
 `words.txt` mỗi dòng **một từ**, không gộp họ từ: `mục|từ|số nhiều|nghĩa|động từ: er-Form, Präteritum, Perfekt|câu có [từ]|dịch câu|hình|mã cũ`. Cột mã cũ giữ id khi đổi chữ, đừng xoá.
@@ -45,6 +47,7 @@ Sau đó đọc giọng cho câu mới, không cần mp3 cũ:
 ```
 bash tools/tts/get.sh          # lần đầu, tải ba giọng đọc
 node tools/texts.js            # gom mọi câu cần đọc
+python3 tools/tts/aussprache.py  # bảng phát âm: chạy trước gen.py, hvgen.py mỗi khi thêm từ mới
 python3 tools/tts/gen.py       # chỉ đọc file có câu mới, in ra file cần gửi lên artifact
                                # đổi giọng hay tốc độ thì thêm --lai <chữ đầu tên file>, ví dụ --lai t
 node tools/cover.js            # sau dấu ; phải trống
@@ -54,7 +57,9 @@ Gửi lên artifact cả file `data/`, `aud/` đã đổi lẫn file `nguon/` đ
 
 Giọng: từ, câu, bài mẫu đều giọng nữ `D`. Giọng nam (`X`, `M`) chỉ cho người thứ hai trong hội thoại và người ra đề, đã đọc chậm hơn 12% vì Vy thấy nam đọc nhanh, nuốt chữ.
 
-**Khi Vy gửi thêm audio Uni sicher (bài 9–21):** đổi sang wav 16 kHz một kênh, `bash tools/tts/get.sh asr`, `python3 tools/tts/asr.py <file>.wav` để có mốc giờ từng chữ, soát câu theo sách, thêm track vào `uni.json` và `uni-hoi.json`. File trên 10 MB thì chỉ để link Drive. Trong lịch, bỏ `na` của bài đó (`app/js/plan.js`).
+**Phát âm:** espeak sai trọng âm hoặc sai âm ở khoảng một phần tư số từ (Hotel, Semester, Großstadt, 2004). `aussprache.py` so mọi từ trong app với phát âm Wiktionary, ghi `tools/nguon/aussprache.json`; `tts.py` tự dùng file đó. Từ nào vẫn đọc sai thì thêm vào `HAND`, rồi `gen.py --lai <chữ đầu nhóm>`.
+
+**Khi Vy gửi file nghe gốc của Uni sicher 2** (danh mục 68 track ở trang sách 256–257; cổng Google Drive không cho tải file trên 10 MB ; ngày 27/12/2026 Vy đã gửi file zip, nay chỉ còn thiếu 09, 10, 12, 13; Vy không muốn làm thêm giọng máy cho sách này): đổi sang wav 16 kHz một kênh, `bash tools/tts/get.sh asr`, `python3 tools/tts/asr.py <file>.wav` để có mốc giờ từng chữ, lấy câu từ `uni2/<track>.txt`, thêm track vào `uni.json` (giọng gốc luôn thắng giọng máy), nén mp3 một kênh 48 kbit/s thành `aud/u<track>.mp3`, chạy `mkuni.py`. Số thứ tự câu giữ nguyên thì câu hỏi vẫn khớp.
 
 **Bộ Anki:** `python3 -m http.server 8123 -d app` rồi `python3 tools/anki.py` (cần `pip install genanki playwright` và đủ `app/aud`, `app/img`). Giữ mã bộ thẻ và GUID để Vy import đè mà không mất tiến độ.
 
@@ -70,8 +75,9 @@ JS thường, không bundler, thứ tự nạp ở `app/index.html`. Mỗi màn 
 | phim, woerter | phim hoạt hình từ vựng (`SETS` cảnh nền, `ACT` động tác, `actor()`), rồi chọn hình, nghe chọn, thẻ từng từ |
 | kette | viết theo chuỗi thẻ: đổi cụm, ghép câu, đọc thuộc, bốn chặng mỗi đề |
 | luot, dai | Lướt, Đài |
-| nghe, hoeren_lesen | đề nghe như thi, Uni sicher 2, bài đọc có câu chứng minh |
+| nghe, hoeren_lesen | đề nghe như thi, Uni sicher 2 đủ 21 bài, bài đọc có câu chứng minh |
 | schreiben, sprechen | viết theo khung và ý, đề nói |
+| gemini | nói với Gemini: prompt cho từng đề và cho cả lượt thi, đồng hồ, đọc nhận xét dán về, chấm điểm |
 | thi, band | phiếu trả lời đề giấy, thi nói 7 Aufgabe, 9 bài nâng band |
 | karten, plan | thẻ ôn và tiến độ, lịch học tính kịp ngày thi |
 
@@ -80,12 +86,15 @@ JS thường, không bundler, thứ tự nạp ở `app/index.html`. Mỗi màn 
 - Trang Hôm nay chỉ hỏi số phút, không bắt chọn bài. Bài xong thì tự tích.
 - Từ vựng: phim, chọn hình, nghe chọn, rồi thẻ một từ một thẻ; động từ tách khỏi danh từ.
 - Viết: không viết thật. Thuộc từng cụm, ghép câu, học ý và Redemittel theo đề.
+- Nói: nói bên Gemini vì bên đó nhận được giọng. App đưa đề, bấm giờ, soạn prompt theo tiêu chí TestDaF cho từng đề; Vy dán nhận xét về và app chấm. Điểm chung là trung bình ba tiêu chí, làm tròn (5 5 4 là 5).
 
 ## Bẫy đã gặp
 
 - Trong app Claude trên điện thoại, micro và nhận giọng nói bị chặn: mọi bài nói phải làm được bằng ô chữ và micro của bàn phím. Trong Safari hoặc Chrome, lần đầu cho phép micro sẽ nạp lại trang, nên gọi `primeMic` trước khi đồng hồ chạy.
 - iPhone chỉ phát tiếng sau lần chạm đầu tiên, và chỉ nên có một thẻ `<audio>`. Chỉ mở micro lúc đang nói.
+- Mỗi lượt nói lưu ở ngăn `talk1`…`talk7` theo Aufgabe (ngăn `talk` là bản cũ, chỉ đọc), giữ đủ 24 lượt gần nhất vì kho giới hạn 256 KB một ngăn.
+- Sang app khác thì trang bị treo, có khi bị tải lại: đồng hồ tính theo giờ thật và lượt nói dở được nhớ ở `localStorage['gt-noi']` 20 phút.
 - `put()` ghi đè trường `t` bằng thời gian: tiêu đề phải lưu ở `ti`.
 - `KEYS` là object đánh số từ 1, không phải mảng.
 - Hàm và biến là toàn cục chung cho mọi file js: tìm trùng tên trước khi thêm.
-- Lịch: mỗi đầu việc trong `UNITS` là một bài làm trọn một lần; bài từ 40 phút dồn vào cuối tuần. `dep` là việc phải xong trước, `na` là bài chưa có file nghe (chỉ vào lịch khi bật "Tôi có file nghe").
+- Lịch: mỗi đầu việc trong `UNITS` là một bài làm trọn một lần; bài từ 40 phút dồn vào cuối tuần. `dep` là việc phải xong trước, `na` là đề giấy chưa có file nghe (chỉ vào lịch khi bật "Tôi có file nghe").

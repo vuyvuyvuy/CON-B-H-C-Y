@@ -16,7 +16,7 @@ const UNITS=(()=>{const u=[],add=(id,sk,b,t,m,tier,o={})=>u.push({id,sk,b,t,m,ti
   for(const id of ord){let last=0;for(const c of[0,1,2,3])if(kHas(id,c)){const uid='s'+id+'abcd'[c];add(uid,'s','Viết theo chuỗi thẻ',`${ESSAYS.find(e=>e.id===id).t}: ${KN[c]}`,Math.max(5,Math.round(kCards(id,c).length*.36+VIET[id][c].length*.5+1)),core.includes(id)?1:2,{ket:[id,c],...(last?{dep:last}:{})});last=uid}}
   add('kh1','s','Khung viết','Lắp khung cho tới khi không sai',12,1,{go:'khung'});
   // nghe trong app: từng track, từng Hörtext
-  HB.slice(0,8).forEach(c=>UNI.u[c.n-1].tr.forEach(k=>UNI.t[k].k==='T'?add('q'+k,'h','Uni sicher 2',`Nghe hiểu: ${c.t}`,20,1,{uni:c.n,tr:k}):add('k'+k,'h','Uni sicher 2',`Chép câu: ${c.t}`,10,1,{uni:c.n,tr:k,dik:1})));
+  HB.forEach(c=>UNI.u[c.n-1].tr.forEach(k=>{const t=UNI.t[k],r=c.n<9?1:2,o={uni:c.n,tr:k};t.k==='D'?add('k'+k,'h','Uni sicher 2',`Chép câu: ${c.t}`,10,r,{...o,dik:1}):t.n==='Đoạn trích'?add('q'+k,'h','Uni sicher 2',`Đoạn trích: ${c.t}`,8,3,o):add('q'+k,'h','Uni sicher 2',`Nghe hiểu: ${c.t}`,20,r,o)}));
   HOEREN.forEach(x=>add('g'+x.id,'h','Bài nghe ngắn',x.t,10,1,{kurz:x.id}));
   for(const n of[1,2,3])[14,16,20].forEach((m,k)=>add(`e${n}-${k+1}`,'h','Đề nghe trong app',`Đề nghe ${n}, Hörtext ${k+1}`,m,1,{ex:n,part:k}));
   for(const n of[4,5,6])add('e'+n,'h','Đề nghe trong app',`Đề nghe ${n}, cả ba bài như thi`,50,1,{ex:n});
@@ -29,8 +29,7 @@ const UNITS=(()=>{const u=[],add=(id,sk,b,t,m,tier,o={})=>u.push({id,sk,b,t,m,ti
   // luyện nhanh trong app
   for(let r=1;r<5;r++)for(const[k,sk,t,m]of[['falle','l','Bẫy đáp án',8],['satz','g','Nâng câu',9],['fehl','g','Bắt lỗi',8],['zahl','h','Nghe số',7],['verb','g','Họ động từ',8],['nvv','g','Cụm danh động từ',8],['reflex','p','Phản xạ nói',10]])add(`d-${k}-${r}`,sk,'Luyện nhanh',`${t}, lượt ${r}`,m,r<3?1:2,{dr:k});
   // tài liệu giấy: chỉ vào lịch khi phần trong app đã xếp hết
-  const hv=[114,129,142,156,170,185,198,213,226,239];HB.slice(8).forEach(c=>add('u'+c.n,'h','Uni sicher 2 (sách)',`Bài ${c.n}: ${c.t}`,45,2,{pg:c.p,buch:c.n,na:1}));
-  hv.forEach((p,k)=>add('hv'+(k+1),'h','Hörverstehen (sách)',`Modelltest ${k+1}`,60,2,{pg:p,test:30,score:25,na:1}));
+  const hv=[114,129,142,156,170,185,198,213,226,239];hv.forEach((p,k)=>add('hv'+(k+1),'h','Hörverstehen (sách)',`Modelltest ${k+1}`,60,2,{pg:p,test:30,score:25,na:1}));
   [['Bị động và cách thay thế',67],['Konjunktiv II',81],['Konjunktiv I, thuật lại ý kiến',90],['Nomen-Verb-Verbindungen',94],['Câu ghép: weil, deshalb, trotzdem …',193],['Mệnh đề quan hệ',225],['Giới từ đi với Genitiv',161],['Phân từ làm tính từ',140],['Trật tự trong câu',183],['Động từ đi với giới từ',60]].forEach(([t,p],i)=>add('gr'+i,'g','B Grammatik (sách)',t,30,2,{pg:p}));
   [1,41,81,122,162,201,243,283].forEach((p,i)=>{add('nl'+i,'l','Neue Übungen (sách)',`Einheit ${i+1}: phần đọc`,60,3,{pg:p,test:50,score:30});add('nh'+i,'h','Neue Übungen (sách)',`Einheit ${i+1}: phần nghe`,40,3,{pg:p,test:30,score:25,na:1})});
   MOCK.forEach((f,i)=>{add(`x${i+1}l`,'x','Musterprüfungen',`Đề ${i+1}: đọc`,90,1,{from:f,test:60,score:30});add(`x${i+1}h`,'x','Musterprüfungen',`Đề ${i+1}: nghe`,60,1,{from:f,test:40,score:25});add(`x${i+1}s`,'x','Musterprüfungen',`Đề ${i+1}: phần viết, 60 phút`,75,1,{from:f,test:60});add(`x${i+1}p`,'x','Musterprüfungen',`Đề ${i+1}: nói cả 7 Aufgabe`,55,1,{from:f,test:35})});
@@ -127,7 +126,6 @@ A.unit=b=>{const u=uBy[b.dataset.u];closePop();const to=r=>route()===r?(render()
   if(u.les){R={id:u.les,ans:{},ev:{},why:{},t0:now()};return to('lesen')}
   if(u.uni){H.tab='uni';H.id=null;E={ph:null};N={n:u.uni,tr:u.tr,st:0,i:0,at:null};return to('hoeren')}
   if(u.sim)return go('simp');if(u.dr){DR=null;return A.dgo({dataset:{k:u.dr}})}
-  if(u.buch){H.tab='uni';H.id=null;N.tr=null;B={n:u.buch,a:null,b:null};return go('hoeren')}
   if(u.go||u.top){W2.tab=u.go||(u.write?'text':'ideen');W2.lv=u.lv??1;W2.top=u.top||null;W2.mode='hoc';W2.i=0;W2.open=0;return go('schreiben')}
   if(u.ids){T={n:u.a,set:null,id:u.ids[0],ph:'info',rec:T.rec,txt:T.txt,show:{},own:null};return to('sprechen')}
   pop(`<div class="row sp"><h2>${esc(u.t)}</h2><span class="tag" style="background:var(--${PK[u.sk][1]==='skyc'?'sky':PK[u.sk][1]})">${TIER[u.tier]}</span></div><p><b>${esc(u.b)}</b>${u.pg?`, trang ${u.pg}`:''}. Khoảng ${u.m} phút, gồm cả chữa bài.</p><p>${HOW[u.b]||''}</p>${u.test?`<div class="row"><span class="clock" id="uclk">${u.test}:00</span><button class="btn coral" data-a="ustart" data-m="${u.test}">Bấm giờ</button></div>`:''}${sheetBtn(u)}${/^x\ds$/.test(u.id)?'<button class="btn pinkb" data-a="xwr" data-u="'+u.id+'">Viết xong, chụp cho Claude chấm</button>':''}${/^x\dp$/.test(u.id)?`<p>Nói với Gemini: dán lời mở đầu, nói đủ bảy đề, rồi dán prompt chấm và lấy điểm về app.</p><div class="row"><button class="btn sky sm" data-a="m7a">Chép lời mở đầu</button><button class="btn sm" data-a="xsp" data-k="${u.id[1]}">Nói xong, lấy điểm</button></div>`:''}${/^x\d/.test(u.id)&&UNI.mp[u.id[1]-1]?`<div class="row"><a class="btn ghost sm" href="${UNI.mp[u.id[1]-1][2]}" target="_blank" rel="noopener">Mở đề PDF</a>${/[hp]$/.test(u.id)?`<a class="btn sky sm" href="${UNI.mp[u.id[1]-1][u.id.endsWith('h')?0:1]}" target="_blank" rel="noopener">Mở file ${u.id.endsWith('h')?'nghe':'đề nói'}</a>`:''}</div>`:''}`)};

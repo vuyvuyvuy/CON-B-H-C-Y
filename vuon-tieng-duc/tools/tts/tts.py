@@ -1,11 +1,20 @@
-import os,time,numpy as np,soundfile as sf
+import json,os,re,time,unicodedata,numpy as np,soundfile as sf
 G=os.path.dirname(os.path.abspath(__file__))+'/voices/'
 from piper_tts import PiperVoice,SynthesisConfig
 V={'D':'dii-high','M':'miro-high','X':'thorsten-medium'}
 _c={}
 _orig=PiperVoice.phonemize
+# bảng phát âm của aussprache.py: từ có trong bảng được thay bằng chữ giữ chỗ, espeak đọc cả câu, rồi thay lại bằng âm đúng
+_f=os.path.dirname(os.path.abspath(__file__))+'/../nguon/aussprache.json'
+AUS={k:unicodedata.normalize('NFD',v) for k,v in json.load(open(_f)).items()} if os.path.exists(_f) else {}
+P,PH='Mopafi','mˈoːpafˌiː'
 def _ph(self,text):
-    o=_orig(self,text); m=self.config.phoneme_id_map
+    k=[]
+    def r(m): k.append(AUS[m[0]]); return P
+    o=_orig(self,re.sub(r"[A-Za-zÄÖÜäöüßéèàáç]+",lambda m:r(m) if m[0] in AUS else m[0],text)); m=self.config.phoneme_id_map
+    if k:
+        o=[''.join(s) for s in o]; assert sum(s.count(PH) for s in o)==len(k),(text,o)
+        i=iter(k); o=[list(re.sub(PH,lambda _:next(i),s)) for s in o]
     if '\u0327' in m: return o
     r=[]
     for s in o:

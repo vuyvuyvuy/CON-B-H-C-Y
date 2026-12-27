@@ -26,7 +26,7 @@ def norm(t):
     for k,v in LW.items(): t=t.replace(k,v)
     t=re.sub(r'(\d{1,2})[:.](\d\d)(?= ?(?:Uhr|bis|und|–))',lambda m:card(int(m[1])).replace('eins','ein')+' Uhr'+(' '+card(int(m[2])) if int(m[2]) else ''),t); t=re.sub(r'(Uhr(?: [a-zäöüß]+)?) Uhr',r'\1',t)
     t=re.sub(r'\b(1[89]\d\d|20\d\d)/(\d\d)\b',lambda m:year(int(m[1]))+' '+card(int(m[2])),t)
-    t=re.sub(r'\b(\d+)er[- ](Jahre)',lambda m:card(int(m[1]))+'er '+m[2],t)
+    t=re.sub(r'\b(\d+)er[- ](Jahre)',lambda m:year(int(m[1]))+'er '+m[2],t)
     t=re.sub(r'\b(\d+)-[Jj]ährig',lambda m:card(int(m[1])).capitalize()+'jährig',t); t=re.sub(r'\b(\d+)- (bis|oder|und)',lambda m:card(int(m[1]))+' '+m[2],t)
     t=re.sub(r'\b(\d{1,2})\. (?=(?:bis|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jahrhundert|Stock|Semester|Studium|Klasse|Lebensjahr|Student|Platz|Mal|Monat))',lambda m:ordi(int(m[1]),'te' if re.search(r'[Jj]eder $',t[:m.start()]) else 'ten')+' ',t)
     t=re.sub(r'\b(1[1-9]\d\d)\b(?![.,]\d)(?! (?:'+U+'))',lambda m:year(int(m[1])),t)

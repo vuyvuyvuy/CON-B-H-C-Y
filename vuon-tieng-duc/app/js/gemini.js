@@ -76,13 +76,13 @@ ${GERR}
 NÄCHSTER SCHRITT: die eine Sache, die mich am schnellsten auf TDN 5 bringt
 TRANSKRIPT: alle Antworten Wort für Wort, vor jeder die Nummer der Aufgabe`;
 /* ---- đọc câu trả lời của Gemini: vẫn ra điểm khi Claude đang bận ---- */
-function gParse(x){const s=String(x).replace(/\r/g,'').replace(/^[ \t]*>+/gm,'').replace(/[*_`#]+/g,'').replace(/\u00a0/g,' '),H=[['tr','TRANSKRIPT'],['gi','GESAMTEINDRUCK'],['au','AUFGABE'],['sp','SPRACHE'],['ph','AUSSPRACHE'],['fe','FEHLER'],['nx','NÄCHSTER SCHRITT']],hit=[];
-  for(const[k,h]of H){const m=new RegExp(`(?:^|\\n)[ \\t\\d.)•-]*${h}(?: ERFÜLLT)?[ \\t]*(?::|\\n|(?=TDN))`).exec(s)||new RegExp(`(?:^|\\n)[ \\t\\d.)•-]*${h}(?: erfüllt)?[ \\t]*:`,'i').exec(s);if(m)hit.push([m.index,m.index+m[0].length,k])}
+function gParse(x){const s=String(x).replace(/\r/g,'').replace(/^[ \t]*[>|]+/gm,'').replace(/[*_`#]+/g,'').replace(/\u00a0/g,' '),H=[['tr','TRANSKRIPT'],['gi','GESAMTEINDRUCK'],['au','AUFGABE'],['sp','SPRACHE'],['ph','AUSSPRACHE'],['fe','FEHLER'],['nx','NÄCHSTER SCHRITT']],hit=[];
+  for(const[k,h]of H){const m=new RegExp(`(?:^|\\n)[ \\t\\d.)•-]*${h}(?: ERFÜLLT)?[ \\t|]*(?::|\\n|(?=TDN|unter))`).exec(s)||new RegExp(`(?:^|\\n)[ \\t\\d.)•-]*${h}(?: erfüllt)?[ \\t]*:`,'i').exec(s);if(m)hit.push([m.index,m.index+m[0].length,k])}
   hit.sort((a,b)=>a[0]-b[0]);const o={},part=k=>{const i=hit.findIndex(h=>h[2]===k);return i<0?'':s.slice(hit[i][1],hit[i+1]?.[0]??s.length).trim()};
-  for(const k of['gi','au','sp']){const t=part(k),m=/^\W*(unter\s*(?:TDN\s*)?3|TDN\s*[<unter ]*\s*[2345]|[345]\b)/i.exec(t);if(m)o[k]={tdn:lvl(m[0]),w:t.slice(m[0].length).replace(/^[\s|:,.–-]+/,'').replace(/\s+/g,' ')}}
+  for(const k of['gi','au','sp']){const t=part(k),m=/^.{0,30}?((?:unter|dưới|<)\s*(?:TDN\s*)?3|TDN[\s:(–-]*(?:unter\s*|<\s*)?[2345]|^\W*[345]\b)/is.exec(t);if(m)o[k]={tdn:lvl(m[1]),w:t.slice(m[0].length).replace(/^[\s|:,.)–-]+/,'').replace(/\s*\|\s*$/,'').replace(/\s+/g,' ')}}
   o.tr=part('tr').replace(/\s*===.*$/s,'');o.nx=part('nx').split('\n')[0].trim();o.ph=part('ph').replace(/\s+/g,' ');
   o.fe=part('fe').split('\n').map(l=>{const[f,r]=l.replace(/^[\s\d.)•-]+/,'').split(/\s*(?:→|➔|->|=>)\s*/);if(!r)return null;const m=/^(.*?)\s*(?:\||–|\s-\s|\()\s*(.*)$/.exec(r)||[0,r,''],q=t=>String(t).replace(/^[„“"'\s]+|[“”"'\s.]+$/g,'');return{f:q(f),r:q(m[1]),w:m[2].replace(/\)\s*$/,'')}}).filter(e=>e?.f&&e.r&&e.f!==e.r).slice(0,6);
-  o.auf=[...s.matchAll(/(?:^|\n)[ \t•-]*A([1-7])[ \t]*:[ \t]*(unter\s*(?:TDN\s*)?3|TDN\s*(?:unter\s*)?[2345])[ \t|:,.–-]*([^\n]*)/gi)].map(m=>({n:+m[1],tdn:lvl(m[2]),w:m[3].trim()}));
+  o.auf=[...s.matchAll(/(?:^|\n)[ \t•-]*A(?:ufgabe )?([1-7])\b[^\n]{0,60}?(unter\s*(?:TDN\s*)?3|TDN[\s:(–-]*(?:unter\s*)?[2345])[ \t|:,.)–-]*([^\n]*)/gi)].map(m=>({n:+m[1],tdn:lvl(m[2]),w:m[3].trim()}));
   o.ok=!!(o.gi&&o.au&&o.sp);return o}
 const gFrom=p=>({punkte:[['Gesamteindruck',p.gi],['Aufgabe erfüllt',p.au],['Sprache',p.sp]].map(([k,x])=>({k,tdn:x.tdn,w:x.w})),text:p.tr,fehler:p.fe.map(e=>({...e,c:'',h:e.w})),gut:'',naechst:p.nx,hoch:[],auf:p.auf});
 const GFB=`JSON {"punkte":[{"k":"Gesamteindruck","tdn":"unter 3"|"3"|"4"|"5","w":nhận xét dưới 25 từ, nói rõ thiếu gì để lên bậc},{"k":"Aufgabe erfüllt",...},{"k":"Sprache",...}],"text":bản chép lời của người học lấy từ nhận xét, giữ nguyên lỗi, "" nếu không có,`+FB.slice(FB.indexOf('"fehler"'));
