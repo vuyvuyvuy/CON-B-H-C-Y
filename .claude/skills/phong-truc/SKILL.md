@@ -65,7 +65,18 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 **Trắc nghiệm LT**
 - Viết như đề thi: tình huống ngắn, chấm thang điểm, phân loại ca. Danh sách có 6 ý thì ra 6 câu, mỗi câu một ý, không hỏi "gồm những gì".
 - 4 lựa chọn cùng loại, dài ngang nhau, mồi nhử hợp lý. Đáp án đúng không dài hơn 1,35 lần lựa chọn sai dài nhất. Đủ mức dễ, hiểu, vận dụng.
-- Không hỏi liều thuốc, trừ khi người học yêu cầu.
+- Không hỏi liều thuốc, trừ khi người học yêu cầu hoặc đề cũ của môn đã hỏi đúng liều đó.
+- Môn có đề cũ thì đọc đề của bài đó trước (đề từ 2020 trở lên), viết LT theo cách ra đề của giảng viên và phủ hết thẻ của bài: thẻ nào cũng có ít nhất một câu.
+- Bẫy hay gặp trong đề, dùng để viết lựa chọn sai:
+  1. Ghép hai trục: thể tích với tốc độ, liều với đường dùng, tuổi với vị trí. Đúng một nửa vẫn là sai.
+  2. Đổi một chữ trong ý đúng: gián tiếp thành trực tiếp, tăng thành giảm, một chất lạc nhóm trong danh sách.
+  3. Mức nặng sát bên: một dấu hiệu làm đổi độ, chi tiết còn lại để gây nhiễu.
+  4. Số thật của mốc khác: tuổi khác, bệnh khác, dấu khác. Có câu phải tự tính.
+  5. Đảo cặp khái niệm: PT với aPTT, quá tải thể tích với áp lực, sữa mẹ với sữa bò.
+  6. Chữ tuyệt đối (luôn, mọi, chỉ, chắc chắn) nằm ở câu sai.
+  7. Việc làm trước: xử trí ngay hay chờ xét nghiệm.
+- Dạng câu: phần lớn hỏi thẳng hoặc "phát biểu nào đúng", ca lâm sàng khoảng 1/8 (đề Y6 khoảng 1/4), câu SAI hoặc NGOẠI TRỪ khoảng 1/20. Giải thích phải chỉ ra bẫy nằm ở đâu.
+- Đáp án nhóm tự giải hoặc còn "Chưa chắc" không tính là ý giảng viên.
 
 **Đề cũ**
 - Nhập đủ mọi câu, đúng thứ tự, kể cả câu trùng đề khác. Đề thiếu thì báo thiếu câu nào.
