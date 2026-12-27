@@ -1462,7 +1462,7 @@ function dayPlan(code, now = new Date()) {
   A_th();
   if (final) A_ex();
   { const l = P.reading || P.left.find((x) => x.steps.some((y) => y.k === "read" && y.done < y.n));
-    if (chs.length) add("read", "📖", "Truyện", "chương", chNow, chLeft, final && !P.reading ? chNow : q(chLeft, chNow, learnDays), v.ch, l ? `data-act="rt-go" ${at} data-l="${l.id}" data-k="read"` : "", l ? `Bài ${l.no}, ${l.name}` : ""); }
+    if (chs.length) add("read", "📖", "Truyện", "chương", chNow, chLeft, final && !P.reading ? chNow : q(chLeft, chNow, learnDays), v.ch, l ? `data-act="rt-go" ${at} data-l="${l.id}" data-k="read"` : "", l ? `Bài ${l.no}, ${l.name}, cả bộ xong ${chs.length - chLeft}/${chs.length} chương` : ""); }
   { const nl = nts.find((l) => !ntAt(l)), nn = nts.filter((l) => ntAt(l) >= t0).length;   // bài chưa có truyện thì đọc bài soạn
     if (nts.length) add("notes", "📖", "Bài soạn", "bài", nn, ntLeft, final ? nn : q(ntLeft, nn, learnDays), 12, nl ? `data-act="rt-go" ${at} data-l="${nl.id}" data-k="notes"` : "", nl ? `Bài ${nl.no}, ${nl.name}` : ""); }
   add("anki", "🃏", "Thẻ Anki", "thẻ", cNow, cNew + cDue, (final ? cNow : q(cNew, cNow, learnDays)) + cDue, v.card * 1.4 / 60, `data-act="deck" ${at} data-id=""`, cDue ? `${cDue} đến hạn` : "");
@@ -1783,7 +1783,7 @@ function rtLesson(code, l, items, t0) {
       b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) chs.push({ sc, f: b.f, i: x.i, at: stChAt(sc, b, c) }); });
     const nx = chs.find((c) => !c.at);
     chs.forEach((c) => { last = Math.max(last, c.at); });
-    if (chs.length) steps.push({ k: "read", icon: "📖", label: "Đọc truyện", unit: "chương", done: chs.filter((c) => c.at).length, n: chs.length, go: nx ? { sc: nx.sc, f: nx.f, i: nx.i } : { sc: chs[0].sc, f: chs[0].f, i: chs[0].i } });
+    if (chs.length) steps.push({ k: "read", icon: "📖", label: "Đọc truyện", sub: books.map(({ b }) => stRange(b)).filter(Boolean).join(", "), unit: "chương", done: chs.filter((c) => c.at).length, n: chs.length, go: nx ? { sc: nx.sc, f: nx.f, i: nx.i } : { sc: chs[0].sc, f: chs[0].f, i: chs[0].i } });
   } else if (S.pack[code]?.notes?.[l.id]) {
     const at = rtReadMark(code, l.id); last = Math.max(last, at);
     steps.push({ k: "notes", icon: "📖", label: "Đọc bài soạn", unit: "", done: at ? 1 : 0, n: 1 });
@@ -1892,7 +1892,7 @@ function rtSteps(code, l) {
   const steps = l.steps.map((x) => {
     const E = x.k === "exam" ? rtExam(code, l.id) : null, { n, done } = E?.years.length ? E : x, ok = n > 0 && done >= n;
     const go = x.k === "read" ? (ok ? "Đọc lại" : done ? "Đọc tiếp" : "Đọc") : x.k === "notes" ? "Mở" : ok ? "Ôn lại" : done ? "Làm tiếp" : "Bắt đầu";
-    return `<button class="li ic3 ${ok ? "ok" : ""}" data-act="rt-go" ${at} data-k="${x.k}" data-step="1" ${E && !n ? "disabled" : ""}><span class="ck ${ok ? "on" : ""}" ${ok ? "" : 'style="border:0;font-size:19px"'}>${ok ? "✓" : x.icon}</span><span><span class="t">${x.label}</span><span class="s">${x.k === "notes" ? (ok ? "đã đọc" : "đọc một lượt") : `${done}/${n} ${x.unit}`}</span></span><span class="e">${go}</span></button>${E ? rtYears(code, l.id, E) : ""}`;
+    return `<button class="li ic3 ${ok ? "ok" : ""}" data-act="rt-go" ${at} data-k="${x.k}" data-step="1" ${E && !n ? "disabled" : ""}><span class="ck ${ok ? "on" : ""}" ${ok ? "" : 'style="border:0;font-size:19px"'}>${ok ? "✓" : x.icon}</span><span><span class="t">${x.label}</span><span class="s">${x.k === "notes" ? (ok ? "đã đọc" : "đọc một lượt") : x.sub ? `${x.sub}, xong ${done}/${n}` : `${done}/${n} ${x.unit}`}</span></span><span class="e">${go}</span></button>${E ? rtYears(code, l.id, E) : ""}`;
   }).join("");
   const nt = l.steps.find((x) => x.k === "notes"), hasN = S.pack[code]?.notes?.[l.id], sl = S.slides?.[code]?.some((x) => x.l === l.id);
   return `<div class="list">${steps}</div><div class="row" style="padding:4px 0 10px">${nt ? `<button class="btn small" data-act="rt-readmark" ${at}>${nt.done ? "Bỏ dấu đã đọc" : "Đánh dấu đã đọc"}</button>` : hasN ? `<button class="btn small" data-act="open-reader" data-code="${code}" data-lesson="${l.id}">Bài soạn</button>` : ""}${sl ? `<button class="btn small" data-sl="open" data-l="${l.id}" data-i="0">Slide</button>` : ""}</div>`;
@@ -3717,11 +3717,24 @@ function storyCards(b, cards) {
   }
   return out;
 }
+/* Số chương hiện trên app chạy liên tục cả bộ (1 → hết), không quay về 1 ở mỗi quyển. Chỉ đổi chữ hiển thị: id khối và thứ tự
+   chương trong quyển (chDone, chCards, ch của thẻ) giữ nguyên nên không lệch thẻ, không mất tiến độ. Gọi sau storyCards. */
+function stRenum(books) {
+  let n = 0; const re = /(Chương\s+)\d+/i, put = (t, v) => t.replace(re, (_, a) => a + v);
+  for (const b of books) {
+    let k = 0; const from = n;
+    for (const x of b.blocks) {
+      if (x.t === "h2" && /^Chương/i.test(mdPlain(stPlain(x.h)))) { n++; x.h = put(x.h, n); b.chapters[k] = put(b.chapters[k], n); k++; }
+      else if (x.t === "h3" && n > from && /kiểm tra/i.test(x.h)) x.h = put(x.h, n);
+    }
+  }
+}
 function deckStory(code) {
   const by = {}; for (const [, d] of Object.entries(S.decks).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }))) if (d.code === code && d.story && d.lesson) (by[d.lesson] ||= []).push(d);
   if (!Object.keys(by).length) return;
   const at = (l) => { const i = (S.subjects[code]?.lessons || []).findIndex((x) => x.id === l); return i < 0 ? 1e3 : i; }, key = "dk_" + code, first = !S.stories[key];
   const books = Object.entries(by).sort((a, b) => at(a[0]) - at(b[0])).map(([l, ds]) => { const b = storyBook(l, ds.map((d) => d.story).join("\n\n"), l, ds[0].bookTitle); b.chCards = storyCards(b, Object.values(S.questions[code] || {}).filter((q) => isAnki(q) && !isRel(q) && q.lesson === l)); return b; });
+  stRenum(books);
   S.stories = { ...S.stories, [key]: { code: key, subject: S.subjects[code]?.name || code, series: Object.values(by)[0][0].series || "Truyện ôn", anki: code, bytes: 0, books } };
   if (first) stLoad(key);
 }
@@ -4631,6 +4644,7 @@ function stWhere(code, pos) {    // "Quyển 5, Chương 14"
   const ch = blk && blk.c >= 0 && b.chapters[blk.c];
   return stShort(b.title) + (ch ? ", " + stShort(ch) : "");
 }
+const stRange = (b) => { const v = b.chapters.map((t) => +(/Chương\s+(\d+)/i.exec(t)?.[1] || 0)).filter(Boolean); return !v.length ? "" : v.length > 1 ? `Chương ${v[0]}–${v[v.length - 1]}` : `Chương ${v[0]}`; };   // "Chương 4–6"
 const stCodesOf = (subj) => Object.keys(S.stories).filter((c) => S.stories[c].anki === subj);   // truyện gắn với môn (qua stories.config.json)
 // Các chương thật của quyển: [{k: chỉ số ##, i: id khối}] (k khớp khoá chDone "<quyển>:<k>")
 const stChaps = (b) => b.blocks.filter((x) => x.t === "h2").map((x, k) => ({ k, i: x.i, x })).filter((c) => stIsChapter(b, c.x));
@@ -4653,9 +4667,10 @@ function viewStories(codes = Object.keys(S.stories)) {
     const has = new Set(s.anki ? Object.values(S.pack[s.anki]?.cards || {}).filter((c) => c.kind === "anki").map((c) => c.lesson) : []);
     const row = (b) => {
       const nc = stChaps(b).length, dc = stChDone(code, b), r = nc ? dc / nc : st.read[b.f] || 0, done = nc ? dc === nc : r >= 0.98;
-      return `<div class="two"><button class="li ic3 ${done ? "ok" : ""}" data-act="st-open" data-code="${code}" data-b="${b.f}" ${pos?.b === b.f ? "" : 'data-top="1"'}><span class="ck">${done ? "✓" : ""}</span><span><span class="t">${esc(b.title)}</span><span class="s">${pos?.b === b.f && !done ? "Đang đọc, " : ""}${nc ? done ? `${nc} chương` : `xong ${dc}/${nc} chương` : "giới thiệu, nhân vật"}</span>${!done && dc ? `<span class="mb"><i style="width:${Math.round(r * 100)}%"></i></span>` : ""}</span></button>
+      return `<div class="two"><button class="li ic3 ${done ? "ok" : ""}" data-act="st-open" data-code="${code}" data-b="${b.f}" ${pos?.b === b.f ? "" : 'data-top="1"'}><span class="ck">${done ? "✓" : ""}</span><span><span class="t">${esc(b.title)}</span><span class="s">${pos?.b === b.f && !done ? "Đang đọc, " : ""}${nc ? `${stRange(b) || `${nc} chương`}${done ? "" : `, xong ${dc}/${nc}`}` : "giới thiệu, nhân vật"}</span>${!done && dc ? `<span class="mb"><i style="width:${Math.round(r * 100)}%"></i></span>` : ""}</span></button>
         ${has.has(b.anki) ? `<button class="btn small" data-act="st-anki" data-code="${s.anki}" data-l="${b.anki}" aria-label="Ôn thẻ bài ${esc(lessonName(s.anki, b.anki))}">🃏 Thẻ</button>` : ""}</div>`;
     };
+    const chN = sumBy(s.books, (b) => stChaps(b).length), chD = sumBy(s.books, (b) => stChDone(code, b));
     const D = s.books.filter(full), rest = s.books.filter((b) => !full(b)), fold = D.length > 4 && rest.length;
     return `<section class="sec">
       ${codes.length > 1 ? `<h2>${esc(s.subject)}</h2>` : ""}
@@ -4663,6 +4678,7 @@ function viewStories(codes = Object.keys(S.stories)) {
         <span class="peek-s">${esc(s.series)}</span>
         ${peek ? `<span class="peek-t">${esc(peek)}</span>` : ""}
         <span class="peek-g"><span>${pos ? tbm ? "Ôn bảng tiếp" : "Đọc tiếp" : tbm ? "Bắt đầu ôn bảng" : "Bắt đầu đọc"}</span><small>${esc(pos ? stWhere(code, pos) : s.books[0].title)}</small></span></button>
+      ${chN ? `<p class="note">Đã xong <b>${chD}/${chN}</b> chương${chN > chD ? `, còn <b>${chN - chD}</b>` : ""}</p>` : ""}
       ${S.stL === code ? stLechPanel(code) : ""}${S.stH === code ? stHlList(code) : ""}
       ${fold ? `<details class="fold" data-keep="st-done"><summary>Đã đọc xong<small>${D.length} quyển</small></summary><div class="list">${D.map(row).join("")}</div></details>` : ""}
       <div class="list">${(fold ? rest : s.books).map(row).join("")}</div>
