@@ -4,7 +4,7 @@ const NAV=[['garten','Hôm nay','sunflower'],['lich','Lịch','spiral-calendar']
 const PARENT=Object.fromEntries('hoeren lesen schreiben sprechen tagebuch band phieu luot dai simp luat fehler woerter karten kette'.split(' ').map(x=>[x,'ueben']));
 function nav(){const r=PARENT[route()]||route();$('#tabs').innerHTML=NAV.map(([k,t,i])=>`<a href="#${k}" ${k===r?'aria-current="page"':''}>${ico(i)}${t}</a>`).join('')}
 function render(){document.body.classList.toggle('fd',route()==='luot');V[route()]();nav()}
-let prev=route();addEventListener('hashchange',()=>{hush();if(micStop){micStop();micStop=null}if(prev==='sprechen'&&route()!=='sprechen'&&T.ph!=='info'){stopAll();T.ph='info'}if(prev==='simp'&&M.ph&&M.ph!=='done'){mStop();M={ph:null}}if(prev==='hoeren'&&E.ph&&E.ph!=='done'){E.run=0;clearInterval(E.iv);E={ph:null}}if(prev==='band'){clearInterval(DR?.iv);if(['idee','reflex','grafik'].includes(DR?.k))DR=null}if(prev==='phieu')clearInterval(PH.iv);if(prev==='kette')KE=null;if(prev==='woerter'&&F){filmStop();Q=null}if(prev==='dai'){DJ.on=0;DJ.at=0}if(prev==='luot'){lIO?.disconnect();if(L)L.run=0}prev=route();closePop();render();scrollTo(0,0)});
+let prev=route();addEventListener('hashchange',()=>{hush();if(micStop){micStop();micStop=null}if(prev==='sprechen'&&route()!=='sprechen'){gDrop();if(T.ph!=='info'){stopAll();T.ph='info'}}if(prev==='simp'&&M.ph&&M.ph!=='done'){mStop();M={ph:null}}if(prev==='hoeren'&&E.ph&&E.ph!=='done'){E.run=0;clearInterval(E.iv);E={ph:null}}if(prev==='band'){clearInterval(DR?.iv);if(['idee','reflex','grafik'].includes(DR?.k))DR=null}if(prev==='phieu')clearInterval(PH.iv);if(prev==='kette')KE=null;if(prev==='woerter'&&F){filmStop();Q=null}if(prev==='dai'){DJ.on=0;DJ.at=0}if(prev==='luot'){lIO?.disconnect();if(L)L.run=0}prev=route();closePop();render();scrollTo(0,0)});
 document.addEventListener('click',e=>{if(e.target.id==='pop')return closePop();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f){if(b.tagName!=='A')e.preventDefault();f(b)}});
 document.addEventListener('change',e=>{const f=CH[e.target.dataset?.c];if(f)f(e.target)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop();if(e.key==='Enter'&&e.target.id==='qin'){e.preventDefault();A.qcheck()}
@@ -17,6 +17,6 @@ document.addEventListener('input',e=>{const k=e.target.dataset?.draft;if(k)put('
 let lastAct=now();for(const x of['pointerdown','keydown','scroll'])addEventListener(x,()=>lastAct=now(),{passive:true,capture:true});
 const RSK={band:'k',kette:'s',simp:'p',luot:'w',phieu:'l',dai:'h'};
 setInterval(()=>{const k=Object.keys(SK).find(k=>SK[k][1]===route())||RSK[route()];if(k&&!document.hidden&&now()-lastAct<9e4)log(k,.25)},15e3);
-render();openStore().then(()=>{if(!S.remote)setTimeout(()=>route()==='fortschritt'&&render(),3000)});use('tts').then(t=>ttsReady=t);use('dictation').then(d=>dict=d);use('sample');use('downloads');
+gBack();render();openStore().then(()=>{if(!S.remote)setTimeout(()=>route()==='fortschritt'&&render(),3000)});use('tts').then(t=>ttsReady=t);use('dictation').then(d=>dict=d);use('sample');use('downloads');
 // hình minh hoạ còn lại tải sau khi trang đã hiện
 addEventListener('load',()=>{const s=document.createElement('script');s.src='data/icons2.js';document.body.append(s)});

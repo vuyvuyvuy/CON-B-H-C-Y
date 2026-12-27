@@ -173,3 +173,7 @@ button.poster{text-align:left;width:100%}
 .garden.sm>svg{height:min(30vh,270px)}.mins{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mins button{min-height:64px;border-radius:18px;background:#e6eee7;font:800 26px/1 var(--disp);color:var(--ink)}.mins small{display:block;font:600 13px/1.3 var(--body);color:var(--soft)}.mins button[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px var(--ink)}.mins button[aria-pressed=true] small{color:#2b1d00}
 .btn.big{width:100%;min-height:62px;font-size:20px;margin:14px 0 6px}.todo.k .tb{opacity:.55}.tb[disabled]{cursor:default}
 .kt .flip>div{background:var(--paper);color:var(--ink)}.stone b,.tb b,.poster h2{overflow-wrap:anywhere;hyphens:auto}
+/* ba bước nói với Gemini */
+.stack>.gst{margin-top:18px}.stack>.ul{margin-top:12px}.uhr{position:fixed;left:0;bottom:0;width:160px;height:90px;opacity:.01;z-index:-1;pointer-events:none}
+.gst{list-style:none;margin:0;padding:0;counter-reset:g;display:grid;gap:18px}.gst>li{counter-increment:g;position:relative;padding-left:52px;display:grid;gap:8px;justify-items:start}.gst>li::before{content:counter(g);position:absolute;left:0;top:-2px;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;font:800 20px/38px var(--poster);text-align:center}.gst b{font-size:18px}
+@media(max-width:480px){.gst>li{padding-left:46px}}

@@ -25,7 +25,7 @@ async def main():
         await nav('schreiben'); await X("W2.tab='ideen';A.topen({dataset:{k:'2.1'}});A.tmode({dataset:{k:'mau'}})"); await X("A.tread($('[data-a=tread]'))"); await pg.wait_for_timeout(2500); await shot('T1'); await X("A.tread($('[data-a=tread]'))"); await X("A.tback();A.stab({dataset:{k:'rede'}})"); await shot('T2',True); await X("A.stab({dataset:{k:'umf'}})"); await shot('T3')
         await nav('woerter'); await shot('W0',True); await X("A.learn()"); await shot('W1'); await X("A.qnext();A.qnext();A.qnext();A.qnext();A.qnext();A.qnext()"); await shot('W2'); print('word',await J("[Q.q[Q.i].m,SND.has(Q.q[Q.i].w.de)]")); await X("Q=null")
         # thi nói rút gọn: ép giờ ngắn
-        await nav('simp'); await X("SPRECHEN.forEach(a=>{a.p0=a.p;a.p=2;a.s0=a.s;a.s=4});A.mgo($('[data-k=kurz]'))"); await pg.wait_for_timeout(5600); print('prime',await J("[primed.r,primed.t,!$('#pop').hidden,M.ph]")); await shot('Mpop'); 
+        await nav('simp'); await X("A.mgem({dataset:{k:''}});SPRECHEN.forEach(a=>{a.p0=a.p;a.p=2;a.s0=a.s;a.s=4});A.mgo($('[data-k=kurz]'))"); await pg.wait_for_timeout(5600); print('prime',await J("[primed.r,primed.t,!$('#pop').hidden,M.ph]")); await shot('Mpop'); 
         if await J("!$('#pop').hidden"): await X("closePop();A.mgo($('[data-k=kurz]'))"); await pg.wait_for_timeout(900)
         await shot('M0',True)
         for i in range(90):
