@@ -1,14 +1,18 @@
 // Từ vựng: thư viện theo quyển sách; một phiên học là phim, chọn hình, nghe rồi chọn, rồi thẻ Anki từng từ một; trò chơi
 let W={sec:'1.1'},Q=null;
-V.woerter=()=>{if(Q)return drawQ();const b=BOOK.find(x=>x.id===W.sec),have=allWords().filter(w=>w.s===W.sec),ch=W.sec[0];
-  const done=genWords().filter(w=>w.s===W.sec).length,seeded=have.filter(w=>rec(w.id)?.s).length;
-  show(`<div class="wrap stack">${head('Từ vựng','Mỗi thẻ đúng một từ: danh từ, động từ, tính từ nằm riêng. Học bằng phim, chọn hình, rồi lật thẻ Anki.')}
-  <div class="row"><button class="btn" data-a="learn">Học phiên hôm nay</button><button class="btn mint" data-a="wfilm">Chỉ xem phim</button><button class="btn sky" data-a="pairs">Ghép đôi</button><button class="btn coral" data-a="artikel">der, die, das</button></div>
+// mỗi mục chia thành từng bài 8 từ, đúng thứ tự lịch học sẽ lấy
+const wLess=l=>Array.from({length:Math.ceil(l.length/8)},(_,i)=>l.slice(i*8,i*8+8));
+V.woerter=()=>{if(Q)return drawQ();const b=BOOK.find(x=>x.id===W.sec),have=allWords().filter(w=>w.s===W.sec),ch=W.sec[0],L=wLess(have);
+  const on=w=>rec(w.id)?.s||0,seeded=have.filter(on).length,cur=W.les??L.findIndex(l=>l.some(w=>!on(w)));
+  show(`<div class="wrap stack">${head('Từ vựng','Mỗi thẻ đúng một từ. Mỗi bài 8 từ: xem phim, chọn hình, nghe, rồi lật thẻ.')}
+  <button class="btn big" data-a="learn">Học phiên hôm nay</button>
   <div>${chips(CHAPTERS.map(c=>[c[0],c[1]]),ch,'chap')}${chips(BOOK.filter(x=>x.id[0]===ch).map(x=>[x.id,x.t]),W.sec,'sec')}</div>
-  <div class="row sp"><h2>${esc(b.t)}</h2><span class="mut">${b.p?`Sách trang ${b.p}, `:''}đã gieo ${seeded} trên ${have.length} thẻ</span></div>
-  ${have.length?`<div class="tiles">${have.map(w=>`<button class="tile" data-a="plant" data-id="${esc(w.id)}">${scene(w)}<span>${esc(w.de)}<small>${esc(w.vi)}</small><span class="ladder" style="padding:6px 0 0">${[1,2,3,4].map(i=>`<i class="${(rec(w.id)?.s||0)>=i?'on':''}"></i>`).join('')}</span></span></button>`).join('')}</div>`:''}
-  <div class="paper stack"><div class="stack"><label for="ownw"><b>Thêm từ bạn tự gặp</b> (mỗi dòng một từ)</label><textarea id="ownw" placeholder="der Rückgang&#10;etw. in Kauf nehmen"></textarea><button class="btn lilac" data-a="genown">Làm thẻ</button></div></div></div>`)};
-A.chap=b=>{W.sec=BOOK.find(x=>x.id[0]===b.dataset.k).id;render(1)};A.sec=b=>{W.sec=b.dataset.k;render(1)};
+  <div><h2>${esc(b.t)}</h2><p class="mut">${b.p?`Sách trang ${b.p}, `:''}đã gieo ${seeded} trên ${have.length} từ</p></div>
+  <div class="stack" style="gap:10px">${L.map((l,i)=>{const d=l.filter(on).length,op=i===cur;return`<section class="les ${d===l.length?'ok':''}"><button class="tb ${['sun','mint','skyc','pink','lilac','coral'][i%6]}" data-a="wles" data-k="${i}" aria-expanded="${op}"><span><b>Bài ${i+1}</b>${d?`đã gieo ${d} trên ${l.length}`:l.length+' từ mới'}</span><i class="wic">${[...new Set(l.map((w,j)=>w.ic?.[j%(w.ic.length||1)]).filter(Boolean))].slice(0,4).map(ico).join('')}</i>${d===l.length?'<em>✓</em>':''}</button>${op?`<div class="paper stack"><div class="row"><button class="btn" data-a="wlgo" data-k="${i}">${d===l.length?'Xem lại phim':'Học bài này'}</button><button class="btn sky" data-a="pairs">Ghép đôi</button><button class="btn coral" data-a="artikel">der, die, das</button></div><div class="tiles">${l.map(w=>`<button class="tile" data-a="plant" data-id="${esc(w.id)}">${scene(w)}<span>${esc(w.de)}<small>${esc(w.vi)}</small><span class="ladder" style="padding:6px 0 0">${[1,2,3,4].map(j=>`<i class="${on(w)>=j?'on':''}"></i>`).join('')}</span></span></button>`).join('')}</div></div>`:''}</section>`}).join('')}</div>
+  <details class="paper"><summary>Thêm từ bạn tự gặp</summary><div class="stack"><label for="ownw">Mỗi dòng một từ</label><textarea id="ownw" placeholder="der Rückgang&#10;etw. in Kauf nehmen"></textarea><button class="btn lilac" data-a="genown">Làm thẻ</button></div></details></div>`)};
+A.wles=b=>{const k=+b.dataset.k,op=b.getAttribute('aria-expanded')==='true';W.les=op?-1:k;keepY(V.woerter)};
+A.wlgo=b=>{const l=wLess(allWords().filter(w=>w.s===W.sec))[b.dataset.k]||[],n=l.filter(w=>!rec(w.id)?.s);W.les=undefined;if(n.length)return startWords(n);Q={q:[{film:l}],i:0,ok:0,all:0,sum:{},only:1};drawQ();scrollTo(0,0)};
+A.chap=b=>{W.sec=BOOK.find(x=>x.id[0]===b.dataset.k).id;W.les=undefined;render(1)};A.sec=b=>{W.sec=b.dataset.k;W.les=undefined;render(1)};
 const LVL=['Chưa học','Nhận ra','Nghe ra','Đang thuộc','Nhớ lâu'],bigL=w=>labelH(w).replace('class="lb"','class="lb big"');
 async function makeWords(list,sec){const r=await ask(LEARNER+`Soạn thẻ từ vựng tiếng Đức C1 cho các mục sau (có thể có lỗi quét chữ, hãy tự sửa; bỏ mục vô nghĩa). Mỗi thẻ đúng MỘT từ hoặc một cụm động từ; mục nào gộp danh từ và động từ thì tách thành nhiều thẻ: ${JSON.stringify(list)}.
 Trả về mảng, mỗi phần tử {"src":mục gốc,"de":từ (danh từ kèm der/die/das, số ít),"pl":số nhiều có mạo từ hoặc "","vi":nghĩa tiếng Việt ngắn,"v":nếu là động từ hoặc cụm có động từ thì ghi riêng động từ nguyên thể, không thì "","f":nếu có v thì ghi "hiện tại ngôi er, Präteritum, Perfekt", ví dụ "baut ab, baute ab, hat abgebaut","ex":câu ví dụ TỰ NGHĨ, dưới 14 từ, gợi hình, đặt từ cần học trong [ ],"exvi":bản dịch,"ic":3 tên hình gợi nhớ, chọn CHỈ trong danh sách}.

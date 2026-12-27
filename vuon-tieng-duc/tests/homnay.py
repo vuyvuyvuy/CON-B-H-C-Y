@@ -21,7 +21,7 @@ async def main():
                 if W==390: print(m,'phút →',s,l)
                 if not l or s>m*1.25+3 or s<m*.6: er.append(f'giờ lệch {m} {s}')
             await g.click('[data-a=tmin][data-k="30"]'); await shot('1',True)
-            await J("(()=>{const k=dayKey(),id='s2.1a';put('plan',k,{tasks:[{u:id,m:9},...S.d.plan[k].tasks.filter(t=>t.u!==id&&uBy[t.u].sk==='w')]});render()})()")
+            await J("(()=>{const k=dayKey(),id='s2.1a';put('plan',k,{tasks:[{u:id,m:9},{u:'w-1.1-0',m:10}]});render()})()")
             await g.click('[data-a=tstart]'); await g.wait_for_timeout(300); await shot('k0'); seen=set()
             for i in range(80):
                 t=await J("KE&&KE.q[KE.i]?.t")

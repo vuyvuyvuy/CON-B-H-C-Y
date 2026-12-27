@@ -17,6 +17,8 @@ STARK.forEach((p,i)=>add('x2',p[1],'D'));FEHL.forEach((p,i)=>add('x2',p[0].repla
 PRAEF.forEach((p,i)=>add('x3',nb(p[3]),'D'));NVV.forEach((p,i)=>{add('x4',nb(p[3]),'D')});
 IDIOM.forEach((p,i)=>{whole('x5',p[0],'D');add('x5',p[3],'D')});DIALOG.forEach(d=>d.l.forEach(([s,t])=>add('x6',t,s==='A'?'D':'X')));
 ZAHLEN.forEach((z,i)=>whole('x7',nb(z),'DXM'[i%3]));THEMEN.forEach((t,i)=>add('x8',t[0],'D'));RAD.forEach((r,i)=>{add('x8',r[3].replace(/…/g,'').trim(),'D');add('x8',r[4].replace(/…/g,'').trim(),'X')});
+// câu đã đổi trong phần Ngữ pháp. Bài đọc của Uni sicher 1 không đọc bằng giọng máy
+require('../app/data/uni1.js');UMBAU.forEach(u=>u.k.forEach(c=>add(u.n<11?'k4':'k5',c[2],'D')));
 LESEN.forEach(x=>x.p.forEach((p,i)=>add('y'+x.id,p,'D')));TAGEBUCH.forEach((t,i)=>add('x9',t,'D'));['Ich persönlich finde,','Da muss ich kurz überlegen. Also,','Das kommt darauf an, ob','Bei uns in Vietnam ist es so, dass','An deiner Stelle würde ich','Einerseits , andererseits'].forEach(t=>whole('x9',t,'D'));
 // Ansagen der Prüfung
 const AN={ma0:'Mündlicher Ausdruck. Sie haben sieben Aufgaben. Sprechen Sie laut und deutlich.',jetzt:'Bitte sprechen Sie jetzt.',ende:'Das war die letzte Aufgabe. Ende der Prüfung.',

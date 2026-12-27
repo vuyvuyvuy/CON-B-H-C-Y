@@ -10,7 +10,7 @@ const TIER=['','Cốt lõi','Nên làm','Dư thì làm'];
 const UNITS=(()=>{const u=[],add=(id,sk,b,t,m,tier,o={})=>u.push({id,sk,b,t,m,tier,...o});
   // mỗi đầu việc là một bài nhỏ, làm trọn một lần. Từ vựng: 8 từ một bài, 4 bài đầu của mỗi mục là cốt lõi
   const pri=['1.1','1.2','1.3','4.1','3.2','4.8','2.1','4.3','2.3','4.4','4.2','3.4','5.1','4.6','2.5','4.7','3.1','3.3','2.4','4.5','3.5','2.2','5.2','4.9','5.3','4.10'],BT=Object.fromEntries(BOOK.map(b=>[b.id,b.t]));
-  for(const tier of[1,2])for(let r=0;r<20;r++)for(const id of pri){const n=WORDS.filter(w=>w.s===id).length;if(r*8<n&&(r<4)===(tier===1))add(`w-${id}-${r}`,'w','Từ vựng',`8 từ mới: ${BT[id]}`,10,tier,{sec:id,need:Math.min(n,(r+1)*8)})}
+  for(const tier of[1,2])for(let r=0;r<20;r++)for(const id of pri){const n=WORDS.filter(w=>w.s===id).length;if(r*8<n&&(r<4)===(tier===1))add(`w-${id}-${r}`,'w','Từ vựng',`8 từ mới: ${BT[id]}, bài ${r+1}`,10,tier,{sec:id,need:Math.min(n,(r+1)*8)})}
   // viết: chuỗi thẻ, mỗi đề tối đa bốn chặng; 12 đề hay gặp nhất đi trước
   const core=['2.1','3.1','1.1','5.1','2.10','4.1','6.1','2.6','1.2','4.5','3.2','5.3'],ord=[...core,...ESSAYS.map(e=>e.id).filter(x=>!core.includes(x))];
   for(const id of ord){let last=0;for(const c of[0,1,2,3])if(kHas(id,c)){const uid='s'+id+'abcd'[c];add(uid,'s','Viết theo chuỗi thẻ',`${ESSAYS.find(e=>e.id===id).t}: ${KN[c]}`,Math.max(5,Math.round(kCards(id,c).length*.36+VIET[id][c].length*.5+1)),core.includes(id)?1:2,{ket:[id,c],...(last?{dep:last}:{})});last=uid}}
@@ -18,22 +18,26 @@ const UNITS=(()=>{const u=[],add=(id,sk,b,t,m,tier,o={})=>u.push({id,sk,b,t,m,ti
   // nghe trong app: từng track, từng Hörtext
   HB.forEach(c=>UNI.u[c.n-1].tr.forEach(k=>{const t=UNI.t[k],r=c.n<9?1:2,o={uni:c.n,tr:k};t.k==='D'?add('k'+k,'h','Uni sicher 2',`Chép câu: ${c.t}`,10,r,{...o,dik:1}):t.n==='Đoạn trích'?add('q'+k,'h','Uni sicher 2',`Đoạn trích: ${c.t}`,8,3,o):add('q'+k,'h','Uni sicher 2',`Nghe hiểu: ${c.t}`,20,r,o)}));
   HOEREN.forEach(x=>add('g'+x.id,'h','Bài nghe ngắn',x.t,10,1,{kurz:x.id}));
-  for(const n of[1,2,3])[14,16,20].forEach((m,k)=>add(`e${n}-${k+1}`,'h','Đề nghe trong app',`Đề nghe ${n}, Hörtext ${k+1}`,m,1,{ex:n,part:k}));
+  for(const n of[1,2,3])[14,16,20].forEach((m,k)=>add(`e${n}-${k+1}`,'h','Đề nghe trong app',`Đề nghe ${n}, Hörtext ${k+1}`,m,1,{ex:n,part:k,...(n===1?{first:1}:{})}));
   for(const n of[4,5,6])add('e'+n,'h','Đề nghe trong app',`Đề nghe ${n}, cả ba bài như thi`,50,1,{ex:n});
   // đọc
-  LESEN.forEach(x=>add('l'+x.id,'l','Bài đọc trong app',x.t,12,1,{les:x.id}));
-  [11,29,46,62,77,92,108,125,140,156,171,187,203,220,237].forEach((p,i)=>[['a',1,15],['c',2,25],['b',3,25]].forEach(([k,t,m])=>add(`lv${i+1}${k}`,'l','Leseverstehen (sách)',`Đề ${i+1}: Lesetext ${t}`,m,i<4?1:2,{pg:p,test:t===1?10:20,...(k==='a'?{}:{dep:`lv${i+1}a`}),...(k==='b'?{score:30}:{})})));
+  // ba bài đầu (mỗi dạng một bài) và đề nghe 1 đi trước mọi thứ, để lịch sớm biết kĩ năng nào yếu
+  const lc=['m1','u1-12','u1-13','u1-11','u1-17','u1-16','m2','u1-24','u1-22','u1-27'];
+  [...lc.map(id=>LESEN1.find(x=>x.id===id)),...LESEN,...LESEN1.filter(x=>!lc.includes(x.id))].forEach(x=>add('l'+x.id,'l',x.s?'Uni sicher 1':'Bài đọc trong app',`${x.lv?x.lv+': ':''}${x.t}`,x.min||12,lc.includes(x.id)||LESEN.includes(x)?1:2,{les:x.id,...(lc.indexOf(x.id)<3&&lc.includes(x.id)?{first:1}:{})}));
+  [11,29,46,62,77,92,108,125,140,156,171,187,203,220,237].forEach((p,i)=>[['a',1,15],['c',2,25],['b',3,25]].forEach(([k,t,m])=>add(`lv${i+1}${k}`,'l','Leseverstehen (sách)',`Đề ${i+1}: Lesetext ${t}`,m,i<3?1:2,{pg:p,test:t===1?10:20,...(k==='a'?{}:{dep:`lv${i+1}a`}),...(k==='b'?{score:30}:{})})));
   // nói: từng đề một
   const mi=[0,7,9,11,14,12,15,12];for(let r=0;r<34;r++)for(let a=1;a<=7;a++){const t=TALKS.filter(t=>t.a===a)[r];if(t)add('p'+t.id,'p','220 đề nói',`Aufgabe ${a}: ${t.t}`,mi[a],r<7?1:r<15?2:3,{ids:[t.id],a})}
   [1,2,3].forEach(r=>add('sp'+r,'p','Thi thử nói',`Bảy Aufgabe liền nhau, lần ${r}`,50,1,{sim:1}));
+  // ngữ pháp: mỗi mẫu đổi câu một bài, đi trước luyện nhanh vì bài viết cần tới sớm
+  const go6=[6,5,2,7,16,8,4,13,14,15,19,18];[...go6.map(n=>UMBAU.find(x=>x.n===n)),...UMBAU.filter(x=>!go6.includes(x.n))].forEach(x=>add('um'+x.n,'g','Ngữ pháp',x.t,9,x.tier,{um:x.n}));
   // luyện nhanh trong app
   for(let r=1;r<5;r++)for(const[k,sk,t,m]of[['falle','l','Bẫy đáp án',8],['satz','g','Nâng câu',9],['fehl','g','Bắt lỗi',8],['zahl','h','Nghe số',7],['verb','g','Họ động từ',8],['nvv','g','Cụm danh động từ',8],['reflex','p','Phản xạ nói',10]])add(`d-${k}-${r}`,sk,'Luyện nhanh',`${t}, lượt ${r}`,m,r<3?1:2,{dr:k});
   // tài liệu giấy: chỉ vào lịch khi phần trong app đã xếp hết
   const hv=[114,129,142,156,170,185,198,213,226,239];hv.forEach((p,k)=>add('hv'+(k+1),'h','Hörverstehen (sách)',`Modelltest ${k+1}`,60,2,{pg:p,test:30,score:25,na:1}));
-  [['Bị động và cách thay thế',67],['Konjunktiv II',81],['Konjunktiv I, thuật lại ý kiến',90],['Nomen-Verb-Verbindungen',94],['Câu ghép: weil, deshalb, trotzdem …',193],['Mệnh đề quan hệ',225],['Giới từ đi với Genitiv',161],['Phân từ làm tính từ',140],['Trật tự trong câu',183],['Động từ đi với giới từ',60]].forEach(([t,p],i)=>add('gr'+i,'g','B Grammatik (sách)',t,30,2,{pg:p}));
+  [['Bị động và cách thay thế',67],['Konjunktiv II',81],['Konjunktiv I, thuật lại ý kiến',90],['Nomen-Verb-Verbindungen',94],['Câu ghép: weil, deshalb, trotzdem …',193],['Mệnh đề quan hệ',225],['Giới từ đi với Genitiv',161],['Phân từ làm tính từ',140],['Trật tự trong câu',183],['Động từ đi với giới từ',60]].forEach(([t,p],i)=>add('gr'+i,'g','B Grammatik (sách)',t,30,3,{pg:p}));
   [1,41,81,122,162,201,243,283].forEach((p,i)=>{add('nl'+i,'l','Neue Übungen (sách)',`Einheit ${i+1}: phần đọc`,60,3,{pg:p,test:50,score:30});add('nh'+i,'h','Neue Übungen (sách)',`Einheit ${i+1}: phần nghe`,40,3,{pg:p,test:30,score:25,na:1})});
   MOCK.forEach((f,i)=>{add(`x${i+1}l`,'x','Musterprüfungen',`Đề ${i+1}: đọc`,90,1,{from:f,test:60,score:30});add(`x${i+1}h`,'x','Musterprüfungen',`Đề ${i+1}: nghe`,60,1,{from:f,test:40,score:25});add(`x${i+1}s`,'x','Musterprüfungen',`Đề ${i+1}: phần viết, 60 phút`,75,1,{from:f,test:60});add(`x${i+1}p`,'x','Musterprüfungen',`Đề ${i+1}: nói cả 7 Aufgabe`,55,1,{from:f,test:35})});
-  return u})();
+  return u.sort((a,b)=>(b.first||0)-(a.first||0))})();
 const uBy=Object.fromEntries(UNITS.map(u=>[u.id,u]));
 /* ---- đã làm tới đâu ---- */
 const pace=k=>S.d.set?.['pace-'+k]?.v||1;
@@ -53,7 +57,7 @@ const revFor=(k,c)=>k===dayKey()&&(!dueCount()||S.d.revd?.[k]?.v)?0:revMin(c);
 const revMin=c=>c<=0?0:Math.min(12,Math.max(3,Math.round(c*.2)));
 /* kĩ năng đang cách TDN 5 xa nhất theo các điểm đã đo, được cộng ưu tiên */
 const tn=v=>v==='unter 3'?2:+v||0;
-function gap(){const o={};for(const k of['l','h','s','p']){const l=Object.values(S.d.hist||{}).filter(h=>h.k===k&&(h.tdn||'sp'.includes(k))).sort((a,b)=>b.t-a.t).slice(0,3);if(l.length)o[k]=5-l.reduce((a,h)=>a+(h.mx?Math.min(5,h.mx===30?2+(h.n-10)/4.7:2+(h.n-9)/3.7):tn(h.v)),0)/l.length}return o}
+function gap(){const o={};for(const k of['l','h','s','p']){const l=Object.values(S.d.hist||{}).filter(h=>h.k===k&&(h.tdn||'sp'.includes(k))).sort((a,b)=>b.t-a.t).slice(0,3);if(k==='l'&&!l.length){const e=lEst();if(e!=null)o.l=5-Math.min(5,2+(e-10)/4.7);continue}if(l.length)o[k]=5-l.reduce((a,h)=>a+(h.mx?Math.min(5,h.mx===30?2+(h.n-10)/4.7:2+(h.n-9)/3.7):tn(h.v)),0)/l.length}return o}
 function weakest(){const e=Object.entries(gap()).filter(x=>x[1]>.25).sort((a,b)=>b[1]-a[1]);return e.length>1||e[0]?.[1]>.5?e[0]?.[0]:null}
 function simulate(capOf,{lock=true}={}){const wk=weakest(),sc={},q={},init={};for(const u of UNITS){const m=rest(u,sc);if(!m)continue;const k=u.tier+u.sk;(q[k]||=[]).push({u,m,full:m})}
   const sum={1:0,2:0,3:0},done={1:0,2:0,3:0},end={};for(const k in q){init[k]=q[k].reduce((a,x)=>a+x.m,0);sum[k[0]]+=init[k]}
@@ -68,7 +72,7 @@ function simulate(capOf,{lock=true}={}){const wk=weakest(),sc={},q={},init={};fo
       // bài nào cũng làm trọn: bài ngắn phải vừa giờ còn lại; bài từ 40 phút chỉ xếp đầu ngày, khi ngày đủ dài
       const wait=x=>x.u.dep&&Object.values(q).some(l=>l.some(y=>y.u.id===x.u.dep));const fits=x=>!wait(x)&&(x.m<40?x.m<=r+3:!list.length&&!kept.length&&x.m<=net*1.25);
       while(r>=4&&g++<20){let b=null;for(const tier of[1,2,3]){for(const k in q){if(+k[0]!==tier||!q[k].length)continue;const sk=k[1];if(sk==='x'&&q[k][0].u.from>key)continue;const i=q[k].slice(0,sk==='x'?1:10).findIndex(fits);if(i<0)continue;
-            const s=(sk==='x'?9:0)+left[k]/init[k]-(yest[sk]?.12:0)-(used[sk]||0)*.45+({l:.06,h:.06,w:.12,s:.1}[sk]||0)+(sk===wk?.14:0);if(!b||s>b.s)b={s,k,i,sk}}if(b)break}
+            const s=(sk==='x'?9:0)+left[k]/init[k]-(yest[sk]?.12:0)-(used[sk]||0)*.45+({l:.06,h:.06,w:.12,s:.1,g:.16}[sk]||0)+(sk===wk?.14:0)+(q[k][i].u.first?.4:0);if(!b||s>b.s)b={s,k,i,sk}}if(b)break}
         if(!b)break;const m=q[b.k][b.i].m;take(b.k,b.i,m,list);r-=m;used[b.sk]=(used[b.sk]||0)+1}
       yest=used;days[key]={cap,rev:revFor(key,cap),tasks:[...kept,...list]}}
     for(const t of[1,2,3])if(!end[t]&&done[t]>=sum[t]-1&&(t===1||end[t-1]))end[t]=key}
@@ -123,6 +127,7 @@ A.unit=b=>{const u=uBy[b.dataset.u];closePop();const to=r=>route()===r?(render()
   if(u.ket)return keStart(...u.ket);
   if(u.ex){E={n:u.ex,pi:u.part??0,one:u.part??null,ph:'intro',q:{a:{},ok:{}}};return to('hoeren')}
   if(u.kurz){E={ph:null};N.tr=null;H.tab='kurz';Object.assign(H,{id:u.kurz,step:0,ans:{},li:0,res:{},done:0});return to('hoeren')}
+  if(u.um)return ubStart(u.um);
   if(u.les){R={id:u.les,ans:{},ev:{},why:{},t0:now()};return to('lesen')}
   if(u.uni){H.tab='uni';H.id=null;E={ph:null};N={n:u.uni,tr:u.tr,st:0,i:0,at:null};return to('hoeren')}
   if(u.sim)return go('simp');if(u.dr){DR=null;return A.dgo({dataset:{k:u.dr}})}
