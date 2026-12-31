@@ -49,10 +49,10 @@ if (cmd === 'extract') {
   const json = fs.readFileSync(dataF, 'utf8').replace(/</g, '\\u003c');
   let html = fs.readFileSync(page, 'utf8').replace(TAG, '');
   const at = html.indexOf('<script>\n"use strict"'); if (at < 0) throw new Error('không thấy <script> "use strict" trong trang');
-  // Sổ tay (nguồn: .claude/skills/phong-truc/SKILL.md) nhúng ngay sau <title> để Claude nào mở trang cũng đọc thấy trước tiên.
-  const guide = fs.readFileSync(path.join(__dirname, '../../.claude/skills/phong-truc/SKILL.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n+/, '');
+  // Sổ tay (nguồn: .claude/skills/phong-truc/SKILL.md và lam-sang-tu-luan.md) nhúng ngay sau <title> để Claude nào mở trang cũng đọc thấy trước tiên.
+  const md = (f) => fs.readFileSync(path.join(__dirname, '../../.claude/skills/phong-truc', f), 'utf8').replace(/^---\n[\s\S]*?\n---\n+/, '').replace(/<\/script/gi, '<\\/script');
   if (!html.includes('<!--pt-guide-->')) throw new Error('trang thiếu chỗ nhúng sổ tay <!--pt-guide-->');
-  const gtag = `<script type="text/markdown" id="pt-guide">\n${guide.replace(/<\/script/gi, '<\\/script')}</script>`;
+  const gtag = `<script type="text/markdown" id="pt-guide">\n${md('SKILL.md')}</script>\n<script type="text/markdown" id="pt-guide-ls">\n${md('lam-sang-tu-luan.md')}</script>`;
   if (!/^<!DOCTYPE html>/i.test(html)) throw new Error('trang phải là tài liệu HTML đầy đủ (bắt đầu bằng <!DOCTYPE html>)');
   html = html.slice(0, at) + `<script type="application/json" id="pt-data">${json}</script>\n` + html.slice(at);
   fs.writeFileSync(out, html.replace('<!--pt-guide-->', () => gtag));

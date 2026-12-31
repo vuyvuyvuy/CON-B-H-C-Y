@@ -21,7 +21,7 @@ for (const f of args) {
   const mcq = (q, id, exam) => {
     if (!plain(q.stem)) return E(id, 'thiếu stem');
     const O = q.opts ? q.opts.map((t, i) => ({ k: 'ABCDEF'[i], t, ok: !i })) : (q.options || []).map((o) => ({ ...o, ok: o.k === q.answer }));
-    if (!O.length) { if (!q.answer) E(id, 'không có lựa chọn lẫn đáp án'); else W(id, 'câu không có lựa chọn, nên viết thành trắc nghiệm'); }
+    if (!O.length) { if (!q.answer) E(id, 'không có lựa chọn lẫn đáp án'); else if (!d.essay) W(id, 'câu không có lựa chọn, nên viết thành trắc nghiệm'); }
     else {
       const right = O.find((o) => o.ok); if (!right) return E(id, `đáp án "${q.answer}" không có trong lựa chọn`);
       if (O.some((o) => !plain(o.t))) E(id, 'có lựa chọn trống');
@@ -30,7 +30,7 @@ for (const f of args) {
       if (!exam) { const wrong = Math.max(...O.filter((o) => !o.ok).map((o) => plain(o.t).length)), n = plain(right.t).length;
         if (O.length !== 4) E(id, `có ${O.length} lựa chọn, cần 4`); if (n > 12 && n > 1.35 * wrong) E(id, `đáp án đúng dài ${n} chữ cái, lựa chọn sai dài nhất ${wrong}`);
         if (/gồm (những )?(gì|các)|liệt kê|kể tên/i.test(q.stem)) W(id, 'câu hỏi kiểu liệt kê, nên tách mỗi ý một câu');
-        if (DOSE.test(O.map((o) => o.t).join(' ')) && /liều/i.test(q.stem)) W(id, 'hỏi liều thuốc'); }
+        if (!d.essay && DOSE.test(O.map((o) => o.t).join(' ')) && /liều/i.test(q.stem)) W(id, 'hỏi liều thuốc'); }
       const r = norm(right.t); if (r.length > 8 && norm(q.stem).includes(r)) W(id, 'đề bài chứa nguyên văn đáp án đúng');
     }
     const why = plain(q.why || q.explanation); if (!why) E(id, 'thiếu giải thích'); else if (why.length < 25) W(id, 'giải thích quá ngắn');
@@ -44,7 +44,8 @@ for (const f of args) {
   const pad = (i, n) => String(i + 1).padStart(n, '0'), L = d.lesson, C = d.cards || [];
   C.forEach((c, i) => { const id = c.id || `${L}_${pad(i, 3)}`; uniq(id); lesson(c, id); const a = plain(c.front), b = plain(c.back);
     if (!a || !b && !c.img && !/<img/.test(c.back || '')) return E(id, 'thiếu mặt trước hoặc mặt sau'); if (VAGUE.test(a)) E(id, `mặt trước mơ hồ: "${a.slice(0, 60)}"`); else if (a.split(' ').length < 4 && !/[?]/.test(a)) W(id, `mặt trước quá ngắn: "${a}"`);
-    if (![undefined, 1, 2, 3].includes(c.prio)) E(id, 'prio phải là 1, 2 hoặc 3'); if (b.length > 420) W(id, 'mặt sau dài, nên tách thẻ'); if (c.ex && !(Array.isArray(c.ex) && c.ex.every((x) => typeof x === 'string' && /^[\w-]+$/.test(x)))) E(id, 'ex phải là danh sách id câu đề'); if (c.rel && !/^[xu]_/.test(id)) W(id, 'thẻ Thắp nhang nên có id x_… hoặc u_…'); same(id, c.front); });
+    if (![undefined, 1, 2, 3].includes(c.prio)) E(id, 'prio phải là 1, 2 hoặc 3'); if (b.length > 420 && !d.essay) W(id, 'mặt sau dài, nên tách thẻ'); if (c.ex && !(Array.isArray(c.ex) && c.ex.every((x) => typeof x === 'string' && /^[\w-]+$/.test(x)))) E(id, 'ex phải là danh sách id câu đề'); if (c.rel && !/^[xu]_/.test(id)) W(id, 'thẻ Thắp nhang nên có id x_… hoặc u_…'); if (d.essay && /tính liều/i.test(a) && !/\d\s?kg\b/.test(a)) E(id, 'ca bắt tính liều nhưng đề không có cân nặng'); same(id, c.front); });
+  if (d.slides) { if (!d.lesson || !d.title) E('slide', 'gói có slides phải có lesson và title'); d.slides.forEach((u, i) => { if (!/^[0-9a-f]{32}$/.test(u)) E(`slide ${i + 1}`, `"${u}" không phải 32 ký tự hex`); }); }
   (d.lt || []).forEach((q, i) => { const id = q.id || `lt_${L}_d${pad(i, 2)}`; uniq(id); lesson(q, id); if (!id.startsWith('lt_')) E(id, 'id LT phải bắt đầu bằng lt_'); mcq(q, id);
     for (const n of q.cards || []) if (typeof n === 'number' && C.length && !C[n - 1]) E(id, `cards trỏ tới thẻ ${n} không có trong gói`); });
   (d.qs || []).forEach((q, i) => { const id = q.id || `dc_goi_c${i + 1}`; uniq(id); lesson(q, id); if (/^(lt_|x_|u_|c_)/.test(id)) E(id, 'id đề cũ không được bắt đầu bằng lt_, x_, u_, c_'); if (!(q.source || d.source || d.title)) E(id, 'thiếu source'); if (!/^\d{8}$/.test(String(q.year || ''))) E(id, 'year phải là YYYYMMDD'); mcq(q, id, true); });
@@ -52,7 +53,7 @@ for (const f of args) {
   (d.cases || []).forEach((c, i) => { const id = c.id || `c_${L}_${i + 1}`; lesson(c, id); if (!c.title || !c.setting) E(id, 'ca thiếu title hoặc setting'); (c.qs || []).forEach((q, j) => { const k = q.id || `${id}_q${j + 1}`; uniq(k); mcq(q, k); }); });
   if (d.story) { for (const m of d.story.matchAll(/!\[[^\]]*\]\(([^)\s]*)\)/g)) if (!/^\/_blob\/[0-9a-f]{32}$/.test(m[1])) E('truyện', `hình "${m[1]}" chưa đổi sang /_blob/<32 hex>, app sẽ không hiện`);
     const ch = (d.story.match(/^## Chương/gm) || []).length, kt = (d.story.match(/^### .*kiểm tra/gim) || []).length; if (!d.lesson) E('truyện', 'thiếu lesson'); if (!/^# /m.test(d.story)) E('truyện', 'thiếu dòng "# Quyển …"'); if (!ch) E('truyện', 'không có "## Chương …"'); if (kt < ch) W('truyện', `${ch} chương nhưng ${kt} phần kiểm tra`); }
-  console.log(`${f}: ${C.length} thẻ, ${(d.lt || []).length} LT, ${(d.qs || []).length} câu đề, ${(d.cases || []).length} ca, ${d.story ? 'có truyện' : 'không truyện'}, ${kb.toFixed(1)} KB`);
+  console.log(`${f}: ${C.length} thẻ, ${(d.lt || []).length} LT, ${(d.qs || []).length} câu đề, ${(d.cases || []).length} ca, ${d.slides ? d.slides.length + ' slide, ' : ''}${d.story ? 'có truyện' : 'không truyện'}, ${kb.toFixed(1)} KB`);
   for (const x of err) console.log('  LỖI  ' + x); for (const x of warn) console.log('  NHẮC ' + x); if (!err.length) console.log('  Không có lỗi.'); bad += err.length;
 }
 process.exit(bad ? 1 : 0);

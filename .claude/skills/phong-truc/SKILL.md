@@ -1,6 +1,6 @@
 ---
 name: phong-truc
-description: "Use when làm việc với app ôn thi Phòng Trực (Phòng Trực Y4): nạp đề cũ, slide, bộ Anki, trắc nghiệm LT, ca tình huống hoặc truyện vào app; đưa giải thích hay câu trả lời trong chat thành thẻ Thắp nhang; giải thích, soi lại đáp án một câu của app; sửa giao diện hay tính năng của app; lên kế hoạch ôn thi theo app. Dùng cả khi người học chỉ gửi ảnh chụp màn hình app, link artifact Phòng Trực, hoặc nói thắp nhang, lộ trình, bảng trắng, tờ ruột, sổ lỗi."
+description: "Use when làm việc với app ôn thi Phòng Trực (Phòng Trực Y4): nạp đề cũ, slide, bộ Anki, trắc nghiệm LT, ca tình huống hoặc truyện vào app; đưa giải thích hay câu trả lời trong chat thành thẻ Thắp nhang; giải thích, soi lại đáp án một câu của app; sửa giao diện hay tính năng của app; lên kế hoạch ôn thi theo app; soạn môn lâm sàng thi tự luận (slide ôn, thẻ Anki, ca tính liều). Dùng cả khi người học chỉ gửi ảnh chụp màn hình app, link artifact Phòng Trực, hoặc nói thắp nhang, lộ trình, bảng trắng, tờ ruột, sổ lỗi."
 ---
 
 # Sổ tay Phòng Trực
@@ -14,6 +14,7 @@ Phòng Trực là app ôn thi y khoa của một người học, chạy ở http
 | Thêm bài, thẻ, trắc nghiệm, đề cũ, ca, truyện | Ghi kho theo mục 4. Trang tự nhận, không phải cập nhật trang |
 | Đưa giải thích hay câu trả lời trong chat thành thẻ | Ghi kho theo mục 5 |
 | Hỏi vì sao đáp án là X | Trả lời theo mục 3, phần Đáp án, rồi đề nghị đưa vào Thắp nhang |
+| Soạn môn lâm sàng thi tự luận: slide ôn, thẻ, ca có tính liều | Bản hướng dẫn Lâm sàng tự luận: tệp `lam-sang-tu-luan.md` cạnh sổ tay này, hoặc trường `ls` của `meta/guide` trong kho |
 | Sửa giao diện, thêm tính năng | Mục 6 |
 
 Không dựng app mới, không làm bản rút gọn ở nơi khác, không xuất tệp rồi để người học tự nạp khi ghi kho được.
@@ -65,7 +66,18 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 **Trắc nghiệm LT**
 - Viết như đề thi: tình huống ngắn, chấm thang điểm, phân loại ca. Danh sách có 6 ý thì ra 6 câu, mỗi câu một ý, không hỏi "gồm những gì".
 - 4 lựa chọn cùng loại, dài ngang nhau, mồi nhử hợp lý. Đáp án đúng không dài hơn 1,35 lần lựa chọn sai dài nhất. Đủ mức dễ, hiểu, vận dụng.
-- Không hỏi liều thuốc, trừ khi người học yêu cầu.
+- Không hỏi liều thuốc, trừ khi người học yêu cầu hoặc đề cũ của môn đã hỏi đúng liều đó.
+- Môn có đề cũ thì đọc đề của bài đó trước (đề từ 2020 trở lên), viết LT theo cách ra đề của giảng viên và phủ hết thẻ của bài: thẻ nào cũng có ít nhất một câu.
+- Bẫy hay gặp trong đề, dùng để viết lựa chọn sai:
+  1. Ghép hai trục: thể tích với tốc độ, liều với đường dùng, tuổi với vị trí. Đúng một nửa vẫn là sai.
+  2. Đổi một chữ trong ý đúng: gián tiếp thành trực tiếp, tăng thành giảm, một chất lạc nhóm trong danh sách.
+  3. Mức nặng sát bên: một dấu hiệu làm đổi độ, chi tiết còn lại để gây nhiễu.
+  4. Số thật của mốc khác: tuổi khác, bệnh khác, dấu khác. Có câu phải tự tính.
+  5. Đảo cặp khái niệm: PT với aPTT, quá tải thể tích với áp lực, sữa mẹ với sữa bò.
+  6. Chữ tuyệt đối (luôn, mọi, chỉ, chắc chắn) nằm ở câu sai.
+  7. Việc làm trước: xử trí ngay hay chờ xét nghiệm.
+- Dạng câu: phần lớn hỏi thẳng hoặc "phát biểu nào đúng", ca lâm sàng khoảng 1/8 (đề Y6 khoảng 1/4), câu SAI hoặc NGOẠI TRỪ khoảng 1/20. Giải thích phải chỉ ra bẫy nằm ở đâu.
+- Đáp án nhóm tự giải hoặc còn "Chưa chắc" không tính là ý giảng viên.
 
 **Đề cũ**
 - Nhập đủ mọi câu, đúng thứ tự, kể cả câu trùng đề khác. Đề thiếu thì báo thiếu câu nào.
@@ -155,6 +167,7 @@ Quy ước:
 - Cùng một đề thì cùng một chuỗi `source`. `year` dạng số YYYYMMDD, không rõ ngày thì YYYYMM00. Câu từng ra ở đề khác thì thêm `rep: ["tên đề kia"]`.
 - Hình: ghi `pgimg/<32 ký tự hex>` = `{"d": "data:image/webp;base64,…"}` (dưới 250 KB, rộng khoảng 900 px), rồi đặt `"img": "/_blob/<32 ký tự hex>"` trong thẻ hoặc câu. Trong truyện: `![mô tả](/_blob/<hex>)`, dòng dưới là `*chú thích*`.
 - Kho tối đa 100 MB và ảnh chiếm phần lớn: chỉ cắt đúng hình cần nhìn, không lưu nguyên trang slide.
+- Slide ôn của một bài: `"slides": ["<32 hex>", …]` trong gói của bài, `title` là tên bài. Ảnh slide tải lên artifact dạng asset, không ghi vào `pgimg`.
 - Quên ghi mục lục thì vào Hồ sơ → Kiểm tra kho → Dò gói mới trong kho.
 
 Không ghi đè `subjects/<MÃ MÔN>/questions/*`, `meta/*`, `story/*`, `mock/*`: đó là trạng thái ôn và lịch sử của người học. Sửa đáp án hay giải thích của câu cũ nằm trong `questions` thì chỉ `merge` đúng trường cần sửa (`answer`, `explanation`, `aiAnswer`).

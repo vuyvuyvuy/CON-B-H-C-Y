@@ -803,7 +803,7 @@ const qFront = (q) => (isAnki(q) ? rich(q.front) : esc(q.stem)) + qImg(imgOf(q))
 const funHTML = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<mark>$1</mark>");
 /* Mẹo nhớ (meo): dòng riêng dưới câu bựa, chủ yếu cho thẻ liệt kê. */
 const meoHTML = (q) => q.meo ? `<p class="fun meo">🧠 <b>Mẹo:</b> ${funHTML(q.meo)}</p>` : "";
-const qBack = (q) => !isAnki(q) ? esc(q.answer)
+const qBack = (q) => !isAnki(q) ? esc(q.answer).replace(/\n/g, "<br>")
   : q.fun ? `<p class="fun">${funHTML(q.fun)}</p>${meoHTML(q)}<details class="orig" ${/<img|<table/.test(q.back) ? "open" : ""}><summary class="eyebrow">Bản gốc (Anki)</summary>${rich(q.back)}</details>`
   : meoHTML(q) + rich(q.back);
 /* Thẻ Anki có ex = [id câu đề cũ]: hiện luôn đề hỏi gì khi lật thẻ. Câu lấy thẳng từ kho nên sửa đáp án ở Đề cũ là thẻ đổi theo. */
@@ -1632,7 +1632,7 @@ function viewMe() {
       <section class="sec"><h2>Khác</h2><div class="list">
         <button class="li" data-act="tab" data-id="graves"><span><span class="t">🪦 Nghĩa trang</span><span class="s">${nG ? `${nG} bia, ${oan ? `${oan} còn oán` : "siêu thoát hết"}` : "còn trống"}</span></span><span class="e">Mở</span></button>
         <button class="li" data-act="health"><span><span class="t">🩻 Kiểm tra kho</span><span class="s">Bài thiếu truyện, thẻ, đề; câu thiếu giải thích, thiếu hình</span></span><span class="e">Mở</span></button>
-        <button class="li" data-act="guide"><span><span class="t">📋 Sổ tay cho Claude</span><span class="s">Chép vào dự án mới để Claude nhớ cách dựng app</span></span><span class="e">Mở</span></button>
+        <button class="li" data-act="guide"><span><span class="t">📋 Hướng dẫn cho Claude</span><span class="s">Chép bản Lý thuyết hoặc Lâm sàng tự luận vào dự án mới</span></span><span class="e">Mở</span></button>
       </div></section></div></div>`;
 }
 
@@ -3610,7 +3610,7 @@ function ankiCards(notes, lesson, source, from = 0) {
 }
 /* @apkg:end */
 /* ------------------------------------------------------------------ */
-/* Nội dung nạp qua kho: deck/<CODE>__<bài hoặc tên đề>[_k] = { code, lesson?, title?, cards, lt, qs, cases, notes, figs, story }, */
+/* Nội dung nạp qua kho: deck/<CODE>__<bài hoặc tên đề>[_k] = { code, lesson?, title?, cards, lt, qs, cases, notes, figs, slides, story }, */
 /* qs = câu đề cũ (mỗi câu có lesson, source, year, n). deck/index = { m: { <id>: <phiên bản> } }.          */
 /* Trạng thái ôn vẫn ở subjects/<CODE>/questions. Thêm bài hay đề chỉ cần ghi kho, không phải cập nhật trang. Mô tả đủ: #pt-guide. */
 /* ------------------------------------------------------------------ */
@@ -3634,6 +3634,7 @@ function applyDecks(code) {
     (d.cases || []).forEach((c, i) => { const cid = c.id || `c_${L}_${i + 1}`, qs = c.qs.map((q, j) => { const id = q.id || `${cid}_q${j + 1}`; return { id, stem: q.stem, why: q.why, covers: q.covers, ...mcq(q, id) }; }), full = { id: cid, title: c.title, setting: c.setting, qs };
       S.caseById[cid] = { ...full, code, lesson: L }; for (const q of qs) put({ ...q, kind: "case", lesson: L, caseId: cid });
       const by = S.cases[code] ||= {}; by[L] = [...(by[L] || []).filter((x) => x.id !== cid), full]; });
+    if (d.slides?.length) { const A = S.slides[code] ||= [], o = { l: L, n: d.title || L, s: d.slides }, i = A.findIndex((x) => x.l === L); if (i < 0) A.push(o); else A[i] = o; }
     if (d.notes?.length) { const key = "deck:" + did; P.notes[L] = key; S.notesCache[key] = d.notes; const im = []; for (const [p, u] of Object.entries(d.figs || {})) im[p - 1] = u; if (im.length) S.notesPdf[key] = { imgs: im, mix: true }; else delete S.notesPdf[key]; }
   }
 }
@@ -3652,8 +3653,8 @@ async function loadDecks(m) {
 }
 /* Sổ tay trong trang đổi thì chép vào kho (meta/guide), để Claude chỉ đọc kho cũng thấy bản mới nhất. */
 async function guideSync() {
-  const text = guideText(); if (!text) return; const v = [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
-  try { const d = await S.db.doc("meta/guide").get(); if (!d.exists || d.data().v !== v) await S.db.doc("meta/guide").set({ v, at: Date.now(), text }); } catch (e) { console.warn("guide", e); }
+  const text = guideText(), ls = guideText("ls"); if (!text) return; const v = [...text + ls].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+  try { const d = await S.db.doc("meta/guide").get(); if (!d.exists || d.data().v !== v) await S.db.doc("meta/guide").set({ v, at: Date.now(), text, ls }); } catch (e) { console.warn("guide", e); }
 }
 /* Bài có trong deck mà môn chưa liệt kê: tự thêm vào danh sách bài (tên lấy ở title). */
 function deckLessons() {
@@ -4242,7 +4243,8 @@ document.addEventListener("click", async (ev) => {
     case "score-skip": S.stats.scores = { ...S.stats.scores, [d.code]: null }; saveStats(); render(); break;
     case "health": case "guide": go(a); break;
     case "deck-scan": deckScan(); break;
-    case "guide-copy": copyText(guideText()); break;
+    case "guide-copy": copyText(guideFull(S.guideK)); break;
+    case "guide-k": S.guideK = d.k; render(); break;
     case "h-copy": hCopy(d.code, d.k); break;
     case "hb-run": hbRun(d.code); break;
     case "hb-stop": S.hb = null; render(); break;
@@ -4663,7 +4665,7 @@ function viewStories(codes = Object.keys(S.stories)) {
   return codes.map((code) => {
     const s = S.stories[code], st = stState(code), tbm = stPref.mode === "tb", p0 = st[stPosKey()], full = (b) => { const nc = stChaps(b).length; return nc ? stChDone(code, b) === nc : (st.read[b.f] || 0) >= 0.98; };
     /* Quyển đang mở đã đọc xong thì trỏ sang quyển chưa đọc kế tiếp, vẫn đúng thứ tự truyện. */
-    const at = p0 && s.books.findIndex((b) => b.f === p0.b), nb = at >= 0 && !tbm && full(s.books[at]) && (s.books.slice(at + 1).find((b) => !full(b)) || s.books.find((b) => !full(b))), pos = nb ? { b: nb.f, i: nb.blocks[0].i, n: 0, f: 0 } : p0 && at >= 0 ? p0 : null, peek = pos && !tbm ? stPeek(code, pos) : "";
+    const at = p0 ? s.books.findIndex((b) => b.f === p0.b) : -1, nb = at >= 0 && !tbm && full(s.books[at]) && (s.books.slice(at + 1).find((b) => !full(b)) || s.books.find((b) => !full(b))), pos = nb ? { b: nb.f, i: nb.blocks[0].i, n: 0, f: 0 } : p0 && at >= 0 ? p0 : null, peek = pos && !tbm ? stPeek(code, pos) : "";
     const has = new Set(s.anki ? Object.values(S.pack[s.anki]?.cards || {}).filter((c) => c.kind === "anki").map((c) => c.lesson) : []);
     const row = (b) => {
       const nc = stChaps(b).length, dc = stChDone(code, b), r = nc ? dc / nc : st.read[b.f] || 0, done = nc ? dc === nc : r >= 0.98;
@@ -5433,14 +5435,19 @@ async function copyText(t) {
 /* ------------------------------------------------------------------ */
 /* VIEW: Sổ tay cho Claude — nguyên tắc dựng app, để dự án nào cũng làm giống nhau. Nội dung ở <script id="pt-guide">. */
 /* ------------------------------------------------------------------ */
+/* Hai bản: "" = lý thuyết (thi trắc nghiệm), "ls" = lâm sàng tự luận (#pt-guide-ls). Bản lâm sàng chép kèm các mục dùng chung của sổ tay, nên dán một mình là đủ. */
+const GUIDES = [["", "Lý thuyết", "Môn thi trắc nghiệm: thẻ, truyện, đề cũ, trắc nghiệm LT."], ["ls", "Lâm sàng tự luận", "Môn thi viết: đề cương, slide ôn, thẻ hai lượt, ca có tính liều."]];
+const guideText = (k = "") => ($(k ? "#pt-guide-" + k : "#pt-guide")?.textContent || "").trim();
+const guideFull = (k) => !k ? guideText() : guideText(k) + "\n\n# Phần dùng chung của app Phòng Trực\n\n" + guideText().split(/^(?=## \d)/m).filter((x) => /^## [24567]\./.test(x)).map((x) => x.trim()).join("\n\n");
 /* Bản để đọc trên màn hình: gói mẫu dạng JSON gập lại, phần còn lại hiện thành bài viết. */
-const guideHTML = () => guideText().replace(/^# .*\n/, "").split(/^```(?:json \w+)?$/m).map((t, i) => (i % 2 ? `<details class="fold"><summary>Gói mẫu</summary><pre>${esc(t.trim())}</pre></details>` : askFmt(t.trim()).replace(/`([^`<]+)`/g, "<code>$1</code>"))).join("");
-const guideText = () => ($("#pt-guide")?.textContent || "").trim();
+const guideHTML = (k) => guideFull(k).replace(/^# .*\n/, "").split(/^```(?:json \w+)?$/m).map((t, i) => (i % 2 ? `<details class="fold"><summary>Gói mẫu</summary><pre>${esc(t.trim())}</pre></details>` : askFmt(t.trim()).replace(/`([^`<]+)`/g, "<code>$1</code>"))).join("");
 function viewGuide() {
-  return `<div class="row between nowrap"><h1>Sổ tay cho Claude</h1><button class="btn small" data-act="tab" data-id="me">Về Hồ sơ</button></div>
-    <p>Dự án nào có app này thì dán sổ tay vào phần hướng dẫn của dự án, Claude sẽ nạp đề, làm thẻ, sửa app đúng cách cũ.</p>
-    <button class="cta" data-act="guide-copy"><span>Chép sổ tay<small>rồi dán vào hướng dẫn của dự án</small></span><span class="go" aria-hidden="true">📋</span></button>
-    <details class="fold" data-keep="gtext" open><summary>Nội dung</summary><div class="gtext rich" tabindex="0">${guideHTML()}</div></details>`;
+  const g = GUIDES.find((x) => x[0] === (S.guideK || "")) || GUIDES[0];
+  return `<div class="row between nowrap"><h1>Hướng dẫn cho Claude</h1><button class="btn small" style="white-space:nowrap" data-act="tab" data-id="me">Về Hồ sơ</button></div>
+    <div class="seg" role="group" aria-label="Loại môn">${GUIDES.map(([k, t]) => `<button class="pill" data-act="guide-k" data-k="${k}" aria-pressed="${k === g[0]}">${t}</button>`).join("")}</div>
+    <p>${g[2]}</p>
+    <button class="cta" data-act="guide-copy"><span>Chép bản ${g[1]}<small>rồi dán vào hướng dẫn của dự án</small></span><span class="go" aria-hidden="true">📋</span></button>
+    <details class="fold" data-keep="gtext" open><summary>Nội dung</summary><div class="gtext rich" tabindex="0">${guideHTML(g[0])}</div></details>`;
 }
 async function boot() {
   try { S.exYears = JSON.parse(localStorage.getItem("pt.exy") || "{}") || {}; } catch {}

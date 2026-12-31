@@ -8,7 +8,7 @@ cat > "$out/.claude-plugin/plugin.json" <<JSON
 {
   "name": "phong-truc",
   "version": "$(date -u +%Y.%-m.%-d)",
-  "description": "Sổ tay của app ôn thi Phòng Trực: cách học, tính năng phải giữ, chuẩn thẻ và đề, cách nạp nội dung vào app."
+  "description": "Sổ tay của app ôn thi Phòng Trực: cách học, tính năng phải giữ, chuẩn thẻ và đề, cách soạn môn lâm sàng tự luận, cách nạp nội dung vào app."
 }
 JSON
 out="$(cd "$out" && pwd)"; rm -f "$out.plugin"; (cd "$out" && zip -qr "$out.plugin" .claude-plugin skills)

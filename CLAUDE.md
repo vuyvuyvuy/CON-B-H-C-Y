@@ -18,7 +18,8 @@
 
 `.claude/skills/phong-truc/SKILL.md` là **sổ tay duy nhất** về cách học, tính năng phải giữ, chuẩn thẻ/LT/đề/giải thích và
 cách ghi nội dung vào kho. Đọc nó trước mọi việc với Phòng Trực. File này được nhúng vào trang (`#pt-guide`) lúc dựng, trang tự
-chép sang kho `meta/guide`, và cùng nội dung nằm trong plugin riêng của Vy. Đổi nguyên tắc thì **chỉ sửa SKILL.md**, dựng lại trang,
+chép sang kho `meta/guide`, và cùng nội dung nằm trong plugin riêng của Vy. `lam-sang-tu-luan.md` cạnh nó là bản cho môn lâm sàng thi viết (slide ôn, thẻ hai lượt, ca tính liều), nhúng ở `#pt-guide-ls`;
+trong app, Hồ sơ → Hướng dẫn cho Claude chọn chép một trong hai bản. Đổi nguyên tắc thì **chỉ sửa hai tệp này**, dựng lại trang,
 cập nhật artifact, lưu lại plugin (`bash artifact/tools/pack-plugin.sh <thư mục ra>` rồi SavePlugin thư mục đó;
 phiên cloud không lưu thẳng được thì gửi file `<thư mục ra>.plugin` bằng SendUserFile để Vy bấm Save plugin).
 
