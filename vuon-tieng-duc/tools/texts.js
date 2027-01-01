@@ -20,6 +20,11 @@ ZAHLEN.forEach((z,i)=>whole('x7',nb(z),'DXM'[i%3]));THEMEN.forEach((t,i)=>add('x
 // câu đã đổi trong phần Ngữ pháp. Bài đọc của Uni sicher 1 không đọc bằng giọng máy
 require('../app/data/uni1.js');UMBAU.forEach(u=>u.k.forEach(c=>add(u.n<11?'k4':'k5',c[2],'D')));
 LESEN.forEach(x=>x.p.forEach((p,i)=>add('y'+x.id,p,'D')));TAGEBUCH.forEach((t,i)=>add('x9',t,'D'));['Ich persönlich finde,','Da muss ich kurz überlegen. Also,','Das kommt darauf an, ob','Bei uns in Vietnam ist es so, dass','An deiner Stelle würde ich','Einerseits , andererseits'].forEach(t=>whole('x9',t,'D'));
+// phim bộ „Die WG“: mỗi mục một file
+require('../app/data/serie.js');for(const id of Object.keys(SERIE))for(const l of SERIE[id].l||[])whole('s'+id.split('-')[0].replace('.',''),l[0].replace(/^\+\s*/,'').replace(/[\[\]]/g,''),'D');
+REEL.b.forEach(x=>whole('sg',x.s.replace(/[\[\]]/g,''),'D'));
+// tên tiếng Đức của mọi vật trên sân khấu, đọc khi chạm vào
+for(const x of /`([\s\S]*?)`/.exec(fs.readFileSync(__dirname+'/../app/js/namen.js','utf8'))[1].split(/[|\n]/))if(x.includes(':'))whole('nm',x.slice(x.indexOf(':')+1).trim(),'D');
 // Ansagen der Prüfung
 const AN={ma0:'Mündlicher Ausdruck. Sie haben sieben Aufgaben. Sprechen Sie laut und deutlich.',jetzt:'Bitte sprechen Sie jetzt.',ende:'Das war die letzte Aufgabe. Ende der Prüfung.',
 h1:'Sie hören dieses Gespräch einmal. Lesen Sie jetzt die Aufgaben eins bis acht.',h1b:'Hören Sie nun den Text. Schreiben Sie beim Hören die Antworten auf die Fragen eins bis acht. Notieren Sie Stichwörter.',h1c:'Ergänzen Sie jetzt Ihre Stichwörter.',

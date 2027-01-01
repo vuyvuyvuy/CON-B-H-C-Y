@@ -1,7 +1,7 @@
 import os; os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..')
 import asyncio
 from playwright.async_api import async_playwright
-E=[]; H={1:'lich',2:'ueben',3:'fortschritt'}
+E=[]; H={1:'luot',2:'ueben',3:'lich'}
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])

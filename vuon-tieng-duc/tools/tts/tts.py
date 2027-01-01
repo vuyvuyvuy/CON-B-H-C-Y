@@ -11,7 +11,7 @@ P,PH='Mopafi','mˈoːpafˌiː'
 def _ph(self,text):
     k=[]
     def r(m): k.append(AUS[m[0]]); return P
-    o=_orig(self,re.sub(r"[A-Za-zÄÖÜäöüßéèàáç]+",lambda m:r(m) if m[0] in AUS else m[0],text)); m=self.config.phoneme_id_map
+    o=_orig(self,re.sub(r"[A-Za-zÄÖÜäöüßéèàáçı]+",lambda m:r(m) if m[0] in AUS else m[0],text)); m=self.config.phoneme_id_map
     if k:
         o=[''.join(s) for s in o]; assert sum(s.count(PH) for s in o)==len(k),(text,o)
         i=iter(k); o=[list(re.sub(PH,lambda _:next(i),s)) for s in o]

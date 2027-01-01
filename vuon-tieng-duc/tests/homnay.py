@@ -16,11 +16,11 @@ async def main():
                 if await J("document.documentElement.scrollWidth>innerWidth"): er.append('tràn ngang '+n)
             await g.goto('http://localhost:8123/index.html'); await g.wait_for_timeout(1200); await shot('0')
             for m in(10,15,20,30,45,60,90,120):
-                await g.click(f'[data-a=tmin][data-k="{m}"]'); await g.wait_for_timeout(60)
+                await J("$('[data-a=tmin]')||A.tchg()"); await g.click(f'[data-a=tmin][data-k="{m}"]'); await g.wait_for_timeout(60)
                 l=await J("S.d.plan[dayKey()].tasks.map(t=>uBy[t.u].sk+t.m+' '+uBy[t.u].t)"); s=await J("S.d.plan[dayKey()].tasks.reduce((a,t)=>a+t.m,0)+revMin(S.d.cap[dayKey()].v)")
                 if W==390: print(m,'phút →',s,l)
                 if not l or s>m*1.25+3 or s<m*.6: er.append(f'giờ lệch {m} {s}')
-            await g.click('[data-a=tmin][data-k="30"]'); await shot('1',True)
+            await J("A.tchg()"); await g.click('[data-a=tmin][data-k="30"]'); await shot('1',True)
             await J("(()=>{const k=dayKey(),id='s2.1a';put('plan',k,{tasks:[{u:id,m:9},{u:'w-1.1-0',m:10}]});render()})()")
             await g.click('[data-a=tstart]'); await g.wait_for_timeout(300); await shot('k0'); seen=set()
             for i in range(80):

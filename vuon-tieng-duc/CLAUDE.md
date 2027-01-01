@@ -33,6 +33,7 @@ Chạy từ thư mục `vuon-tieng-duc/`, cần `npm ci` và đủ `app/data`, `
 | Muốn đổi | Sửa | Rồi chạy |
 |---|---|---|
 | Từ vựng, hoặc dùng icon mới trong js/data | `tools/nguon/words.txt` (icon có sẵn: `tools/icons.txt`) | `python3 tools/words.py` |
+| Phim từ vựng, phim ngắn trong Lướt | `tools/nguon/serie/` (bảng ở mục Phim bên dưới) | `node tools/serie.js`, có câu mới thì đọc giọng |
 | Bài viết, thẻ từng cụm của bài viết | `tools/nguon/viet/bai.txt` (bài), `[1-6]*.txt` (cụm), `doi.json` (cách đổi cụm) | `python3 tools/mkviet.py` |
 | Bài nâng band | `tools/nguon/drill/*.txt` | `python3 tools/mkdrill.py` |
 | Đề nghe tự soạn | `tools/nguon/hv/s*.txt` | `python3 tools/hvparse.py`, rồi `python3 tools/tts/hvgen.py hv11` (tên những file cần đọc lại) |
@@ -54,6 +55,22 @@ python3 tools/tts/gen.py       # chỉ đọc file có câu mới, in ra file c�
 node tools/cover.js            # sau dấu ; phải trống
 ```
 
+### Phim
+
+Mọi cảnh là **lời diễn** viết bằng chữ, máy tự dựng; không vẽ tay cảnh nào. Cách viết lời diễn, tên nhân vật, tên cảnh: `tools/nguon/serie/LUAT.md`.
+
+| File trong `tools/nguon/serie/` | Là gì |
+|---|---|
+| `1.txt` … `5.txt` | 104 tập chuyện, mỗi tập một bài 8 từ: `câu có [từ] \| nghĩa \| lời diễn` |
+| `canh/<mục>.txt` | lời diễn cho câu ví dụ của mọi từ chưa có tập chuyện: `<bài>.<từ> lời diễn` |
+| `reel/*.txt` | cảnh của Lướt: thành ngữ, chuyện nhỏ, cụm danh động từ, biểu đồ |
+
+Một lời diễn là các việc cách nhau bằng `;`, việc nào có `chữ:` ở đầu thì diễn đúng lúc giọng đọc tới chữ đó (`=:` là từ cần học, `+:` là cuối câu). `?` mở đầu một chỗ người học phải chạm, kéo hoặc chọn. Ví dụ: `set zimmer; L@-.3 happy; =: luggage@.3,0^ drop; +: L cheer; ? tap luggage 1 "Mở vali" => luggage shake`.
+
+`serie.js` soi lỗi: thiếu hình, chữ làm mốc không có trong câu, vật được mời chạm mà không có. Xem cảnh: `python3 tests/phancanh.py`. Chạm thật mọi chỗ mời: `python3 tests/phim.py 1.1-0 4.1-5`.
+
+Yêu cầu của Vy với phim (1/1/2027): các hình phải dính với nhau thành một chuyện, đừng vứt rời từng thứ vào cảnh; phải có chỗ để tương tác.
+
 Gửi lên artifact cả file `data/`, `aud/` đã đổi lẫn file `nguon/` đã sửa, để lần sau còn nguồn.
 
 Giọng: từ, câu, bài mẫu đều giọng nữ `D`. Giọng nam (`X`, `M`) chỉ cho người thứ hai trong hội thoại và người ra đề, đã đọc chậm hơn 12% vì Vy thấy nam đọc nhanh, nuốt chữ.
@@ -73,10 +90,15 @@ JS thường, không bundler, thứ tự nạp ở `app/index.html`. Mỗi màn 
 | core | tiện ích, lưu trữ (`S`, `put`), ngày thi và mục tiêu, `say()`, micro, hỏi Claude |
 | audio | một thẻ `<audio>` chung, tìm giọng ghi sẵn (`SND`, `clipKey`, `splitS`) |
 | garten | trang Hôm nay: chọn số phút, hiện bài vừa đủ, tự tích khi xong |
-| phim, woerter | phim hoạt hình từ vựng (`SETS` cảnh nền, `ACT` động tác, `actor()`), rồi chọn hình, nghe chọn, thẻ từng từ |
+| buehne, szene, regie | sân khấu (`BU`): nhân vật có khớp chạy bằng lò xo; đạo cụ, phông cảnh, máy quay, chạm và kéo; đọc lời diễn và cho diễn đúng chữ |
+| namen | tên tiếng Đức của mọi vật: chạm vật nào thì hiện và đọc tên vật đó |
+| phim | máy chiếu: chữ chạy theo tiếng, chỗ mời chạm kéo chọn (`askRun`), hỏi nhanh giữa phim (`quickAsk`) |
+| bild | tranh của từ (`picH`): dùng lại đúng cảnh trong phim, tĩnh ở danh sách và câu đố, diễn lại trên thẻ đã lật |
+| woerter | phim, chọn hình, nghe chọn, thẻ từng từ; trò ghép đôi và der die das |
 | umbau | Ngữ pháp: 20 mẫu đổi câu, mỗi mẫu quy tắc, 8 thẻ, ghép 3 câu; thẻ `g:<mẫu>-<số>` |
 | kette | viết theo chuỗi thẻ: đổi cụm, ghép câu, đọc thuộc, bốn chặng mỗi đề |
-| luot, dai | Lướt, Đài |
+| luot | Lướt: mỗi thẻ một phim ngắn, vuốt dọc. `RK` là từng loại thẻ, `LSEQ` là nhịp trộn: từ mới và thẻ đến hạn của hôm nay xen với thành ngữ, chuyện nhỏ, biểu đồ, ngữ pháp |
+| dai | Đài |
 | nghe, hoeren_lesen | đề nghe như thi, Uni sicher 2 đủ 21 bài, bài đọc ba dạng của đề thi (`m` là ghép mẩu tin), `lEst()` ước lượng mức đọc |
 | schreiben, sprechen | viết theo khung và ý, đề nói |
 | gemini | nói với Gemini: prompt cho từng đề và cho cả lượt thi, đồng hồ, đọc nhận xét dán về, chấm điểm |
@@ -86,7 +108,9 @@ JS thường, không bundler, thứ tự nạp ở `app/index.html`. Mỗi màn 
 ## Cách Vy học (đừng đổi khi chưa hỏi)
 
 - Trang Hôm nay chỉ hỏi số phút, không bắt chọn bài. Bài xong thì tự tích.
-- Từ vựng: phim, chọn hình, nghe chọn, rồi thẻ một từ một thẻ; động từ tách khỏi danh từ.
+- Từ vựng: phim có chuyện và có chỗ chạm, chọn hình, nghe chọn, rồi thẻ một từ một thẻ; động từ tách khỏi danh từ.
+- Lướt tính là học: trả lời xong thì từ, thẻ đến hạn, mẫu ngữ pháp và số phút đều vào lịch ôn và tự tích ở Hôm nay.
+- Giao diện: giữ khu vườn đêm, nhưng nền phẳng và ít màu; màu chỉ nằm ở ô icon, nút chính và sân khấu. Danh sách là hàng trên một tờ giấy, không xếp ô màu.
 - Viết: không viết thật. Thuộc từng cụm, ghép câu, học ý và Redemittel theo đề.
 - Nói: nói bên Gemini vì bên đó nhận được giọng. App đưa đề, bấm giờ, soạn prompt theo tiêu chí TestDaF cho từng đề; Vy dán nhận xét về và app chấm. Điểm chung là trung bình ba tiêu chí, làm tròn (5 5 4 là 5).
 
@@ -98,7 +122,9 @@ JS thường, không bundler, thứ tự nạp ở `app/index.html`. Mỗi màn 
 - Sang app khác thì trang bị treo, có khi bị tải lại: đồng hồ tính theo giờ thật và lượt nói dở được nhớ ở `localStorage['gt-noi']` 20 phút.
 - `put()` ghi đè trường `t` bằng thời gian: tiêu đề phải lưu ở `ti`.
 - `KEYS` là object đánh số từ 1, không phải mảng.
-- Hàm và biến là toàn cục chung cho mọi file js: tìm trùng tên trước khi thêm.
+- Hàm và biến là toàn cục chung cho mọi file js: tìm trùng tên trước khi thêm. Trong `page.evaluate` của bài kiểm tra cũng vậy: `N`, `T`, `L`… đã có chủ.
+- Trong phim, mọi tiếng nói đi qua `say()` hoặc `karaoke()`: gọi cái mới là cái đang đọc bị cắt và phim dừng ở câu đó. Chạm vật để nghe tên thì phải kiểm tra `kOn` trước.
+- Sân khấu đợi `icons2.js` tải xong (`icoWait`) rồi mới diễn, không thì thiếu đạo cụ.
 - Lịch: mỗi đầu việc trong `UNITS` là một bài làm trọn một lần; bài từ 40 phút dồn vào cuối tuần. `dep` là việc phải xong trước, `na` là đề giấy chưa có file nghe (chỉ vào lịch khi bật "Tôi có file nghe"). `first` là bài đo mức (đề nghe 1, ba bài đọc đầu), được xếp trước mọi thứ để `weakest()` sớm có số liệu. Thứ tự và chỉ số thẻ trong `umbau.txt` là id, chỉ thêm ở cuối.
 - Bài đọc của Uni sicher 1 không có giọng đọc: Vy không muốn giọng máy cho sách này. Câu ngữ pháp thì có, như các bộ thẻ khác.
 - Cần khoảng 60 phút mỗi ngày để xong phần cốt lõi (tính ngày 27/12/2026). Thêm bài cốt lõi thì chạy lại `needMin()` và bớt bài khác, đừng để con số này phình ra.

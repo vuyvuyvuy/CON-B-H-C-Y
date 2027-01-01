@@ -59,7 +59,7 @@ async def main():
             for i in range(8):
                 await shot(f'l{i}',False,700); await J("$('#feed').scrollBy(0,innerHeight)")
             print('feed',await J("[L.l.length,L.at]"))
-            await X("A.lopen2({dataset:{i:0}});$$('.fc')[0].scrollIntoView()"); await shot('lo'); 
+            await X("A.lslow();A.lslow();A.lagain({dataset:{i:L.at}})"); await shot('lo'); 
             await nav('fortschritt'); await shot('fort',True); await nav('lich'); await shot('lich',True)
             await X("A.wkset($$('.wk')[2])"); await shot('wk'); await X("$('#wkr').value=30;A.wkok($('[data-a=wkok]'))")
             print(await J("(()=>{const t=performance.now();const r=[30,45,60,75,90,105].map(m=>{const s=simulate(()=>m,{lock:false});return [m,s.end[1],s.end[2],Math.round(100*s.done[1]/s.sum[1])].join(' ')});const s=simulate(()=>60);return {r,sum:s.sum,need:needMin(),wk:weakest(),gap:gap(),ms:performance.now()-t,n:UNITS.length,dup:UNITS.length-new Set(UNITS.map(u=>u.id)).size,def:(x=>[x.end[1],x.end[2],x.done,x.sum])(simulate(d=>want(d),{lock:false}))}})()"))

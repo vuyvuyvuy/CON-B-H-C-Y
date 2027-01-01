@@ -5,13 +5,15 @@ const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),1
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const DAY=864e5, now=()=>Date.now();
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-window.onIcons=()=>$$('[data-ic]').forEach(g=>{const x=ICONS[g.dataset.ic];if(x){g.innerHTML=x;g.removeAttribute('data-ic')}});
+// hình minh hoạ tải làm hai đợt; sân khấu đợi đủ hình rồi mới diễn
+let icoOK=0;const icoQ=[],icoWait=()=>icoOK?Promise.resolve():new Promise(r=>icoQ.push(r)),icoGo=()=>{icoOK=1;icoQ.splice(0).forEach(f=>f())};
+window.onIcons=()=>{icoGo();$$('[data-ic]').forEach(g=>{const x=ICONS[g.dataset.ic];if(x){g.innerHTML=x;g.removeAttribute('data-ic')}})};
 const ico=n=>`<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[n]||ICONS['seedling']}</svg>`;
 const EXAM=new Date(2027,4,13), GOAL={l:5,h:5,s:5,p:5};
 const daysLeft=()=>Math.max(0,Math.round((EXAM-new Date().setHours(0,0,0,0))/DAY));
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
-function pop(h){const p=$('#pop');p.innerHTML=`<div class="paper stack" role="dialog" aria-modal="true">${h}<button class="btn ghost" data-a="close">Đóng</button></div>`;p.hidden=false;$('button',p)?.focus({preventScroll:true})}
-function closePop(){$('#pop').hidden=true;$('#pop').innerHTML=''}
+function pop(h){const p=$('#pop');p.innerHTML=`<div class="paper stack" role="dialog" aria-modal="true">${h}<button class="btn ghost" data-a="close">Đóng</button></div>`;p.hidden=false;picIn(p);$('button',p)?.focus({preventScroll:true})}
+function closePop(){if($('#pop .pic'))hush();$('#pop').hidden=true;$('#pop').innerHTML=''}
 
 /* ---- lưu trữ: mỗi mục có dấu thời gian t, máy nào sửa sau thì thắng ---- */
 const S={d:{},ready:false,remote:false,docs:null};
@@ -68,19 +70,6 @@ const art=de=>/ [a-zäöüß]+(en|ern|eln|tun)$/.test(de)?undefined:/^(der|die|d
 const cloze=(w,fill)=>{const p=esc(w.ex).split(/\[|\]/);return p.map((x,i)=>i%2?fill(x):x).join('')};
 const plain=w=>w.ex.replace(/[\[\]]/g,'');
 const answers=w=>w.ex.match(/\[[^\]]+\]/g)?.map(x=>x.slice(1,-1))||[w.de];
-
-/* ---- tranh minh hoạ ghép cảnh ---- */
-const PAL=[['#ff8a7a','#ffd36b','#b83f52'],['#7fd3ff','#fff3b8','#2f7fb8'],['#ffd25e','#ff8f6b','#d9822b'],['#8fe3bb','#fffbe0','#2d8a68'],['#c7b2ff','#ffd9ec','#6d50c4'],['#ffa9d0','#fff0a6','#c64a86'],['#5fcfc5','#ffe6a1','#1d7d7c'],['#ffb27a','#fff2cf','#c9603a']];
-function scene(w,cls=''){const h=hash(w.id||w.de),p=PAL[h%8],m=(h>>>4)%5,f=(h>>>7)%2,ic=w.ic?.length?w.ic:['seedling'];
-  const bg=[`<circle cx="${70+h%180}" cy="62" r="42" fill="${p[1]}"/><path d="M0 142q80-44 160-12t160-18v88H0z" fill="${p[2]}" opacity=".55"/><path d="M0 166q90-26 180-6t140-12v52H0z" fill="${p[2]}"/>`,
-   `<path d="M0 0h320v200z" fill="${p[1]}" opacity=".75"/><path d="M0 158h320v42H0z" fill="${p[2]}"/>`,
-   [0,1,2,3,4,5,6,7].map(i=>`<path d="M160 168L${i*46-10} -10h23z" fill="${p[1]}" opacity=".6"/>`).join('')+`<ellipse cx="160" cy="194" rx="210" ry="42" fill="${p[2]}"/>`,
-   `<path d="M54 200V96a106 90 0 0 1 212 0v104z" fill="${p[1]}"/><path d="M0 160h320v40H0z" fill="${p[2]}"/>`,
-   `<circle cx="160" cy="112" r="118" fill="${p[1]}" opacity=".55"/><circle cx="160" cy="112" r="82" fill="${p[1]}"/><path d="M0 170q160-26 320 0v30H0z" fill="${p[2]}"/>`][m];
-  const L=ic.length>2?[[92,52,118],[14,96,78],[214,82,88]]:ic.length>1?[[46,44,128],[186,78,98]]:[[96,34,136]];
-  const o=L.map(([x,y,s],i)=>{if(f)x=320-x-s;return`<ellipse cx="${x+s/2}" cy="${y+s*.97}" rx="${s*.42}" ry="${s*.07}" fill="#10201f" opacity=".28"/><g class="o ${i?'f':''}" style="animation-delay:-${(h>>>i)%30/10}s"><svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 32 32">${ICONS[ic[i]]||`<g data-ic="${ic[i]}">${ICONS.seedling}</g>`}</svg></g>`});
-  return`<svg class="scene ${cls}" viewBox="0 0 320 200" role="img" aria-label="Tranh cho ${esc(w.vi||w.de)}"><path fill="${p[0]}" d="M0 0h320v200H0z"/>${bg}${o[1]||''}${o[2]||''}${o[0]}</svg>`}
-document.addEventListener('click',e=>{const o=e.target.closest('.scene .o');if(o){o.classList.remove('hop');void o.getBoundingClientRect();o.classList.add('hop');setTimeout(()=>o.classList.remove('hop'),650)}});
 
 /* ---- giọng đọc ---- */
 const cap={};async function use(n){if(!(n in cap))cap[n]=window.claude?.use?claude.use(n).catch(()=>null):Promise.resolve(null);return cap[n]}
@@ -143,7 +132,7 @@ async function blobGet(k){const d=await idb;if(!d)return null;return new Promise
 /* ---- khung trang ---- */
 const V={},A={},route=()=>{const h=location.hash.slice(1);return V[h]?h:'garten'};
 const go=r=>{if(location.hash.slice(1)===r)render();else location.hash=r};
-let leave=null;function show(h){$('#view').innerHTML=h}
+let leave=null;function show(h){const v=$('#view');v.innerHTML=h;picIn(v)}
 function head(t,sub,back='ueben'){return`<div><button class="back" data-a="go" data-r="${back}">‹ Quay lại</button><h1>${t}</h1>${sub?`<p class="mut" style="margin-top:8px;max-width:60ch">${sub}</p>`:''}</div>`}
 const chips=(arr,cur,act)=>`<div class="chips" role="group">${arr.map(([k,t])=>`<button class="chip" data-a="${act}" data-k="${esc(k)}" aria-pressed="${k===cur}">${esc(t)}</button>`).join('')}</div>`;
 const umlaut=id=>`<div class="row">${['ä','ö','ü','ß'].map(c=>`<button class="chip" data-a="ins" data-for="${id}" data-c="${c}">${c}</button>`).join('')}</div>`;
