@@ -5436,7 +5436,7 @@ async function copyText(t) {
 /* VIEW: Sổ tay cho Claude — nguyên tắc dựng app, để dự án nào cũng làm giống nhau. Nội dung ở <script id="pt-guide">. */
 /* ------------------------------------------------------------------ */
 /* Hai bản: "" = lý thuyết (thi trắc nghiệm), "ls" = lâm sàng tự luận (#pt-guide-ls). Bản lâm sàng chép kèm các mục dùng chung của sổ tay, nên dán một mình là đủ. */
-const GUIDES = [["", "Lý thuyết", "Môn thi trắc nghiệm: thẻ, truyện, đề cũ, trắc nghiệm LT."], ["ls", "Lâm sàng tự luận", "Môn thi viết: đề cương, slide ôn, thẻ hai lượt, ca có tính liều."]];
+const GUIDES = [["", "Lý thuyết", "Môn thi trắc nghiệm: thẻ, truyện, đề cũ, trắc nghiệm LT."], ["ls", "Lâm sàng tự luận", "Môn thi viết: đề cương, slide có hình minh họa, thẻ tự luận, ca có tính liều."]];
 const guideText = (k = "") => ($(k ? "#pt-guide-" + k : "#pt-guide")?.textContent || "").trim();
 const guideFull = (k) => !k ? guideText() : guideText(k) + "\n\n# Phần dùng chung của app Phòng Trực\n\n" + guideText().split(/^(?=## \d)/m).filter((x) => /^## [24567]\./.test(x)).map((x) => x.trim()).join("\n\n");
 /* Bản để đọc trên màn hình: gói mẫu dạng JSON gập lại, phần còn lại hiện thành bài viết. */
