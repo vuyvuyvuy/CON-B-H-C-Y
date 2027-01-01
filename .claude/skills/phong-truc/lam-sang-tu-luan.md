@@ -61,6 +61,9 @@ Môn này **phải học liều thuốc**, dịch truyền và tốc độ truy�
 - Nội dung nằm trong ô có đầu ô màu, mỗi màu một nghĩa, giữ nguyên cả bộ: xanh dương là nội dung chung, xanh lá là nhẹ, đạt, chăm sóc, vàng là lưu ý, mức trung bình, đỏ là nặng, nguy hiểm, tím là phân biệt, xanh đậm là liều và phép tính.
 - Phân độ, so sánh thì dùng bảng hoặc lưới: mỗi hàng một mức độ, cột cuối là xử trí.
 - Slide nào cũng có hình đúng ý: dấu hiệu, xét nghiệm, dịch truyền, thuốc cấm dùng. Danh sách dấu hiệu nguy hiểm thì mỗi dấu hiệu một ô có hình.
+- Mỗi ô nội dung, mỗi ý trong danh sách có hình riêng đặt ngay cạnh ý đó, cùng một phong cách vẽ. Không chèn hình trang trí chung chung. Cơ chế, quy trình thì vẽ sơ đồ.
+- Mỗi ý chỉ nằm ở một slide, bản đầy đủ nhất. Chỗ khác cần nhắc thì ghi "như bài N". Chỉ ghi kiến thức, không viết văn nói.
+- Mỗi bài một màu nhãn, có số trang. Xong thì xuất kèm PDF từng bài và cả bộ.
 - Dấu hiệu phải nhìn mới biết (sang thương da, X-quang, phết máu) thì lấy hình thật trong slide bài giảng, ghi nguồn.
 - Thanh dưới cùng chỉ dùng cho mẹo nhớ, Slide ≠ sách, cảnh báo.
 - Dựng ảnh rồi mở xem từng slide: chữ không tràn, không đè, không còn khoảng trống lớn.
