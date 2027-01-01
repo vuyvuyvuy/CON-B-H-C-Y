@@ -72,7 +72,7 @@ Truyện nhúng: map quyển với bài ở `artifact/stories.config.json`.
 1. `get_artifact` lấy phiên bản đang chạy. Tải trang (quá lớn thì `read_file` `index.html.gz.part1` rồi `gunzip`), so phần code với
    `artifact/phong-truc.html`: bản đang chạy có thể mới hơn repo.
 2. `node artifact/tools/live-data.js extract <index.html> <data.json>`: lấy dữ liệu nhúng từ bản đang chạy, đó là nguồn duy nhất.
-3. Sửa `artifact/phong-truc.html`. Chạy thử với kho giả lập bằng Playwright ở 390, 820, 1280 px: không lỗi, không tràn ngang.
+3. Sửa `artifact/phong-truc.html`. Chạy `npx vitest run` (đoạn chia giờ các môn nằm giữa hai dấu `@plan`, có `tests/ke-hoach.test.ts`), rồi chạy thử với kho giả lập bằng Playwright ở 390, 820, 1280 px: không lỗi, không tràn ngang.
 4. `node artifact/tools/live-data.js inline artifact/phong-truc.html <data.json> <out.html>`: nhúng dữ liệu và sổ tay. Trang tối đa 16 MB
    (sát thì `drop` môn đã thi rồi `prune`; trạng thái ôn vẫn ở kho).
 5. Publish `out.html` làm `index.html` với `base_version` là phiên bản ở bước 1. Không truyền quyền. Mở lại kiểm tra số thẻ, đề, truyện.

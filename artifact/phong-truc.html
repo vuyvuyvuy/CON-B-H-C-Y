@@ -391,12 +391,36 @@ details.fold > summary small { font-weight: 500; font-size: 13px; color: var(--m
 .ecg.tachy::after { animation-duration: 3s; } .ecg.vf::after { animation-duration: 2.4s; }
 @keyframes sweep { to { transform: translateX(calc(100cqw + 90px)); } }
 .ecg { container-type: inline-size; }
-.rhy { padding: 8px 16px 0; font-size: 14px; }
+.rhy { padding: 8px 16px 14px; font-size: 14px; }
 .rhy b { font-weight: 700; } .rhy.sinus b { color: var(--ecg); } .rhy.tachy b { color: var(--warn); } .rhy.vf b { color: var(--alarm); } .rhy.flat b { color: var(--muted); }
-.vit-h { display: flex; justify-content: space-between; padding-top: 14px; font-size: 15px; font-weight: 700; color: var(--fg); } .vit-h span { font-weight: 500; color: var(--muted); }
-.vit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 12px 6px 14px; }
-.vit > * { all: unset; box-sizing: border-box; padding: 0 10px; min-width: 0; border-left: 1px solid #14272b; }
-.vit > *:first-child { border-left: 0; }
+/* Ca trực hôm nay: mỗi môn sắp thi một khối trên nền monitor */
+.dutys { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.duty { background: var(--mon); border: 1px solid #14272b; border-radius: var(--r); padding: 12px 14px; display: grid; gap: 12px; min-width: 0; }
+.duty-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.duty-n { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; min-height: 44px; }
+.duty-n b { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; } .duty-n small { display: block; font-size: 13.5px; line-height: 1.45; color: var(--muted); } .duty-n small b { font-size: inherit; }
+.duty-n:focus-visible, .duty-go:focus-visible { outline: 2px solid var(--spo2); outline-offset: 2px; border-radius: 8px; }
+.duty-n:hover > b { color: var(--spo2); }
+.duty-go { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); font-size: 15px; padding-left: 3px; }
+.duty-go:hover { border-color: var(--fg); } .duty-go:focus-visible { border-radius: 50%; }
+.duty-b { display: flex; align-items: center; gap: 12px; } .duty-b .mb { flex: 1; margin: 0; } .duty-b small { font-size: 13.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cd1 { font-family: var(--font-mono); font-weight: 700; color: var(--alarm); white-space: nowrap; }
+.duty-l { font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.duty-ls { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid #14272b; display: grid; gap: 7px; font-size: 14.5px; line-height: 1.4; }
+.duty-ls li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; overflow-wrap: anywhere; }
+.duty-ls i { display: grid; place-items: center; width: 24px; height: 24px; margin-top: -2px; border-radius: 50%; border: 1px solid var(--line); font: 600 12px var(--font-mono); color: var(--muted); }
+.duty-ls .ok { color: var(--muted); } .duty-ls .ok i { color: var(--ecg); border-color: var(--ecg); }
+.cal table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; table-layout: fixed; }
+.cal th { font-weight: 600; text-align: left; padding: 8px 8px 8px 0; vertical-align: top; overflow-wrap: anywhere; } .cal th:first-child { width: 76px; } .cal tbody th { font-weight: 500; color: var(--muted); }
+.cal td { padding: 8px 8px 8px 0; vertical-align: top; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cal tbody tr { border-top: 1px solid var(--line); } .cal .now th { color: var(--fg); font-weight: 700; } .cal .late :is(th, td) { color: var(--warn); }
+.cal .note { padding-bottom: 6px; } details.cal > summary small.amb-t { color: var(--warn); }
+.hrs { display: inline-flex; align-items: center; gap: 4px; }
+.hrs b { min-width: 3.2em; text-align: center; font: 700 17px var(--font-mono); }
+.hrs button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 0; border-radius: 50%; border: 1px solid var(--line); font: 600 20px/1 var(--font-body); color: var(--fg); background-clip: content-box; }
+.hrs button:hover { border-color: var(--fg); } .hrs button:focus-visible { outline: 2px solid var(--spo2); outline-offset: 2px; } .hrs button:disabled { opacity: .3; cursor: default; }
+.vit { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 12px 0; margin: 0 -10px; }
+.vit > * { all: unset; box-sizing: border-box; padding: 0 10px; min-width: 0; }
 .vit button { cursor: pointer; } .vit button:focus-visible { outline: 2px solid var(--spo2); border-radius: 8px; }
 .vit span { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vit b { display: block; font: 700 clamp(22px, 6.4vw, 34px)/1.15 var(--font-mono); letter-spacing: -.03em; white-space: nowrap; }
@@ -508,7 +532,8 @@ html.focus .dock { margin-top: auto; }
 /* ---------- Lộ trình: các bài trên một đường kẻ ---------- */
 .rt-list { display: grid; }
 .rt-day { font: 600 13px var(--font-body); color: var(--muted); margin: 8px 0 6px 46px; }
-.rt-day.today { color: var(--fg); }
+.rt-day.today { color: var(--fg); } .rt-day small { font-weight: 400; font-size: 13px; margin-left: 8px; }
+.folds .rt-list { padding-top: 4px; }
 .rt-l { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 14px; }
 .rt-l::before { content: ""; position: absolute; left: 16px; top: 36px; bottom: 0; width: 2px; background: var(--line); }
 .rt-l.last::before { display: none; }
@@ -713,7 +738,7 @@ const S = {
   reader: null,            // trình đọc bài soạn
   graves: {},
   stats: { total: 0, wrong: 0, killed: 0, saved: 0, streak: 0, best: 0, lastDay: null },
-  loaded: { subjects: false },
+  loaded: { subjects: false, wait: 0 },   // wait: số gói còn đang tải (thẻ, truyện, chỗ đọc dở)
   tab: "home",
   subject: null,           // môn đang xem
   openLesson: null,
@@ -736,6 +761,7 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-
 const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 const daysUntil = (iso, now = new Date()) => Math.round((Date.parse(ymd(new Date(iso))) - Date.parse(ymd(now))) / DAY);
 const fmtDate = (iso) => new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const fmtTime = (iso) => new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const fmtShort = (ms) => new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }).format(new Date(ms));
 
 /* Làm sạch HTML thẻ Anki trước khi hiển thị: chỉ giữ thẻ định dạng, hình chỉ lấy từ media/ đi kèm trang. */
@@ -1155,7 +1181,8 @@ function cardChapter(id) {
       for (const [c, ids] of Object.entries(b.chCards || {})) { const k = hs.findIndex((x) => x.c === +c); if (k >= 0) for (const i of ids) cardChMap[i] ||= code + ":" + b.f + ":" + k; } } }
   return cardChMap[id];
 }
-const paceCard = (add, id, now = Date.now()) => { pace("cardT", now, (v) => [(v?.[0] || 0) + 1, (v?.[1] || 0) + add]);
+const pace1 = (field, ms, n = 1, now = Date.now()) => pace(field, now, (v) => [(v?.[0] || 0) + n, (v?.[1] || 0) + ms]);
+const paceCard = (add, id, long = false, now = Date.now()) => { pace1("cardT", add); if (long) pace1("longT", add);
   const key = id && cardChapter(id); if (key) { const m = { ...(S.stats.chAnki || {}) }, v = m[key] || [0, 0, 0]; m[key] = [v[0] + 1, v[1] + add, now]; S.stats.chAnki = m; } };
 const paceRead = (add, key, done, now = Date.now()) => pace("readT", now, (v) => { const o = { ms: 0, n: 0, ch: {}, ...(v || {}) }; o.ch = { ...o.ch };
   if (add) { o.ms += add; if (key) o.ch[key] = (o.ch[key] || 0) + add; } if (done) o.n++; return o; });
@@ -1257,7 +1284,8 @@ function render() {
   if (SUBVIEWS.includes(S.tab) && !inSubject() && S.loaded.subjects) S.tab = "home";
   const f = focusInfo();
   renderNav(f);
-  $("#app").innerHTML = (inSubject() && !f ? subjectBar() : "") + (VIEWS[S.tab] || VIEWS.home)();
+  shiftOn = true; shiftC = null;   // kế hoạch ngày chỉ tính một lần trong mỗi lần vẽ
+  try { $("#app").innerHTML = (inSubject() && !f ? subjectBar() : "") + (VIEWS[S.tab] || VIEWS.home)(); } finally { shiftOn = false; shiftC = null; }
   afterRender();
   saveRun();
 }
@@ -1360,6 +1388,10 @@ function resumeRun(slot) {
   S.subject = P.code; S.tab = P.caseRef ? "cases" : "practice";
   render(); window.scrollTo({ top: 0 });
 }
+/* Kế hoạch ngày cần đủ: thẻ, trạng thái từng câu của mọi môn sắp thi, chỗ đang đọc truyện, nhịp học. Chưa đủ mà tính thì số nhảy, nên chờ.
+   Đủ một lần là thôi chờ. Quá 10 giây (mất mạng) thì tính bằng phần đã có. */
+const loading = (p) => { S.loaded.wait++; return Promise.resolve(p).catch(() => {}).finally(() => { S.loaded.wait--; onData(); }); };
+const dayReady = () => S.loaded.day ||= S.loaded.subjects && S.packsLoaded && S.loaded.stats && S.loaded.decks && !S.loaded.wait && allExams().every((e) => e.done || Date.parse(e.at) < Date.now() || S.docs[e.code]);
 /* Dữ liệu đổi từ máy khác: chỉ vẽ lại các màn hình "đọc", không phá phiên đang làm hay ô đang gõ. */
 let pendingRender = false;
 function onData() {
@@ -1393,19 +1425,21 @@ const shaky = (q) => !isAnki(q) && (q.wrong > 0 || q.guess > 0) && !(q.card?.sta
 const firstOK = (q) => q.first != null ? !!q.first : !q.wrong;
 const fmtMin = (m) => { m = Math.round(m); return m < 60 ? `${m}p` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`; };
 const fmtP = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
-/* Nhịp thật 7 ngày có học gần nhất. card, ex: giây; ch: phút/chương. Chưa đủ số liệu thì lấy mức đo được ở môn Thần kinh. */
-function speeds() {
-  const last = (f) => Object.keys(S.stats[f] || {}).sort().slice(-7).map((k) => S.stats[f][k]);
+/* Nhịp thật 7 ngày có học gần nhất, không tính hôm nay để chỉ tiêu trong ngày đứng yên. ch: phút/chương; còn lại là giây: card (thẻ thường), long (thẻ tự luận), ex (câu đề), sl (slide), cs (câu trong ca). Chưa đủ số liệu thì lấy mức đo được ở các môn trước. */
+function speeds(now = Date.now()) {
+  const td = ymd(new Date(now)), days = (f) => Object.keys(S.stats[f] || {}).filter((k) => k < td).sort().slice(-7), last = (f) => days(f).map((k) => S.stats[f][k]);
   const rate = (rows, dflt, lo, hi) => { const n = sumBy(rows, (r) => r[0] || 0), ms = sumBy(rows, (r) => r[1] || 0); return n >= 30 ? clampN(ms / n / 1000, lo, hi) : dflt; };
   const rd = last("readT"), rn = sumBy(rd, (r) => r.n || 0), rms = sumBy(rd, (r) => r.ms || 0);
-  return { card: rate(last("cardT"), 17, 5, 60), ex: rate(last("exT"), 25, 8, 90), ch: rn >= 3 ? clampN(rms / rn / MIN, 2, 30) : 7 };
+  const short = days("cardT").map((k) => { const a = S.stats.cardT[k], b = S.stats.longT?.[k] || [0, 0]; return [a[0] - b[0], a[1] - b[1]]; });
+  return { card: rate(short, 17, 5, 60), long: rate(last("longT"), 45, 15, 180), ex: rate(last("exT"), 25, 8, 90), sl: rate(last("slT"), 40, 5, 150), cs: rate(last("csT"), 0, 10, 240), ch: rn >= 3 ? clampN(rms / rn / MIN, 2, 30) : 7 };
 }
-/* Số phút học mỗi ngày có học, 14 ngày gần nhất (không tính hôm nay). */
-function capacity(now = Date.now()) {
-  const v = [];
-  for (let i = 1; i <= 14; i++) { const m = sumBy(Object.values(dayStudy(S.stats.studyMs?.[ymd(new Date(now - i * DAY))])), (x) => x) / MIN; if (m >= 10) v.push(m); }
-  return v.length >= 3 ? sumBy(v, (x) => x) / v.length : 120;
-}
+/* Thẻ tự luận (mặt sau dài hơn 300 chữ cái): đọc và viết dàn ý lâu hơn thẻ thường nên đo giờ riêng. */
+const longC = {};
+const isLong = (q) => longC[q.id] ??= String(q.back || "").replace(/<[^>]+>|&#?\w+;/g, " ").replace(/\s+/g, " ").length > 300;
+/* Số phút học mỗi ngày có học (từ 10 phút), n ngày gần nhất, không tính hôm nay. */
+const studyDays = (n, now) => { const v = []; for (let i = 1; i <= n; i++) { const m = sumBy(Object.values(dayStudy(S.stats.studyMs?.[ymd(new Date(now - i * DAY))])), (x) => x) / MIN; if (m >= 10) v.push(m); } return v; };
+const avgOf = (v, k = 3, dflt = 120) => v.length >= k ? sumBy(v, (x) => x) / v.length : dflt;
+const capacity = (now = Date.now()) => avgOf(studyDays(14, now));
 const accuracy = (list, base = .65, k = 10) => { const s = list.filter((q) => q.seen); return (base * k + s.filter(firstOK).length) / (k + s.length); };
 /* Tỉ lệ một đề mới ra lại câu cũ. subjects/<mã>.reuse do Claude đo lúc nhập đề (tools/reuse.js); chưa có thì suy từ số câu lặp. */
 function reuse(code, exams) {
@@ -1435,52 +1469,191 @@ function forecast(code, P = routePlan(code)) {
   const best = rows.flatMap((x) => x.moves).filter((m) => m.gain >= .02 && m.min >= 1).sort((a, b) => b.gain / b.min - a.gain / a.min).slice(0, 3);
   return { score: clampN(10 * sumBy(rows, (x) => x.w * x.p) / W + cal, 0, 10), pm: seen >= 100 ? .7 : seen ? 1 : 1.5, r, A: A0, rows, best };
 }
-/* Bài đã học (đọc truyện xong hoặc đã qua nửa số thẻ): chỉ những bài này mới góp câu vào đề cũ mỗi ngày. */
-const learned = (l) => { const s = (k) => l.steps.find((x) => x.k === k), rd = s("read") || s("notes"), an = s("anki"), half = an && an.done / an.n >= .5; return rd ? rd.done >= rd.n || !!half : an ? half : true; };
+/* Bước đọc của một bài: truyện, không có thì slide, không có nữa thì bài soạn. */
+const readStep = (l) => l.steps.find((x) => x.k === "read" || x.k === "slide" || x.k === "notes");
+/* Bài đã học (đọc xong hoặc đã qua nửa số thẻ): chỉ những bài này mới góp câu vào đề cũ mỗi ngày. */
+const learned = (l) => { const rd = readStep(l), an = l.steps.find((x) => x.k === "anki"), half = an && an.done / an.n >= .5; return rd ? rd.done >= rd.n || !!half : an ? half : true; };
 /* Chủ đề chỉ có câu đề, không có truyện hay thẻ (ngoài lịch giảng): làm được bất cứ lúc nào nhưng xếp sau bài trong lịch. */
-const exOnly = (l) => !l.steps.some((x) => x.k === "read" || x.k === "notes" || x.k === "anki");
-/* Việc hôm nay của một môn. Chỉ tiêu tính từ số còn lại lúc đầu ngày nên làm xong không bị dời đích. */
-function dayPlan(code, now = new Date()) {
-  const P = routePlan(code, now); if (!P) return null;
-  const v = speeds(), d = P.daysLeft, wd = d == null ? 14 : Math.max(1, d), t0 = P.t0, final = d != null && d <= 2;
-  const since = (l) => l.filter((q) => q.firstSeenAt >= t0).length, ankiAll = qs(code).filter(isAnki), cards = ankiTracked(code) ? ankiAll : [];
-  const rest = wd > 9 ? 4 : wd > 5 ? 3 : wd > 2 ? 1 : 0;          // truyện + thẻ mới xong trước thi ngần này ngày
-  const learnDays = Math.max(1, wd - rest), exDays = Math.max(1, wd - (wd > 2 ? 1 : 0));
-  const chs = stDebtChapters(code), chLeft = chs.filter((c) => !c.at).length, chNow = chs.filter((c) => c.at >= t0).length;
-  const nts = P.lessons.filter((l) => l.steps.some((x) => x.k === "notes")), ntAt = (l) => rtReadMark(code, l.id), ntLeft = nts.filter((l) => !ntAt(l)).length;
-  const cNew = cards.filter((q) => !q.seen).length, cNow = since(cards), cDue = P.ankiDue.length;
-  const exNew = P.exams.filter((q) => !q.seen), exNow = since(P.exams), okL = new Set(P.lessons.filter((l) => final || learned(l)).map((l) => l.id));
-  const coreL = new Set(P.lessons.filter((l) => !exOnly(l) && (final || learned(l))).map((l) => l.id)), hasCore = P.lessons.some((l) => !exOnly(l)), exCore = !hasCore || exNew.some((q) => coreL.has(q.lesson));
-  const exReady = exNew.filter((q) => final || okL.has(q.lesson)).length;
-  const lt = P.lessons.flatMap((l) => l.items.filter((q) => q.id && l.lt?.has(q.id))), ltNew = lt.filter((q) => !q.seen), ltNow = since(lt), ltReady = ltNew.length;
-  const rev = qsAll(code).filter((q) => (!isAnki(q) || isRel(q)) && q.card?.last >= t0 && !(q.firstSeenAt >= t0)).length;
-  const A = accuracy(P.exams, .65, 20), sh = P.exams.filter(shaky).length;
-  const items = [], add = (k, icon, label, unit, done, left, quota, per, act, sub = "") => { const n = Math.min(quota, done + left); if (n > 0) items.push({ k, icon, label, unit, done: Math.min(done, n), n, left: Math.max(0, n - done), min: Math.max(0, n - done) * per, ok: done >= n, act, sub }); };
-  const q = (left, done, days) => Math.ceil((left + done) / days), at = `data-code="${code}"`;
-  const A_ex = () => add("exam", "📝", "Đề cũ", "câu", exNow, final ? exReady : exNew.length, final ? exNow + exReady : q(exNew.length, exNow, exDays), (2 - A) * v.ex / 60, `data-act="day-exam" ${at}`, final ? "" : exCore ? "các bài đã học" : "đọc xong bài nào làm đề bài đó");
-  const A_th = () => add("thap", "🕯️", "Thắp nhang", "câu", rev, P.thap.length, rev + P.thap.length, v.ex / 60, `data-act="rt-thap" ${at}`);
-  A_th();
-  if (final) A_ex();
-  { const l = P.reading || P.left.find((x) => x.steps.some((y) => y.k === "read" && y.done < y.n));
-    if (chs.length) add("read", "📖", "Truyện", "chương", chNow, chLeft, final && !P.reading ? chNow : q(chLeft, chNow, learnDays), v.ch, l ? `data-act="rt-go" ${at} data-l="${l.id}" data-k="read"` : "", l ? `Bài ${l.no}, ${l.name}, cả bộ xong ${chs.length - chLeft}/${chs.length} chương` : ""); }
-  { const nl = nts.find((l) => !ntAt(l)), nn = nts.filter((l) => ntAt(l) >= t0).length;   // bài chưa có truyện thì đọc bài soạn
-    if (nts.length) add("notes", "📖", "Bài soạn", "bài", nn, ntLeft, final ? nn : q(ntLeft, nn, learnDays), 12, nl ? `data-act="rt-go" ${at} data-l="${nl.id}" data-k="notes"` : "", nl ? `Bài ${nl.no}, ${nl.name}` : ""); }
-  add("anki", "🃏", "Thẻ Anki", "thẻ", cNow, cNew + cDue, (final ? cNow : q(cNew, cNow, learnDays)) + cDue, v.card * 1.4 / 60, `data-act="deck" ${at} data-id=""`, cDue ? `${cDue} đến hạn` : "");
-  if (!final) A_ex();
-  if (lt.length && !final) add("lt", "✍️", "Trắc nghiệm LT", "câu", ltNow, ltReady, Math.min(40, q(ltNew.length, ltNow, wd)), v.ex / 60, `data-act="day-lt" ${at}`, "các bài đã học, hụt giờ thì bỏ");
-  if (final && P.exams.length >= 40) items.push({ k: "mock", icon: "⏱️", label: "Thi thử", unit: "đề", done: 0, n: 1, left: 1, min: 45, ok: !!mockToday(code), act: `data-act="sub-of" ${at} data-id="mock"`, sub: "như thi thật" });
-  if (final && sh) items.push({ k: "sheet", icon: "📄", label: "Tờ ruột", unit: "", done: 0, n: 1, left: 1, min: 15, ok: false, act: `data-act="sheet" ${at}`, sub: `${sh} câu chưa vững` });
-  const must = chLeft * v.ch + ntLeft * 12 + (cNew * 2.5 + cDue) * v.card / 60 + exNew.length * (2 - A) * v.ex / 60 + sh * v.ex / 60;
-  const get = (k) => items.find((x) => x.k === k && !x.ok), e = get("exam");
-  const next = final ? get("thap") || e || get("mock") || get("sheet") || get("anki") : (e && exCore && e.done < Math.min(20, e.n) && e) || get("thap") || get("read") || get("notes") || get("anki") || e || get("lt") || null;
-  return { code, P, d, wd, items, next, final, must, need: must / Math.max(1, exDays), cap: capacity(+now), mins: sumBy(items, (x) => x.ok ? 0 : x.min), total: P.lessons.length + P.exams.length, chs: chs.length, cards: ankiAll.length, newLeft: final ? 0 : Math.max(0, q(cNew, cNow, learnDays) - cNow) };
+const exOnly = (l) => !readStep(l) && !l.steps.some((x) => x.k === "anki");
+/* @plan:start: chia giờ trong ngày cho các môn sắp thi. Chỉ tính số, không đụng kho; tests/ke-hoach.test.ts chạy đúng đoạn này.
+   Các môn xếp theo ngày thi. d: số ngày tới ngày thi; must: số phút còn phải học; low, high: mức tối thiểu và mức tối đa còn có ích của hôm nay. */
+const planSum = (a) => a.reduce((t, x) => t + x, 0);
+/* Ngày thứ t (0 là hôm nay) môn i được mấy phần: hôm trước ngày thi môn khác thì nhường hết, đúng ngày thi môn khác còn nửa ngày, hai môn thi cùng ngày thì chia đôi. */
+const planDay = (ds, i, t) => ds.reduce((f, x, j) => j === i ? f : t === x ? Math.min(f, .5) : t === x - 1 && x <= ds[i] ? Math.min(f, x === ds[i] ? .5 : 0) : f, 1);
+const planDays = (ds, i) => { let n = 0; for (let t = 0; t < ds[i]; t++) n += planDay(ds, i, t); return Math.max(.5, n); };
+/* Mỗi ngày cần bao nhiêu phút mới kịp mọi môn: dồn việc tới từng mốc thi, lấy mốc căng nhất. k: số môn nằm trong mốc đó. */
+function planNeed(subs) {
+  let sum = 0, need = 0, k = 0;
+  subs.forEach((s, i) => { sum += s.must; const v = sum / Math.max(.5, s.d - .5 * subs.filter((x, j) => j < i && x.d < s.d).length); if (v > need) { need = v; k = i + 1; } });
+  return { need, k };
 }
-/* Nhịp trên monitor = số giờ cần mỗi ngày so với số giờ học thật. */
-function rhythm(D) {
-  if (!D?.total) return ["flat", "Đường thẳng", "chưa có bài, chưa có đề để học."];
-  if (D.must < 5) return ["sinus", "Nhịp xoang", "đã làm hết, chỉ còn ôn."];
-  const r = D.need / D.cap, t = `cần ${fmtMin(D.need)} mỗi ngày, gần đây bạn học ${fmtMin(D.cap)}.`;
-  return D.d == null ? ["sinus", "Nhịp xoang", "chưa có lịch thi nên chưa tính được nhịp."] : r <= 1.05 ? ["sinus", "Nhịp xoang", "kịp, " + t] : r <= 1.9 ? ["tachy", "Nhịp nhanh", t] : ["vf", "Rung thất", t + " Không đủ giờ thì bỏ LT và ca trước."];
+/* Chia T phút cho các phần: chưa đủ mức tối thiểu thì cắt đều, dư thì nới dần tới mức tối đa, dư nữa thì nhân đều lên. */
+function planMix(T, lo, hi) {
+  const K = Object.keys(lo), a = planSum(K.map((k) => lo[k])), b = planSum(K.map((k) => hi[k])), g = Math.min(1, (T - a) / Math.max(1e-9, b - a));
+  return Object.fromEntries(K.map((k) => [k, T <= a ? (a ? lo[k] * T / a : 0) : T > b && b ? hi[k] * T / b : lo[k] + (hi[k] - lo[k]) * g]));
+}
+/* Chia B phút: môn thi trong hôm nay lấy tối đa một nửa (không còn môn nào khác thì lấy hết), môn thi mai lấy trước phần còn lại, dư từ 30 phút thì các môn sau chia theo khối lượng. */
+function planSplit(subs, B) {
+  const now = subs.filter((s) => s.d <= 0).length, half = !now ? 0 : now === subs.length ? B : B / 2; let rest = B - half;
+  const T = subs.map((s) => { if (s.d <= 0) return Math.min(s.high, half / now, s.cap ?? Infinity); if (s.d > 1) return 0; const x = Math.min(s.high, rest); rest -= x; return x; });
+  const far = subs.map((s, i) => i).filter((i) => subs[i].d > 1), by = (k) => Object.fromEntries(far.map((i) => [i, subs[i][k]]));
+  if (far.length && rest >= 30) Object.entries(planMix(rest, by("low"), by("high"))).forEach(([i, x]) => { T[i] = x; });
+  return T;
+}
+/* Bài của hôm nay: lấy trọn từng bài theo thứ tự, bài nào vượt quá nửa thì để mai. Bài đầu dài hơn 1,5 lần phần giờ thì chỉ lấy một phần (part < 1). Bài đã xong trong ngày luôn được tính. */
+function planLessons(list, target) {
+  const ids = []; let sum = 0;
+  if (target > 0 || list[0]?.fin) for (const l of list) { if (ids.length && !l.fin && sum + l.min / 2 > target) break; ids.push(l.id); sum += l.min; }
+  const part = ids.length === 1 && !list[0].fin && list[0].min > 1.5 * target ? Math.max(.1, target / list[0].min) : 1;
+  return { ids, part, min: sum * part };
+}
+/* Xếp tiếp các bài còn lại vào những ngày sau. w[t]: ngày t học được mấy phần so với hôm nay. Bài nào không kịp trước ngày thi thì không có trong kết quả; dư chưa tới một phần ba ngày thì nhét luôn vào ngày cuối còn học được. */
+function planSpread(list, target, w) {
+  const out = {}; let k = 0, last = 0;
+  w.forEach((f, t) => { const cap = target * f; if (!(cap > 0)) return; last = t; let sum = 0; while (k < list.length && (!sum || sum + list[k].min / 2 <= cap)) { out[list[k].id] = t; sum += list[k].min || 1; k++; } });
+  if (last && planSum(list.slice(k).map((x) => x.min)) <= target * .35) for (const x of list.slice(k)) out[x.id] = last;
+  return out;
+}
+/* @plan:end */
+/* Thẻ đã ôn xong trong ngày (không còn ở bước hẹn vài phút). */
+const settled = (q, t0) => q.card?.last >= t0 && !/learning/.test(q.card.state);
+/* Khối lượng của một môn tính từ ĐẦU NGÀY: phần làm trong hôm nay vẫn nằm trong đó, nên học tới đâu số còn lại giảm tới đó, đích không dời. */
+function subjWork(code, now = new Date()) {
+  const P = routePlan(code, now); if (!P) return null;
+  const v = speeds(+now), { t0, essay } = P, d = P.daysLeft, final = d != null && d <= 2, fresh = (q) => !q.seen || q.firstSeenAt >= t0, ok = (q) => settled(q, t0);
+  const sec = (q) => (isLong(q) ? v.long : v.card) / 60, unit = { read: v.ch, slide: v.sl / 60, notes: 12 };
+  const cards = ankiTracked(code) ? qs(code).filter(isAnki) : [], ids = new Set(P.lessons.map((l) => l.id)), nwBy = {};
+  for (const q of cards) if (fresh(q)) (nwBy[ids.has(q.lesson) ? q.lesson : ""] ||= []).push(q);
+  const one = (l) => {
+    const rd = readStep(l), nw = (nwBy[l.id] || []).sort((a, b) => (a.n || 0) - (b.n || 0));
+    const cs = essay ? (S.cases[code]?.[l.id] || []).map((c) => c.qs.map((x) => S.questions[code]?.[x.id]).filter((q) => q && fresh(q))).filter((c) => c.length) : [];
+    const x = { id: l.id, no: l.no, name: l.name, extra: !!l.extra, rk: rd?.k, per: unit[rd?.k] || 0, rd: rd ? rd.n - rd.done + rd.now : 0, rdNow: rd?.now || 0, nw, nwNow: nw.filter(ok).length, cs, csNow: cs.filter((c) => c.every((q) => q.seen)).length };
+    x.m = { rd: x.rd * x.per, an: sumBy(nw, sec) * 1.4, cs: sumBy(cs.flat(), (q) => v.cs || (q.options?.length ? v.ex * 1.5 : 75)) / 60 };
+    x.bit = !l.id || (!x.rd && !cs.length && nw.length <= .4 * (l.steps.find((y) => y.k === "anki")?.n || 0));   // bài đã học từ trước, chỉ sót ít thẻ: ôn nốt, không đếm là một bài
+    x.min = x.m.rd + x.m.an + x.m.cs; x.fin = x.rdNow >= x.rd && x.nwNow >= nw.length && x.csNow >= cs.length;
+    x.rank = x.fin ? 0 : x.rdNow || nw.some((q) => q.seen) || cs.some((c) => c.some((q) => q.seen)) ? 1 : P.reading?.id === l.id ? 2 : x.extra || !l.id ? 4 : 3;
+    return x;
+  };
+  /* Bài còn phải học: bài học trong hôm nay trước, bài đang đọc dở, rồi theo thứ tự lịch giảng. */
+  const les = [...P.lessons, ...(nwBy[""] ? [{ id: "", no: "", name: "Thẻ chưa xếp bài", steps: [] }] : [])].map(one).filter((x) => x.min > 0).sort((a, b) => a.rank - b.rank);
+  const due = cards.filter((q) => q.seen && !(q.firstSeenAt >= t0) && q.card && q.card.state !== "suspended" && (q.card.due < t0 + DAY || q.card.last >= t0));
+  const core = new Set(P.lessons.filter((l) => !l.extra && !exOnly(l)).map((l) => l.id)), exF = P.exams.filter(fresh), exC = exF.filter((q) => core.has(q.lesson)), exIn = exC.length ? exC : exF;
+  const ltF = P.lessons.flatMap((l) => l.items.filter((q) => l.lt.has(q.id) && fresh(q))), sh = P.exams.filter(shaky);
+  const nhang = qsAll(code).filter((q) => (!isAnki(q) || isRel(q)) && q.card?.last >= t0 && !(q.firstSeenAt >= t0)).length;
+  const exPer = essay ? 2.5 : (2 - accuracy(P.exams.filter((q) => !fresh(q)), .65, 20)) * v.ex / 60;   // đề tự luận: nghĩ, viết rồi so đáp án mẫu
+  const m = { learn: sumBy(les, (x) => x.min), due: sumBy(due, sec), exIn: exIn.length * exPer, ex: exF.length * exPer, nhang: (nhang + P.thap.length) * v.ex / 60 };
+  return { code, P, v, d, essay, final, les, due, dueNow: due.filter(ok).length, core, exF, ltF, sh, nhang, exPer, m, cap: P.examAt ? (P.examAt - t0) / MIN - 300 : undefined, total: P.lessons.length + P.exams.length,
+    must: m.learn + m.due + m.exIn + m.nhang + sumBy(les.flatMap((x) => x.nw), sec) * 1.1 + sh.filter((q) => !fresh(q)).length * v.ex / 60 };
+}
+/* Mức tối thiểu (học đều mỗi ngày thì vừa hết) và mức thoải mái (xong sớm để ôn lại, chậm nhất là trong 14 ngày; trả hết thẻ đến hạn, thêm câu ngoài lịch và LT) của hôm nay.
+   Môn trắc nghiệm: bài mới phải xong trước hai ngày cuối, hai ngày đó dành cho đề cũ. Môn tự luận học bài tới ngày cuối. */
+function workRange(W, days) {
+  const a = Math.max(1, days), { m } = W, n = W.essay ? a : Math.max(1, a - 1.7), ex = Math.max(Math.min(m.exIn, 20 * W.exPer), (m.exIn - .8 * W.must / a) / Math.max(1, a - 1));
+  W.days = days;
+  W.lo = { learn: m.learn / n, due: m.due / Math.min(3, a), exam: ex, lt: 0 };
+  W.hi = { learn: m.learn / clampN(n * .6, 1, 14), due: m.due, exam: W.final ? m.ex : Math.max(ex, m.ex / clampN(a - 1, 1, 14)), lt: W.final ? 0 : Math.min(40, W.ltF.length / a) * W.v.ex / 60 };
+  W.mock = W.final && !W.essay && W.d > 0 && W.P.exams.length >= 40; W.sheet = W.final && !W.essay && W.sh.length > 0;
+  W.fix = m.nhang + (W.mock ? 45 : 0) + (W.sheet ? 15 : 0);
+  W.low = W.fix + sumBy(Object.values(W.lo), (x) => x); W.high = W.fix + sumBy(Object.values(W.hi), (x) => x);
+  return W;
+}
+const RD_ITEM = { read: ["📖", "Truyện", "chương"], slide: ["🖼️", "Slide", "slide"], notes: ["📖", "Bài soạn", "bài"] };
+const lesTag = (x) => `${x.no ? `Bài ${x.no}, ` : ""}${x.name}`;   // dùng trong một dòng chữ
+/* T phút của một môn đổi ra việc cụ thể: học mấy bài, mấy chương hoặc slide, mấy thẻ, mấy câu. */
+function dayOf(W, T) {
+  const { code, P, v, d, essay, final, m } = W, t0 = P.t0, at = `data-code="${code}"`, items = [];
+  const D = { code, P, W, T, d, essay, final, must: W.must, need: W.must / Math.max(1, W.days), total: W.total, items, les: [], main: [], learnM: 0, dueLeft: 0, newLeft: 0, deck: { due: [], nw: [] }, next: null, mins: 0, pct: 0, idle: W.high < 1, off: T < 1 && W.high >= 1 };
+  if (T < 1) return D;
+  const add = (k, icon, label, unit, done, left, per, act, sub = "", min = left * per) => { if (done + left > 0) items.push({ k, icon, label, unit, done, left, n: done + left, per, min, ok: left <= 0, act, sub }); };
+  const R = Math.max(T * .4, T - W.fix); let q;
+  if (final && !essay) {   // sát ngày thi: phần lớn cho đề cũ, rồi thẻ đến hạn; còn bài chưa học thì hôm trước nữa vẫn đọc thêm một ít
+    const le = d === 2 ? Math.min(m.learn, R * .2) : 0, ex = Math.min(m.ex, R * (le ? .6 : .7)), due = Math.min(m.due, R * (le ? .2 : .3)), ex2 = Math.min(m.ex, R - le - due);
+    q = { learn: le, exam: Math.max(ex, ex2), due: Math.min(m.due, Math.max(due, R - le - Math.max(ex, ex2))), lt: 0 };
+  } else {
+    q = planMix(R, W.lo, W.hi);
+    const up = essay ? 0 : Math.min(m.exIn, R * .3) - q.exam, o = q.learn + q.due;   // ngày nào cũng dành ít nhất 30% cho đề cũ, đừng để dồn tới sát ngày thi
+    if (up > 0 && o > up) { q.exam += up; q.learn -= up * q.learn / o; q.due -= up * q.due / o; }
+  }
+  /* Bài của hôm nay */
+  const pl = planLessons(W.les, q.learn); D.learnM = q.learn;
+  for (const id of pl.ids) { const x = W.les.find((y) => y.id === id); let rd = x.rd, an = x.nw.length, cs = x.cs.length;
+    if (pl.part < 1) { let g = q.learn; const take = (n, min) => { const k = n ? Math.min(n, Math.round(g / (min / n))) : 0; g = Math.max(0, g - k * min / (n || 1)); return k; };   // bài quá dài: đọc trước, rồi thẻ, rồi ca, tới đâu hết giờ thì dừng
+      rd = take(x.rd, x.m.rd); an = rd < x.rd ? 0 : take(x.nw.length, x.m.an); cs = an < x.nw.length || rd < x.rd ? 0 : take(x.cs.length, x.m.cs);
+      if (!(rd + an + cs)) { if (x.rd) rd = 1; else if (x.nw.length) an = Math.min(10, x.nw.length); else cs = 1; } }
+    const y = { ...x, part: pl.part < 1, rdLeft: Math.max(0, rd - x.rdNow), anLeft: Math.max(0, an - x.nwNow), csLeft: Math.max(0, cs - x.csNow) };
+    y.fin = !(y.rdLeft + y.anLeft + y.csLeft); D.les.push(y); }
+  D.main = D.les.filter((x) => !x.bit);
+  const go = (x, k) => `data-act="rt-go" ${at} data-l="${esc(x.id)}" data-k="${k}"`;
+  add("thap", "🕯️", "Thắp nhang", "câu", W.nhang, P.thap.length, v.ex / 60, `data-act="rt-thap" ${at}`);
+  for (const k in RD_ITEM) { const L = D.les.filter((x) => x.rk === k), f = L.find((x) => x.rdLeft); if (L.length) add(k, ...RD_ITEM[k], sumBy(L, (x) => x.rdNow), sumBy(L, (x) => x.rdLeft), L[0].per, f ? go(f, k) : "", f ? lesTag(f) : ""); }
+  /* Thẻ: đến hạn theo chỉ tiêu (đang học dở trước, rồi thẻ hay thi, rồi thẻ quá hạn lâu) và thẻ mới của các bài hôm nay đã đọc xong. */
+  const nDue = W.due.length, dueQ = m.due ? Math.min(nDue, Math.round(nDue * q.due / m.due)) : 0, duePer = nDue ? m.due / nDue : 0, lrn = (c) => /learning/.test(c.card.state) ? 0 : 1;
+  D.dueLeft = Math.max(0, dueQ - W.dueNow); D.newLeft = sumBy(D.les, (x) => x.anLeft);
+  { const due = W.due.filter((c) => !settled(c, t0)).sort((a, b) => lrn(a) - lrn(b) || (b.prio || 0) - (a.prio || 0) || a.card.due - b.card.due).slice(0, D.dueLeft), ready = D.les.filter((x) => !x.rdLeft);
+    D.deck = { due, nw: (ready.some((x) => x.anLeft) || due.length ? ready : D.les).flatMap((x) => x.nw.filter((c) => !settled(c, t0)).slice(0, x.anLeft)) }; }
+  add("anki", "🃏", "Thẻ Anki", "thẻ", W.dueNow + sumBy(D.les, (x) => x.nwNow), D.dueLeft + D.newLeft, v.card / 60, `data-act="deck" ${at} data-id=""`, [D.dueLeft && `${D.dueLeft} đến hạn`, D.newLeft && `${D.newLeft} mới`].filter(Boolean).join(", "), D.dueLeft * duePer + sumBy(D.les, (x) => x.nw.length ? x.anLeft * x.m.an / x.nw.length : 0));
+  if (essay) { const L = D.les.filter((x) => x.cs.length), f = L.find((x) => x.csLeft); if (L.length) add("case", "🩺", "Ca tình huống", "ca", sumBy(L, (x) => x.csNow), sumBy(L, (x) => x.csLeft), sumBy(L, (x) => x.m.cs) / sumBy(L, (x) => x.cs.length), f ? go(f, "case") : "", f ? lesTag(f) : ""); }
+  /* Đề cũ và LT: chỉ lấy câu của bài đã học và bài hôm nay (sát ngày thi thì mọi bài). Bài lấy trọn nên phần giờ lệch ra thì đề cũ bù. */
+  const okL = new Set([...P.lessons.filter((l) => final || learned(l)).map((l) => l.id), ...D.les.map((x) => x.id)]), nowOf = (L) => L.filter((c) => c.firstSeenAt >= t0).length;
+  if (q.exam > 0) { const pool = W.exF.filter((c) => final || okL.has(c.lesson) || !W.core.has(c.lesson)).length, n0 = clampN(q.exam + q.learn - pl.min + q.due - dueQ * duePer, q.exam * .6, q.exam * 1.4) / W.exPer, n = Math.min(pool, n0 > 20 ? Math.round(n0 / 5) * 5 : Math.ceil(n0)), dn = nowOf(W.exF);
+    add("exam", "📝", "Đề cũ", "câu", dn, Math.max(0, n - dn), W.exPer, `data-act="day-exam" ${at}`, final ? "" : "các bài đã học"); }
+  { const n = Math.min(40, Math.round(q.lt / (v.ex / 60)), W.ltF.filter((c) => okL.has(c.lesson)).length), dn = nowOf(W.ltF); if (n >= 5) add("lt", "✍️", "Trắc nghiệm LT", "câu", dn, Math.max(0, n - dn), v.ex / 60, `data-act="day-lt" ${at}`, "các bài đã học"); }
+  if (W.mock) { const x = !!mockToday(code); add("mock", "⏱️", "Thi thử", "đề", +x, +!x, 45, `data-act="sub-of" ${at} data-id="mock"`, "như thi thật"); }
+  if (W.sheet) { const x = sheetToday(code); add("sheet", "📄", "Tờ ruột", "tờ", +x, +!x, 15, `data-act="sheet" ${at}`, `${W.sh.length} câu chưa vững`); }
+  D.mins = sumBy(items, (x) => x.ok ? 0 : x.min); D.pct = items.length ? 1 - D.mins / Math.max(1e-9, D.mins + sumBy(items, (x) => x.done * x.per)) : 0;
+  /* Việc kế tiếp */
+  const get = (k) => items.find((x) => x.k === k && !x.ok), e = get("exam"), rd = get("read") || get("slide") || get("notes"), an = get("anki");
+  if (essay) {   // môn tự luận đi trọn từng bài: slide, thẻ, ca, rồi mới sang bài sau
+    const l = D.les.find((x) => !x.fin), c = l && (l.rdLeft ? [l.rk, l.rdLeft, l.per] : l.anLeft ? ["anki", l.anLeft, l.m.an / l.nw.length] : ["case", l.csLeft, l.m.cs / l.cs.length]), b = c && items.find((x) => x.k === c[0]);
+    D.next = get("thap") || (D.dueLeft ? { ...an, left: D.dueLeft, min: D.dueLeft * duePer, sub: "đến hạn", only: "due" } : null) || (b ? { ...b, left: c[1], min: c[1] * c[2], act: go(l, c[0]), sub: lesTag(l) } : null) || e || null;
+  } else {
+    const early = e && e.done < Math.min(20, e.n) && W.exF.some((c) => !c.seen && (!W.core.size || (W.core.has(c.lesson) && okL.has(c.lesson) && learned(P.lessons.find((l) => l.id === c.lesson)))));   // mỗi ngày mở đầu bằng 20 câu đề của bài đã học
+    D.next = final ? get("thap") || e || get("mock") || get("sheet") || rd || an || null : (early && e) || get("thap") || rd || an || e || get("lt") || null;
+  }
+  return D;
+}
+/* Lịch hôm nay của MỌI môn sắp thi, chia từ cùng một quỹ giờ. Môn thi trong 10 ngày tới, môn gần nhất và môn nào để trễ là không kịp thì học từ hôm nay; còn lại nằm ở hàng chờ.
+   Quỹ giờ tự tính = số giờ cần mỗi ngày, không thấp hơn mức học thường ngày, không cao hơn 5 ngày học nhiều nhất trong 3 tuần, không dư quá mức thoải mái; người học chỉnh bằng nút cộng trừ (chỉ cho hôm đó). */
+let shiftOn = false, shiftC = null;
+function dayShift(at) {
+  if (!at && shiftOn && shiftC) return shiftC;
+  const now = at || new Date(), day = ymd(now), t0 = Date.parse(day) - 7 * 3600e3, ex = allExams().filter((e) => !e.done), got = new Set();
+  const up = ex.filter((e) => Date.parse(e.at) > +now && !got.has(e.code) && got.add(e.code)), all = up.map((e) => ({ e, W: subjWork(e.code, now) })), has = all.filter((x) => x.W.total), ds = has.map((x) => x.W.d);
+  has.forEach((x, i) => workRange(x.W, planDays(ds, i)));
+  const { need, k } = planNeed(has.map((x) => x.W)), near = has.filter((x, i) => !i || x.W.d <= 10);
+  const gap = (c) => { for (let i = 1; i <= 7; i++) if (S.stats.studyMs?.[ymd(new Date(+now - i * DAY))]?.[c]) return i; return 8; };
+  const far = has.filter((x, i) => i < k && !near.includes(x)).map((x) => [x, x.W.low * gap(x.e.code)]).sort((a, b) => b[1] - a[1]).slice(0, Math.max(0, 3 - near.length)).map((x) => x[0]);   // quá 3 môn thì xoay vòng môn thi xa, môn lâu chưa đụng trước
+  const act = has.filter((x) => near.includes(x) || far.includes(x)), pend = has.some((x) => x.W.d <= 0) && act.some((x) => x.W.d > 0), took = !pend && allExams().some((e) => Date.parse(e.at) >= t0 && Date.parse(e.at) <= +now), cap = capacity(+now), less = took || (act.length && act.every((x) => x.W.d <= 0)) ? .5 : 1;   // pend: lát nữa thi, xong còn môn khác; took: hôm nay thi rồi
+  const high = sumBy(act, (x) => x.W.high) * (pend ? 2 : 1), auto = Math.max(30, Math.round(Math.min(clampN(need, cap, Math.max(cap, avgOf(studyDays(21, +now).sort((a, b) => b - a).slice(0, 5)))) * less, high + 14) / 30) * 30), h = S.stats.hrs, B = h?.d === day ? Math.max(30, h.half && took ? h.m / 2 : h.m) : auto;
+  const T = planSplit(act.map((x) => x.W), B), subs = act.map((x, i) => Object.assign(dayOf(x.W, T[i]), { e: x.e }));
+  /* Môn ở hàng chờ: bắt đầu từ ngày nào, mỗi ngày khoảng bao lâu. */
+  const wait = has.filter((x) => !act.includes(x)).map((x) => { const from = Math.max(1, x.W.d - Math.max(10, Math.ceil(x.W.must / B))); return { e: x.e, at: t0 + from * DAY, per: x.W.must / Math.max(1, x.W.d - from) }; });
+  const R = { B, full: B / less, auto, need, k, cap, pend, max: sumBy(act, (x) => x.W.must + x.W.fix) * (pend ? 2 : 1), sum: sumBy(T, (x) => x), must: sumBy(has, (x) => x.W.must), subs, by: Object.fromEntries(subs.map((D) => [D.code, D])), wait, empty: all.filter((x) => !x.W.total).map((x) => x.e), up, ds: Object.fromEntries(has.map((x, i) => [x.e.code, i])), dl: ds, t0 };
+  if (!at && shiftOn) shiftC = R;
+  return R;
+}
+/* Kế hoạch hôm nay của một môn. Môn chưa vào ca trực (chưa có lịch thi, còn ở hàng chờ) thì tính riêng theo mức học thường ngày. */
+function dayPlan(code, at) {
+  const D = dayShift(at).by[code]; if (D) return D;
+  const now = at || new Date(), W = subjWork(code, now); if (!W) return null;
+  workRange(W, W.d == null ? 14 : Math.max(.5, W.d));
+  return dayOf(W, planSplit([{ ...W, d: W.d ?? 14 }], capacity(+now))[0]);
+}
+/* Các bài còn lại rơi vào ngày nào: {id bài: số ngày nữa}. Bài không có trong đó là không kịp trước ngày thi với nhịp hôm nay. Môn nào thi xong thì giờ của nó chia cho các môn còn lại. */
+function daySlots(D) {
+  const W = D.W; if (W.d == null) return null;
+  const R = dayShift(), on = R.by[D.code], i = on ? R.ds[D.code] : 0, ds = on ? R.dl : [W.d], today = new Set(D.les.map((x) => x.id)), w = [0];
+  const share = (t) => on ? W.low / sumBy(R.subs.filter((x) => x === D || (x.d > t && planDay(ds, R.ds[x.code], t) > 0)), (x) => x.W.low) : 1, frac = D.T > 0 ? D.learnM / D.T : W.lo.learn / (W.low || 1);
+  for (let t = 1; t < W.d; t++) w[t] = planDay(ds, i, t) * share(t) * (W.essay ? 1 : W.d - t === 1 ? 0 : W.d - t === 2 ? .3 : 1);
+  return planSpread(W.les.filter((x) => !today.has(x.id)), (on ? R.full : D.T) * frac, w);
+}
+/* Nhịp trên monitor = số giờ cần mỗi ngày để kịp mọi môn, so với số giờ xếp cho hôm nay. */
+function rhythm(R) {
+  if (!R.subs.length) return ["flat", "Đường thẳng", "chưa có bài, chưa có đề để học."];
+  if (R.must < 5) return ["sinus", "Nhịp xoang", "đã làm hết, chỉ còn ôn."];
+  const r = R.need / R.B, who = R.k > 1 ? `${R.k} môn` : S.subjects[R.subs[0].code].name, t = `${who} cần ${fmtMin(Math.round(R.need / 5) * 5)} mỗi ngày`, b = fmtMin(R.B), usual = R.B > 1.3 * R.cap ? ` Gần đây bạn học ${fmtMin(Math.round(R.cap / 5) * 5)} mỗi ngày.` : "";
+  if (R.need > 900) return ["vf", "Rung thất", `${who} còn khoảng ${Math.round(R.must / 60)} giờ việc, không kịp hết. Hôm nay xếp ${b}, cứ theo thứ tự bên dưới mà làm.`];
+  return r <= 1.05 ? ["sinus", "Nhịp xoang", `kịp, ${t}, hôm nay xếp ${b}.${usual}`] : r <= 1.7 ? ["tachy", "Nhịp nhanh", `${t} mới hết, hôm nay xếp ${b}.${usual}`] : ["vf", "Rung thất", `${t} mới hết, hôm nay chỉ xếp ${b}. Thêm giờ, không thì bỏ bớt bài ít ra đề.${usual}`];
 }
 /* Sóng ECG: ghép nhịp P-QRS-T. viewBox 600×92, kéo giãn ngang theo khung. */
 function ecgPath(kind) {
@@ -1513,11 +1686,52 @@ function dayLT(code) {
 function gaps(code) {
   const s = S.subjects[code], P = routePlan(code), L = (s?.lessons || []).filter((l) => !l.extra), has = (id, k) => P.lessons.find((l) => l.id === id)?.steps.some((x) => x.k === k);
   const miss = (k) => L.filter((l) => !has(l.id, k)).length, line = (k, name, how, m = "") => { const n = miss(k); return n ? [[name, `${n === L.length ? "Chưa bài nào có" : `Thiếu ${n}/${L.length} bài`}. ${how}`, m]] : []; };
-  return [...(miss("read") && miss("notes") ? line("read", "Truyện", "Nhờ Claude viết trong khung chat.") : []), ...line("anki", "Thẻ Anki", "Nạp slide, hoặc gửi .apkg cho Claude.", "slide"), ...(P.exams.length ? [] : line("exam", "Đề cũ", "Dán đề hoặc chụp ảnh.", "exam")), ...line("lt", "Trắc nghiệm LT", "Nạp slide thì có luôn, hoặc nhờ Claude soạn.", "slide")];
+  return [...(miss("read") && miss("notes") && miss("slide") ? line("read", "Truyện", "Nhờ Claude viết trong khung chat.") : []), ...line("anki", "Thẻ Anki", "Nạp slide, hoặc gửi .apkg cho Claude.", "slide"), ...(P.essay ? [] : P.exams.length ? [] : line("exam", "Đề cũ", "Dán đề hoặc chụp ảnh.", "exam")), ...(P.essay ? [] : line("lt", "Trắc nghiệm LT", "Nạp slide thì có luôn, hoặc nhờ Claude soạn.", "slide"))];
 }
 /* ------------------------------------------------------------------ */
 /* VIEW: Hôm nay                                                       */
 /* ------------------------------------------------------------------ */
+/* Ô chỉ tiêu hôm nay của một môn: số to = còn phải làm, số nhỏ = đã xong / chỉ tiêu. */
+const TILE = { thap: "Thắp nhang", read: "Chương", slide: "Slide", notes: "Bài soạn", anki: "Thẻ Anki", case: "Ca", exam: "Câu đề", lt: "Câu LT", mock: "Thi thử", sheet: "Tờ ruột" };
+function dayTiles(D) {
+  const fin = D.main.filter((x) => x.fin).length, t = (act, l, left, done, n, c = "") => `<button ${act} aria-label="${l}: còn ${left}, xong ${done}/${n}"><span>${l}</span><b class="${left ? c : "grn-t"}">${left || "✓"}</b><small>${done}/${n}</small></button>`;
+  const L = [...(D.main.length ? [t(`data-act="sub-of" data-code="${D.code}" data-id="route"`, "Bài", D.main.length - fin, fin, D.main.length)] : []),
+    ...D.items.map((x) => t(x.act || `data-act="sub-of" data-code="${D.code}" data-id="route"`, TILE[x.k], x.left, x.done, x.n, x.k === "exam" ? "blu-t" : x.k === "thap" ? "amb-t" : ""))];
+  return `<div class="vit" style="--n:${L.length > 5 ? Math.ceil(L.length / 2) : L.length}">${L.join("")}</div>`;
+}
+/* Tên các bài của hôm nay, tối đa 5 dòng. */
+const lesList = (D) => { const L = D.main, n = L.length > 5 ? 4 : 5; return L.length ? `<ul class="duty-ls">${L.slice(0, n).map((x) => `<li class="${x.fin ? "ok" : ""}"><i>${x.fin ? "✓" : x.no}</i><span>${esc(x.name)}${x.part && !x.fin ? ", phần đầu" : ""}</span></li>`).join("")}${L.length > n ? `<li><i>+</i><span>${L.length - n} bài nữa</span></li>` : ""}</ul>` : ""; };
+const dutyBar = (D) => `<div class="duty-b"><span class="mb" role="img" aria-label="Xong ${Math.round(D.pct * 100)}% việc hôm nay"><i style="width:${Math.round(D.pct * 100)}%"></i></span><small>${D.next ? `còn ${fmtMin(Math.max(1, D.mins))}` : "xong hôm nay"}</small></div>`;
+const cdOf = (e) => `<b class="cd1" data-cdl="${esc(e.at)}">${cdLine(Date.parse(e.at))}</b>`;
+/* Một môn trong ca trực: chạm tên thì mở Lộ trình, nút ▶ làm việc kế tiếp của môn đó. */
+function dutyHTML(D, e, near) {
+  const s = S.subjects[D.code], fc = near ? forecast(D.code, D.P) : null, n = D.next;
+  const sub = near ? (fc ? `dự kiến <b class="grn-t">${fmtP(fc.score)}</b> điểm` : "thi trước nhất") : `hành quyết sau ${cdOf(e)}`;
+  return `<section class="duty" aria-label="${esc(s.name)}, việc hôm nay">
+    <div class="duty-h"><button class="duty-n" data-act="sub-of" data-code="${D.code}" data-id="route"><b>${esc(s.name)}</b><small>${sub}</small></button>
+      ${n ? `<button class="duty-go" ${n.act} aria-label="${esc(s.name)}: ${CTA_VERB[n.k]}">▶</button>` : D.off ? "" : `<span class="ck on">✓</span>`}</div>
+    ${D.items.length ? dutyBar(D) + dayTiles(D) + lesList(D) : `<p class="duty-l">${!D.off ? "Hết việc, chỉ còn ôn thẻ khi tới hạn." : near ? "Hôm nay hết giờ cho môn này. Bấm + để thêm giờ." : "Hôm nay nghỉ môn này, giờ dồn hết cho môn thi trước."}</p>`}</section>`;
+}
+/* Lịch trực tới ngày thi: mỗi cột một môn, mỗi dòng một ngày, trong ô là số bài. */
+function calHTML(R) {
+  if (R.subs.length < 2) return "";
+  const col = R.subs.map((D) => ({ D, slot: daySlots(D) || {}, i: R.ds[D.code] })), N = Math.min(14, Math.max(...R.subs.map((D) => D.d)));
+  const nums = (L) => { const G = new Map(); for (const x of L) { const k = /^(Lượt \d+): /i.exec(x.name)?.[1] || ""; if (!G.has(k)) G.set(k, []); G.get(k).push(x.no); }
+    return [...G].map(([k, a]) => { a.sort((x, y) => x - y); const o = []; for (let i = 0; i < a.length; i++) { let j = i; while (a[j + 1] === a[j] + 1) j++; o.push(j - i > 1 ? `${a[i]}–${a[j]}` : a.slice(i, j + 1).join(", ")); i = j; } return esc((k ? k + ": " : "") + o.join(", ")); }).join("<br>"); };
+  const cell = ({ D, slot, i }, t) => { const W = D.W;
+    if (t > D.d) return ""; if (t === D.d) return `<b class="red-t">Thi ${fmtTime(D.e.at)}</b>`;
+    const L = t ? W.les.filter((x) => slot[x.id] === t && !x.bit) : D.main; if (L.length) return nums(L);
+    return `<span class="dim">${(t ? planDay(R.dl, i, t) : D.off ? 0 : 1) === 0 ? "nghỉ" : W.essay ? "ôn lại" : D.d - t === 1 ? "đề, tờ ruột" : D.d - t === 2 ? "đề cũ" : "ôn, làm đề"}</span>`; };
+  const late = col.map(({ D, slot }) => { const td = new Set(D.les.map((x) => x.id)); return D.d > 14 ? [] : D.W.les.filter((x) => !x.bit && !td.has(x.id) && slot[x.id] == null); }), nLate = sumBy(late, (x) => x.length);
+  return `<details class="fold cal" data-keep="cal"><summary>Lịch trực tới ngày thi${nLate ? `<small class="amb-t">${nLate} bài chưa kịp</small>` : `<small>${R.subs.length} môn</small>`}</summary>
+    <table><thead><tr><th scope="col">Ngày</th>${col.map(({ D }) => `<th scope="col">${esc(S.subjects[D.code].name)}</th>`).join("")}</tr></thead><tbody>
+      ${Array.from({ length: N + 1 }, (_, t) => `<tr${t ? "" : ` class="now"`}><th scope="row">${t ? rtDate(R.t0, t).replace("Thứ ", "T").replace(",", "") : "Hôm nay"}</th>${col.map((c) => `<td>${cell(c, t)}</td>`).join("")}</tr>`).join("")}
+      ${nLate ? `<tr class="late"><th scope="row">Chưa kịp</th>${late.map((L) => `<td>${nums(L)}</td>`).join("")}</tr>` : ""}</tbody></table>
+    ${nLate ? `<p class="note">Bấm + ở Ca trực hôm nay để thêm giờ, lịch tự xếp lại.</p>` : ""}</details>`;
+}
+/* Môn sắp thi mà chưa có nội dung. */
+const dutyEmpty = (e, near) => `<section class="duty"><div class="duty-h"><button class="duty-n" data-act="sub-of" data-code="${e.code}" data-id="route"><b>${esc(e.subject)}</b><small>${near ? "chưa có bài" : `chưa có bài, hành quyết sau ${cdOf(e)}`}</small></button></div>
+    <div class="row"><button class="btn small" data-act="imp-mode" data-m="slide" data-code="${e.code}">Nạp slide</button><button class="btn small" data-act="imp-mode" data-m="exam" data-code="${e.code}">Nạp đề cũ</button></div></section>`;
 const SHIFT_ROAST = {
   none: ["Chưa làm gì. Bệnh nhân không chờ bạn lấy cảm hứng.", "0 việc xong. Điện thoại còn pin, sao não thì không?", "Danh sách còn nguyên. Đẹp như chưa ai đụng vào."],
   some: ["Mới nửa chừng. Mổ được một nửa cũng chưa gọi là xong.", "Đang có đà, đứng dậy bây giờ là mất đà.", "Còn nợ. Đừng ôm nợ đi ngủ."],
@@ -1542,12 +1756,9 @@ function verdict(d) {
 }
 /* Danh hiệu + mèo ở Hôm nay, chạm vào mở Hồ sơ. */
 const rankStrip = () => { const r = rank(), n = liveStreak(); return `<button class="rstrip" data-act="tab" data-id="me"><span class="face">${CAT_SVG("pm-cat")}</span><span><b style="color:${r.color}">${r.title}</b><small>${r.sub}</small></span><span class="fire"><b>${n}🔥</b><small>ngày liền</small></span></button>`; };
-function monHTML(e, D) {
-  const [k, name, txt] = rhythm(D), [vt, vc] = verdict(daysUntil(e.at)), fc = D?.total ? forecast(e.code, D.P) : null, P = D?.P;
-  if (fc) S.stats.fc = { ...S.stats.fc, [e.code]: Math.round(fc.score * 10) / 10 };
-  const vit = (act, l, v, s, c = "") => `<button ${act}><span>${l}</span><b class="${c}">${v}</b><small>${s}</small></button>`, at = `data-code="${e.code}"`;
-  /* Ô chỉ tiêu ngày: số to = còn phải làm hôm nay, số nhỏ = đã xong / chỉ tiêu. */
-  const day = (id, l, c = "") => { const x = D.items.find((y) => y.k === id); return x ? vit(x.act || `data-act="open-subject" ${at}`, l, x.left || "✓", `${x.done}/${x.n}`, x.left ? c : "grn-t") : id === "read" ? "" : vit(`data-act="open-subject" ${at}`, l, "0", "không cần"); };
+function monHTML(e, R) {   // chưa có R: đang tải, chỉ hiện đồng hồ
+  const [k, name, txt] = R ? rhythm(R) : ["flat", "Đang mắc điện cực", "chờ tải bài."], [vt, vc] = verdict(daysUntil(e.at));
+  for (const D of R?.subs || []) { const fc = forecast(D.code, D.P); if (fc) S.stats.fc = { ...S.stats.fc, [D.code]: Math.round(fc.score * 10) / 10 }; }
   return `<section class="mon" aria-label="Tình trạng môn sắp thi">
     <p class="mon-sub" style="padding-top:12px;font-weight:700;color:var(--alarm)">Án tử gần nhất</p>
     <div class="mon-top" style="padding-top:0"><h1>${esc(e.subject)}</h1></div>
@@ -1555,30 +1766,24 @@ function monHTML(e, D) {
     <div class="clock" role="timer" aria-label="Thời gian còn lại tới giờ thi" data-cd="${esc(e.at)}">${clockCells(e.at)}</div>
     <p class="verdict" style="color:${vc}">${vt}</p>
     ${ecgHTML(k)}
-    <p class="rhy ${k}"><b>${name}</b>: ${txt}</p>
-    ${!D?.total ? '<p style="height:14px"></p>' : `<p class="mon-sub vit-h">Hôm nay còn${D.mins >= 1 ? `<span>khoảng ${fmtMin(D.mins)}</span>` : ""}</p>
-    <div class="vit">${day("read", "Chương") || day("notes", "Bài soạn")}${day("anki", "Thẻ Anki")}${day("exam", "Câu đề cũ", "blu-t")}
-      ${vit(`data-act="open-subject" ${at}`, "Dự kiến", fc ? fmtP(fc.score) : "–", fc ? `điểm ±${fmtP(fc.pm)}` : "chưa đủ", "grn-t")}</div>`}
+    <p class="rhy ${k}"><b>${name}</b>: ${esc(txt)}</p>
   </section>`;
 }
-const CTA_VERB = { exam: "Làm đề cũ", thap: "Thắp nhang", read: "Đọc truyện", anki: "Ôn thẻ Anki", lt: "Làm trắc nghiệm LT", mock: "Thi thử", sheet: "Đọc tờ ruột" };
-function ctaHTML(D) {
-  const x = D.next;
+const CTA_VERB = { exam: "Làm đề cũ", thap: "Thắp nhang", read: "Đọc truyện", slide: "Xem slide", notes: "Đọc bài soạn", anki: "Ôn thẻ Anki", case: "Làm ca tình huống", lt: "Làm trắc nghiệm LT", mock: "Thi thử", sheet: "Đọc tờ ruột" };
+/* Nút đỏ: việc kế tiếp của một môn. named: ghi cả tên môn (màn Hôm nay, hoặc khi chuyển sang môn khác). */
+function ctaHTML(D, named = false) {
+  const x = D.next, who = named ? `${esc(S.subjects[D.code].name)}, ` : "";
   if (!x) { const f = forecast(D.code, D.P)?.best[0]; return f ? moveBtn(D.code, f, "cta calm") : `<button class="cta calm" data-act="open-subject" data-code="${D.code}"><span>Hết việc hôm nay<small>Nghỉ cho não ghi nhớ, hoặc mở lộ trình học trước.</small></span><span class="go">✓</span></button>`; }
-  const n = x.k === "exam" ? Math.min(20, x.left) : x.left;
-  return `<button class="cta" ${x.act}><span>${CTA_VERB[x.k]}<small>${x.unit ? `${n} ${x.unit}` : ""}${x.sub ? `${x.unit ? ", " : ""}${esc(x.sub)}` : ""}, khoảng ${fmtMin(Math.max(1, x.min * n / Math.max(1, x.left)))}</small></span><span class="go" aria-hidden="true">▶</span></button>`;
+  const n = x.k === "exam" ? Math.min(20, x.left) : x.k === "anki" && x.act.includes('"deck"') ? D.deck.due.length + D.deck.nw.length : x.left;
+  return `<button class="cta" ${x.act}><span>${CTA_VERB[x.k]}<small>${who}${n} ${x.unit}${x.sub ? `, ${esc(x.sub)}` : ""}, khoảng ${fmtMin(Math.max(1, x.min * n / Math.max(1, x.left)))}</small></span><span class="go" aria-hidden="true">▶</span></button>`;
 }
+/* Xong một phiên: môn này còn việc thì làm tiếp, hết thì sang môn khác trong ca trực. */
+const nextCTA = (D) => { const o = D.next ? null : dayShift().subs.find((x) => x.next && x.code !== D.code); return ctaHTML(o || D, !!o); };
 /* Một việc đáng làm nhất: gain điểm ước tính trên số phút. */
 const MOVE = { exam: ["Đề cũ", "câu chưa làm"], anki: ["Thẻ Anki", "thẻ chưa thuộc"], fix: ["Câu chưa vững", "câu"] };
 const moveBtn = (code, m, cls = "li") => { const [t, u] = MOVE[m.k], act = m.k === "fix" ? `data-act="fix-lesson"` : `data-act="rt-go" data-k="${m.k}"`;
   return cls === "li" ? `<button class="li" ${act} data-code="${code}" data-l="${m.l.id}"><span><span class="t">${t}, ${esc(m.l.name)}</span><span class="s">${m.n} ${u}, khoảng ${fmtMin(m.min)}</span></span><span class="e"><b class="grn-t">+${m.gain.toFixed(2).replace(".", ",")}</b> điểm</span></button>`
     : `<button class="${cls}" ${act} data-code="${code}" data-l="${m.l.id}"><span>${t}, ${esc(m.l.name)}<small>Hết việc hôm nay. Muốn thêm: ${m.n} ${u}, khoảng ${fmtMin(m.min)}</small></span><span class="go" aria-hidden="true">▶</span></button>`; };
-function shiftHTML(D) {
-  const nOk = D.items.filter((x) => x.ok).length, st = !D.items.length || nOk === D.items.length ? "done" : D.items.some((x) => x.done) ? "some" : "none";
-  return `<section class="sec"><h2>Ca trực hôm nay ${D.mins >= 1 ? `<small>còn khoảng ${fmtMin(D.mins)}</small>` : ""}</h2>
-    <div class="list">${D.items.map((x) => `<${x.act ? "button" : "div"} class="li ic3 ${x.ok ? "ok" : ""}" ${x.act}><span class="ck ${x.ok ? "on" : ""}" ${x.ok ? "" : 'style="border:0;font-size:19px"'}>${x.ok ? "✓" : x.icon}</span><span><span class="t">${x.label}</span>${x.sub && !x.ok ? `<span class="s">${esc(x.sub)}</span>` : ""}${x.unit ? `<span class="mb"><i style="width:${Math.round(x.done / x.n * 100)}%"></i></span>` : ""}</span><span class="e">${x.unit ? `<b>${x.done}/${x.n}</b>` : ""}${x.ok ? "" : ` ${fmtMin(Math.max(1, x.min))}`}</span></${x.act ? "button" : "div"}>`).join("")}</div>
-    <p class="note" style="font-style:italic">${dayPick(SHIFT_ROAST[st])}</p></section>`;
-}
 /* Môn vừa thi mà chưa ghi điểm: hỏi một dòng, dùng để chỉnh điểm dự kiến cho sát. */
 function scoreAsk() {
   const now = Date.now(), e = allExams().filter((x) => Date.parse(x.at) < now && now - Date.parse(x.at) < 30 * DAY && S.stats.scores?.[x.code] === undefined && qs(x.code).length > 20).pop();
@@ -1587,24 +1792,34 @@ function scoreAsk() {
 function viewHome() {
   if (!S.loaded.subjects) return `<div class="mon"><div class="mon-top"><h1>Đang bật monitor…</h1></div>${ecgHTML("flat")}</div>`;
   if (!subjectList().length) return `<div class="empty"><h2>Chưa có môn nào</h2><button class="btn red" data-act="add-subject">Thêm môn đầu tiên</button></div>`;
-  const now = new Date(), up = allExams().filter((e) => !e.done && Date.parse(e.at) > +now), next = up[0];
-  const side = `${resumeRows()}${scoreAsk()}`, others = up.slice(1).filter((e, i, a) => e.code !== next?.code && a.findIndex((x) => x.code === e.code) === i).slice(0, 4);
-  const aside = `<div class="sec">${side ? `<h2>Đang dở</h2><div class="list">${side}</div>` : ""}${others.length ? `<h2 style="margin-top:8px">Hàng chờ hành quyết</h2><div class="list">${others.map((e) => subjRow(S.subjects[e.code], e)).join("")}</div>` : ""}</div>`;
-  if (!next) return `<section class="mon"><div class="mon-top"><h1>Không có ca trực</h1></div>${ecgHTML("flat")}<p class="rhy flat" style="padding-bottom:16px">Chưa có lịch thi nào sắp tới. Mở một môn, bấm ${ICON.gear.replace('class="ic"', 'class="ic" style="width:17px;height:17px;vertical-align:-3px"')} để thêm.</p></section><button class="cta" data-act="tab" data-id="subjects"><span>Chọn môn để học<small>${subjectList().length} môn</small></span><span class="go" aria-hidden="true">▶</span></button>${aside}`;
-  setTimeout(() => backfillCards(next.code), 0);
-  const D = dayPlan(next.code, now);
-  if (!D.total) return `${monHTML(next, D)}
+  const first = !dayReady() && allExams().find((e) => !e.done && Date.parse(e.at) > Date.now());
+  if (first) return monHTML(first);
+  const R = dayShift(), next = R.up[0], side = `${resumeRows()}${scoreAsk()}`, soon = R.subs.length ? R.empty.filter((e) => daysUntil(e.at) <= 14) : [];
+  const queue = [...R.wait, ...R.empty.filter((e) => !soon.includes(e) && e !== next).map((e) => ({ e }))].sort((a, b) => Date.parse(a.e.at) - Date.parse(b.e.at)).slice(0, 4);
+  const aside = `<div class="sec">${side ? `<h2>Đang dở</h2><div class="list">${side}</div>` : ""}${queue.length ? `<h2 style="margin-top:8px">Hàng chờ hành quyết</h2><div class="list">${queue.map((x) => subjRow(S.subjects[x.e.code], x.e, x.per ? `bắt đầu học từ ${rtDate(x.at, 0)}, khoảng ${fmtMin(x.per)} mỗi ngày` : "")).join("")}</div>` : ""}</div>`;
+  if (!next) return `<section class="mon"><div class="mon-top"><h1>Không có ca trực</h1></div>${ecgHTML("flat")}<p class="rhy flat">Chưa có lịch thi nào sắp tới. Mở một môn, bấm ${ICON.gear.replace('class="ic"', 'class="ic" style="width:17px;height:17px;vertical-align:-3px"')} để thêm.</p></section><button class="cta" data-act="tab" data-id="subjects"><span>Chọn môn để học<small>${subjectList().length} môn</small></span><span class="go" aria-hidden="true">▶</span></button>${aside}`;
+  for (const D of R.subs) setTimeout(() => backfillCards(D.code), 0);
+  const mon = monHTML(next, R);
+  if (!R.subs.length) return `${mon}
     <button class="cta" data-act="imp-mode" data-m="slide" data-code="${next.code}"><span>Nạp slide bài đầu tiên<small>PDF, ảnh hoặc chữ. Claude làm thẻ và trắc nghiệm ngay trong app.</small></span><span class="go" aria-hidden="true">▶</span></button>
     <div class="cols"><section class="sec"><h2>Nên có thêm</h2><div class="list"><button class="li ic3" data-act="imp-mode" data-m="exam" data-code="${next.code}"><span class="i">📝</span><span><span class="t">Đề cũ các năm</span><span class="s">Có đề sớm thì biết bài nào hay ra</span></span><span class="e">Nạp</span></button>
       <div class="li ic3"><span class="i">📖</span><span><span class="t">Truyện ôn</span><span class="s">Gửi bài soạn cho Claude trong khung chat để viết</span></span></div></div></section>${aside}</div>`;
-  return `${monHTML(next, D)}${ctaHTML(D)}<div class="cols"><div class="stackx">${shiftHTML(D)}${rankStrip()}</div>${aside}</div>`;
+  /* Nút đỏ xen kẽ các môn: môn nào xong chưa tới nửa thì làm trước, ngang nhau thì môn thi trước. */
+  const todo = R.subs.filter((D) => D.next).sort((a, b) => Math.floor(a.pct * 2) - Math.floor(b.pct * 2)), act = R.subs.filter((D) => D.items.length), st = !todo.length ? "done" : act.some((D) => D.pct > 0) ? "some" : "none";
+  const step = (k, l, off) => `<button data-act="hrs" data-k="${k}" aria-label="${l}" ${off ? "disabled" : ""}>${k < 0 ? "−" : "+"}</button>`;
+  const duty = [...R.subs.map((D) => [D.e, () => dutyHTML(D, D.e, D.code === next.code)]), ...soon.map((e) => [e, () => dutyEmpty(e, e.code === next.code)])].sort((a, b) => Date.parse(a[0].at) - Date.parse(b[0].at));
+  return `${mon}${ctaHTML(todo[0] || R.subs[0], R.subs.length > 1 || R.subs[0].code !== next.code)}
+    <section class="sec"><h2>Ca trực hôm nay <span class="hrs" role="group" aria-label="Số giờ học hôm nay">${step(-30, "Bớt 30 phút", R.B <= 30)}<b aria-live="polite">${fmtMin(R.B)}</b>${step(30, "Thêm 30 phút", R.B >= Math.min(840, R.max))}</span></h2>
+      <div class="dutys">${duty.map((x) => x[1]()).join("")}</div>${calHTML(R)}
+      <p class="note" style="font-style:italic">${dayPick(SHIFT_ROAST[st])}</p></section>
+    ${side || queue.length ? `<div class="cols">${aside}<div class="stackx">${rankStrip()}</div></div>` : rankStrip()}`;
 }
 /* ------------------------------------------------------------------ */
 /* VIEW: Môn học                                                       */
 /* ------------------------------------------------------------------ */
-function subjRow(s, e) {
+function subjRow(s, e, plan = "") {
   const list = qs(s.code), ex = list.filter(isExamQ), an = list.filter(isAnki), pc = (a) => Math.round(a.filter((q) => q.seen).length / a.length * 100);
-  const info = [ex.length && `đề cũ ${pc(ex)}%`, an.length && `thẻ ${pc(an)}%`].filter(Boolean).join(", ") || "chưa có bài, chưa có đề", over = examOver(s.code), sc = S.stats.scores?.[s.code]?.v, d = e && daysUntil(e.at);
+  const info = plan || [ex.length && `đề cũ ${pc(ex)}%`, an.length && `thẻ ${pc(an)}%`].filter(Boolean).join(", ") || "chưa có bài, chưa có đề", over = examOver(s.code), sc = S.stats.scores?.[s.code]?.v, d = e && daysUntil(e.at);
   return `<button class="li" data-act="open-subject" data-code="${s.code}"><span><span class="t">${esc(s.name)}</span><span class="s">${e ? `Thi ${fmtDate(e.at)}, ` : ""}${info}</span></span><span class="e">${over ? (sc != null ? `<b>${fmtP(sc)}</b> điểm` : "") : e ? `còn <b class="${d <= 7 ? "red-t" : d <= 14 ? "amb-t" : ""}">${d}</b> ngày` : ""}</span></button>`;
 }
 function viewSubjects() {
@@ -1682,7 +1897,7 @@ function studyChart(days = 14) {
   const sum = {}; for (const r of rows) for (const [c, v] of r.by) sum[c] = (sum[c] || 0) + v;
   const legend = Object.entries(sum).sort((a, b) => b[1] - a[1]);
   return `<section class="sec"><h2>Thời gian học <small>hôm nay ${fmt(today)}</small></h2>
-    <div class="tchart" role="img" aria-label="Biểu đồ thời gian học mỗi ngày, chia màu theo môn">${rowsAll.map((r, i) => `<button class="tcol" data-act="study-roast" data-k="${r.k}" data-m="${r.min}" title="${r.d}: ${fmt(r.min)}${r.by.length ? " — " + r.by.map(([c, v]) => `${name(c)} ${fmt(Math.round(v))}`).join(", ") : ""}"><span class="tv">${i === all - 1 || r.min === topAll && r.min ? fmt(r.min) : ""}</span><span class="tstack ${i === all - 1 ? "now" : ""}" style="height:${Math.max(r.min ? 4 : 1, Math.round(r.min / maxAll * 100))}%">${r.by.map(([c, v]) => `<i style="flex:${v};background:${subjColor(c)}"></i>`).join("")}</span><span class="tl">${(all - 1 - i) % 2 === 0 ? r.d : ""}</span></button>`).join("")}</div>
+    <div class="tchart" role="img" aria-label="Biểu đồ thời gian học mỗi ngày, chia màu theo môn">${rowsAll.map((r, i) => `<button class="tcol" data-act="study-roast" data-k="${r.k}" data-m="${r.min}" title="${r.d}: ${fmt(r.min)}${r.by.length ? " — " + r.by.map(([c, v]) => `${esc(name(c))} ${fmt(Math.round(v))}`).join(", ") : ""}"><span class="tv">${i === all - 1 || r.min === topAll && r.min ? fmt(r.min) : ""}</span><span class="tstack ${i === all - 1 ? "now" : ""}" style="height:${Math.max(r.min ? 4 : 1, Math.round(r.min / maxAll * 100))}%">${r.by.map(([c, v]) => `<i style="flex:${v};background:${subjColor(c)}"></i>`).join("")}</span><span class="tl">${(all - 1 - i) % 2 === 0 ? r.d : ""}</span></button>`).join("")}</div>
     ${legend.length ? `<div class="tlegend">${legend.map(([c, v]) => `<span><i style="background:${subjColor(c)}"></i>${esc(name(c))} <b class="mono">${fmt(Math.round(v))}</b></span>`).join("")}</div>` : ""}
     <p class="note">${act ? `${days} ngày qua: trung bình <b>${fmt(Math.round(tot / act))}</b> mỗi ngày có học, tổng ${fmt(tot)}.` : "Tính từ lúc chấm câu đầu tiên. Nghỉ quá 3 phút thì không cộng."}</p>
     <p class="debt-roast" id="troast">Chạm một cột để nghe khịa.</p></section>`;
@@ -1771,9 +1986,11 @@ function viewSetup() {
    trước ngày thi ~40% thời gian còn lại (tối đa 3 tuần); giai đoạn 2 làm đề cũ + ôn câu sai; giai đoạn 3 thi.
    Tiến độ lấy từ trạng thái sẵn có (seen của câu/thẻ, chDone của truyện); bài soạn không có truyện thì tự bấm "Đã đọc". */
 /* ------------------------------------------------------------------ */
-const rtName = (n) => String(n || "").replace(/^\s*(Bài\s*)?\d+\s*[·.:\-–]\s*/i, "");
+const rtName = (n) => String(n || "").replace(/^\s*(Lượt\s*\d+)\s*[·.:\-–]\s*\d+\s*[·.:\-–]\s*/i, "$1: ").replace(/^\s*(Bài\s*)?\d+\s*[·.:\-–]\s*/i, "");
+/* Số bài: lấy theo số ghi trong tên bài ("3 · …", "Lượt 2 · 3 · …"), không có thì theo thứ tự. */
+const rtNo = (n, k) => +(/^\s*(?:Bài\s*|Lượt\s*\d+\s*[·.:\-–]\s*)?(\d+)\s*[·.:\-–]/i.exec(n || "")?.[1] ?? k + 1);
 const rtReadMark = (code, l) => S.stats.rtRead?.[code]?.[l] || 0;
-function rtLesson(code, l, items, t0) {
+function rtLesson(code, l, items, t0, essay = false) {   // now: phần làm trong hôm nay của mỗi bước
   const steps = [];
   let last = 0;
   const books = stCodesOf(code).flatMap((sc) => S.stories[sc].books.filter((b) => b.anki === l.id).map((b) => ({ sc, b })));
@@ -1783,14 +2000,18 @@ function rtLesson(code, l, items, t0) {
       b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) chs.push({ sc, f: b.f, i: x.i, at: stChAt(sc, b, c) }); });
     const nx = chs.find((c) => !c.at);
     chs.forEach((c) => { last = Math.max(last, c.at); });
-    if (chs.length) steps.push({ k: "read", icon: "📖", label: "Đọc truyện", sub: books.map(({ b }) => stRange(b)).filter(Boolean).join(", "), unit: "chương", done: chs.filter((c) => c.at).length, n: chs.length, go: nx ? { sc: nx.sc, f: nx.f, i: nx.i } : { sc: chs[0].sc, f: chs[0].f, i: chs[0].i } });
+    if (chs.length) steps.push({ k: "read", icon: "📖", label: "Đọc truyện", sub: books.map(({ b }) => stRange(b)).filter(Boolean).join(", "), unit: "chương", done: chs.filter((c) => c.at).length, now: chs.filter((c) => c.at >= t0).length, n: chs.length, go: nx ? { sc: nx.sc, f: nx.f, i: nx.i } : { sc: chs[0].sc, f: chs[0].f, i: chs[0].i } });
+  } else if (S.slides?.[code]?.some((x) => x.l === l.id)) {
+    const n = S.slides[code].find((x) => x.l === l.id).s.length, p = slPos(code), done = Math.min(n, p.seen[l.id] || 0), now = t0 && p.d0?.d === ymd(new Date(t0)) ? Math.max(0, done - Math.min(n, p.d0.seen[l.id] || 0)) : 0;
+    if (now) last = t0;
+    steps.push({ k: "slide", icon: "🖼️", label: "Xem slide", unit: "slide", done, now, n });
   } else if (S.pack[code]?.notes?.[l.id]) {
     const at = rtReadMark(code, l.id); last = Math.max(last, at);
-    steps.push({ k: "notes", icon: "📖", label: "Đọc bài soạn", unit: "", done: at ? 1 : 0, n: 1 });
+    steps.push({ k: "notes", icon: "📖", label: "Đọc bài soạn", unit: "", done: at ? 1 : 0, now: at >= t0 && at ? 1 : 0, n: 1 });
   }
   const add = (k, icon, label, unit, list) => { if (!list.length) return;
     for (const q of list) if (q.firstSeenAt) last = Math.max(last, q.firstSeenAt);
-    steps.push({ k, icon, label, unit, done: list.filter((q) => q.seen).length, n: list.length }); };
+    steps.push({ k, icon, label, unit, done: list.filter((q) => q.seen).length, now: list.filter((q) => q.firstSeenAt >= t0).length, n: list.length }); };
   add("anki", "🃏", "Thẻ Anki", "thẻ", items.filter(isAnki));
   const lt0 = items.filter((q) => isLT(q) && !isLtX(q) && !isVar(q)), lt = lt0.length ? lt0 : items.filter(isLtX), ltIds = new Set(lt.map((q) => q.id));   // bài không còn LT thường (vd Sản đã soạn lại kiểu đề thi) thì lấy bộ LT mới
   add("lt", "✍️", "Trắc nghiệm LT", "câu", lt);
@@ -1800,11 +2021,11 @@ function rtLesson(code, l, items, t0) {
   const hot = items.filter((q) => isAnki(q) && q.prio === 3);
   const ex = exams.reduce((a, q) => a + Math.max(1, repN(q)), 0), w = ex + 0.2 * hot.length;   // ex: số lượt ra đề (câu lặp nhiều đề tính nhiều lượt)
   const fullDone = steps.length > 0 && steps.every((x) => x.done >= x.n);
-  {   // mỗi bài: đọc full truyện theo mạch → hết thẻ Anki → đề cũ của bài; LT/ca tuỳ chọn
-    const ss = steps.filter((x) => x.k === "read" || x.k === "notes" || x.k === "anki" || x.k === "lt");
+  {   // mỗi bài: đọc full truyện theo mạch (không có truyện thì slide, bài soạn) → hết thẻ Anki → đề cũ của bài → LT; ca tuỳ chọn
+    const ss = steps.filter((x) => x.k !== "case");
     const ai = ss.findIndex((x) => x.k === "anki");
-    if (exams.length) ss.splice(ai < 0 ? ss.length : ai + 1, 0, { k: "exam", icon: "📝", label: "Đề cũ của bài", unit: "câu", done: exams.filter((q) => q.seen).length, n: exams.length });
-    for (const x of steps) if (x.k === "case") ss.push({ ...x, label: "Ca tình huống", opt: true });
+    if (exams.length) ss.splice(ai < 0 ? ss.length : ai + 1, 0, { k: "exam", icon: "📝", label: "Đề cũ của bài", unit: "câu", done: exams.filter((q) => q.seen).length, now: exams.filter((q) => q.firstSeenAt >= t0).length, n: exams.length });
+    for (const x of steps) if (x.k === "case") ss.push({ ...x, opt: !essay });   // môn tự luận: ca là bước bắt buộc
 
     const req = ss.filter((x) => !x.opt);
     const done = req.length > 0 && req.every((x) => x.done >= x.n);
@@ -1818,34 +2039,20 @@ function routePlan(code, now = new Date()) {
   const t0 = Date.parse(ymd(now)) - 7 * 3600e3;   // 0 giờ hôm nay (giờ VN)
   const by = {};
   for (const q of qsAll(code)) if (!q.deleted && !isRel(q)) (by[q.lesson || "_none"] ||= []).push(q);
-  const exams = qsAll(code).filter((q) => !q.deleted && !isRel(q) && !isAnki(q) && !isLT(q) && !isCase(q));
+  const exams = qsAll(code).filter((q) => !q.deleted && !isRel(q) && !isAnki(q) && !isLT(q) && !isCase(q)), essay = !qsAll(code).some(isLT) && !exams.some((q) => q.options?.length) && (/tự luận/i.test(s.name) || qsAll(code).some(isCase));   // essay: môn thi viết, không có câu trắc nghiệm nào; học bằng slide, thẻ, ca, có thể có đề tự luận cũ
   const examAt = nextExamAt(code), daysLeft = examAt ? daysUntil(new Date(examAt).toISOString(), now) : null;
-  const lessons = (s.lessons || []).map((l, k) => ({ ...rtLesson(code, l, by[l.id] || [], t0), no: k + 1 })).filter((l) => l.steps.length);   // đúng thứ tự bài = mạch truyện
+  const lessons = (s.lessons || []).map((l, k) => ({ ...rtLesson(code, l, by[l.id] || [], t0, essay), no: rtNo(l.name, k) })).filter((l) => l.steps.length);   // đúng thứ tự bài = mạch truyện
   // tỉ trọng ra đề từng bài: % lượt câu đề cũ (tính cả câu lặp) rơi vào bài đó; ≥ 1,3× mức trung bình thì 🔥 học kĩ
   const exTot = lessons.reduce((a, l) => a + l.ex, 0), nEx = lessons.filter((l) => l.ex).length;
   for (const l of lessons) { l.pct = exTot ? l.ex / exTot * 100 : 0; l.hotEx = nEx > 2 && l.pct >= 130 / nEx; }
-  const left = lessons.filter((l) => !l.done), doneToday = lessons.filter((l) => l.today).length;
-  let reserve = 0, lessonDays = null, perDay = null;
-  if (daysLeft != null) {
-    reserve = daysLeft <= 2 ? 0 : Math.min(21, Math.max(daysLeft <= 7 ? 1 : 3, Math.round(daysLeft * 0.4)));
-    lessonDays = Math.max(1, daysLeft - reserve);
-    perDay = Math.max(1, Math.ceil((left.length + doneToday) / lessonDays));
-    left.forEach((l, k) => { l.slot = Math.floor((k + doneToday) / perDay); });
-  }
-  const ankiDue = qs(code).filter((q) => isAnki(q) && q.seen && isDue(q));
+  const left = lessons.filter((l) => !l.done);
   const thap = dueList().filter((q) => q.code === code);
   let reading = null;
   for (const sc of stCodesOf(code)) { const pos = stState(sc).pos, b = pos && S.stories[sc].books.find((x) => x.f === pos.b);
     const l = b && left.find((y) => y.id === b.anki), x = l?.steps.find((y) => y.k === "read");
     if (x && x.done < x.n) reading = l; }
-  const behind = left.filter((l) => reading && l.no < reading.no && l.cur && l.cur.k !== "read");
-  const sum = (k) => left.reduce((a, l) => { const x = l.steps.find((y) => y.k === k); return a + (x ? x.n - x.done : 0); }, 0);
-  const quota = lessonDays ? { ch: Math.ceil(sum("read") / lessonDays), card: Math.ceil(sum("anki") / lessonDays), ex: Math.ceil(sum("exam") / lessonDays) } : null;
-  const mixIds = exams.filter((q) => q.seen && lessons.some((l) => l.touched && l.id === q.lesson)).map((q) => q.id);
-  return { s, code, lessons, left, doneToday, exams, reading, behind, quota, mixIds,
-    final: daysLeft != null && daysLeft <= 2, examSeen: exams.filter((q) => q.seen).length, examWrong: exams.filter((q) => q.wrong > 0).length,
-    examAt, daysLeft, reserve, lessonDays, perDay, t0, ankiDue, thap,
-    phase: !left.length ? 2 : daysLeft != null && daysLeft <= reserve ? 2 : 1 };
+  if (!reading && S.slides?.[code]) { const l = left.find((y) => y.id === slPos(code).l), x = l?.steps.find((y) => y.k === "slide"); if (x && x.done < x.n) reading = l; }
+  return { s, code, lessons, left, exams, essay, reading, examAt, daysLeft, t0, thap };
 }
 const rtDate = (t0, d) => new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, weekday: "short", day: "numeric", month: "numeric" }).format(new Date(t0 + d * DAY + 12 * 3600e3));
 const rtDayLabel = (P, d) => d === 0 ? "Hôm nay" : d === 1 ? "Ngày mai · " + rtDate(P.t0, d) : rtDate(P.t0, d);
@@ -1860,42 +2067,48 @@ function rtYears(code, lid, E) {
   const box = yearPicker(code, E.list, lid); if (!box) return "";
   return `<div class="rt-yrs"><button class="btn small ghost" data-act="rt-years" aria-expanded="${!!S.rtYr}">Năm thi: <b>${E.years.length ? E.years.map(yearName).join(", ") : "mọi năm"}</b></button>${S.rtYr ? box : ""}</div>`;
 }
+/* Bài mở sẵn trong Lộ trình: bài đầu tiên chưa xong của hôm nay. */
+const rtFirst = (D) => (D?.main.find((x) => !x.fin) || D?.les.find((x) => !x.fin && x.id) || D?.P.left[0])?.id;
 function viewRoute() {
+  if (!dayReady()) return `<p class="muted">Đang tải bài…</p>`;
   const code = S.subject, D = dayPlan(code), P = D.P, at = `data-code="${code}"`, over = examOver(code);
   setTimeout(() => backfillCards(code), 0);
   if (!P.lessons.length) return `<button class="cta" data-act="imp-mode" data-m="slide" ${at}><span>Nạp slide bài đầu tiên<small>PDF, ảnh hoặc chữ. Claude làm thẻ và trắc nghiệm.</small></span><span class="go" aria-hidden="true">▶</span></button>
     <div class="list">${P.exams.length ? `<button class="li ic3" data-act="rt-exam" ${at}><span class="i">📝</span><span><span class="t">Làm đề cũ</span><span class="s">${P.exams.length} câu, chưa xếp vào bài nào</span></span><span class="e">Làm</span></button>` : `<button class="li ic3" data-act="imp-mode" data-m="exam" ${at}><span class="i">📝</span><span><span class="t">Đề cũ các năm</span><span class="s">Có đề sớm thì biết bài nào hay ra</span></span><span class="e">Nạp</span></button>`}
       <button class="li ic3" data-act="sub" data-id="setup"><span class="i">🗓️</span><span><span class="t">Lịch giảng</span><span class="s">Gõ tên các bài trước, nạp slide sau cũng được</span></span><span class="e">Thêm bài</span></button></div>`;
-  const fc = forecast(code, P), nDone = P.lessons.filter((l) => l.done).length, open = S.rtOpen ?? P.left[0]?.id;
-  let slot = null;
-  const rows = P.lessons.map((l, k) => {
-    const isOpen = l.id === open, day = !l.done && P.examAt && l.slot !== slot ? `<p class="rt-day ${l.slot === 0 ? "today" : ""}">${rtDayLabel(P, l.slot)}</p>` : "";
-    if (!l.done && P.examAt) slot = l.slot;
-    const req = l.steps.filter((x) => !x.opt);
-    return `${day}<div class="rt-l ${l.done ? "done" : l.id === P.left[0]?.id ? "cur" : ""} ${k === P.lessons.length - 1 ? "last" : ""}" id="rt-${l.id}">
+  const fc = forecast(code, P), nDone = P.lessons.filter((l) => l.done).length, open = S.rtOpen ?? rtFirst(D);
+  const row = (l, k, L) => {
+    const isOpen = l.id === open, req = l.steps.filter((x) => !x.opt);
+    return `<div class="rt-l ${l.done ? "done" : l.id === rtFirst(D) && !over ? "cur" : ""} ${k === L.length - 1 ? "last" : ""}" id="rt-${l.id}">
       <span class="rt-dot">${l.done ? "✓" : l.no}</span>
       <div style="min-width:0"><button class="rt-head" data-act="rt-open" data-id="${l.id}" aria-expanded="${isOpen}">
         <span class="rt-name">${esc(l.name)}</span>${l.pct ? `<span class="rt-pct ${l.hotEx ? "hot" : ""}">${l.hotEx ? "🔥 " : ""}${l.pct < 1 ? "<1" : Math.round(l.pct)}% đề</span>` : ""}
         <span class="rt-bars" aria-label="${req.map((x) => `${x.label} ${x.done}/${x.n}`).join(", ")}">${req.map((x) => `<i style="--p:${Math.round(x.done / x.n * 100)}%"></i>`).join("")}</span></button>
-        ${isOpen ? rtSteps(code, l) : ""}</div></div>`;
-  }).join("");
-  const today = !over && D.items.length ? `<details class="fold" data-keep="rt-today"><summary>Việc hôm nay<small>${D.mins >= 1 ? `còn khoảng ${fmtMin(D.mins)}` : "xong"}</small></summary>${shiftHTML(D).replace(/<h2>.*?<\/h2>/, "")}</details>` : "";
+        ${isOpen ? rtSteps(code, l) : ""}</div></div>`; };
+  /* Chia nhóm: bài hôm nay, bài các ngày sau theo đúng nhịp hôm nay, bài không kịp xếp, rồi các nhóm gấp lại: đã học còn câu, ngoài lịch giảng, đã xong. */
+  const slot = over ? null : daySlots(D), now = new Map(over ? [] : D.les.map((x, i) => [x.id, x.bit ? "bit" : "now"])), todo = new Set(D.W.les.map((x) => x.id)), G = {}, put = (k, l) => (G[k] ||= []).push(l);
+  for (const l of P.lessons) put(l.done ? "done" : now.get(l.id) || (todo.has(l.id) ? slot?.[l.id] ?? "late" : exOnly(l) ? "out" : "ex"), l);
+  const at0 = (l) => D.les.findIndex((x) => x.id === l.id); for (const k of ["now", "bit"]) G[k]?.sort((a, b) => at0(a) - at0(b));   // bit: bài đã đọc, chỉ sót vài thẻ
+  const head = (t, c = "", s = "") => `<p class="rt-day ${c}">${t}${s ? `<small>${s}</small>` : ""}</p>`, part = (k, h) => G[k]?.length ? h + G[k].map(row).join("") : "", days = Object.keys(G).filter((k) => +k > 0).sort((a, b) => a - b);
+  const left = (k) => sumBy(G[k] || [], (l) => sumBy(l.steps, (x) => x.opt || !["exam", "lt", "case"].includes(x.k) ? 0 : x.n - x.done));
+  const fold = (k, t, s) => G[k]?.length ? `<details class="fold" data-keep="rt-${k}" ${G[k].some((l) => l.id === open) && S.rtOpen ? "open" : ""}><summary>${t}<small>${G[k].length} bài${s}</small></summary><div class="rt-list">${G[k].map(row).join("")}</div></details>` : "";
+  const list = `${part("now", head("Hôm nay", "today"))}${part("bit", head("Hôm nay, học nốt thẻ", "today"))}${days.map((k) => part(k, head(rtDayLabel(P, +k)))).join("")}${slot ? "" : part("late", head("Chưa học"))}`;
   const best = fc?.best.length ? `<details class="fold" data-keep="rt-best"><summary>Đáng làm nhất<small>điểm tăng ước tính</small></summary><div class="list">${fc.best.map((m) => moveBtn(code, m)).join("")}</div></details>` : "";
-  return `${over ? "" : ctaHTML(D)}
+  return `${over ? "" : `${nextCTA(D)}${D.items.length ? `<section class="duty" aria-label="Việc hôm nay">${dutyBar(D)}${dayTiles(D)}</section>` : D.off ? `<p class="note">Hôm nay nghỉ môn này, giờ dồn cho môn thi trước. Muốn học vẫn mở bài bên dưới được.</p>` : ""}`}
     <section class="sec"><h2>${nDone}/${P.lessons.length} bài xong ${fc ? `<small>${over ? "" : `điểm dự kiến <b>${fmtP(fc.score)}</b> ± ${fmtP(fc.pm)}`}</small>` : ""}</h2>
-      ${today || best ? `<div class="folds">${today}${best}</div>` : ""}
-      <div class="rt-list">${rows}</div></section>`;
+      ${list ? `<div class="rt-list">${list}</div>` : ""}
+      <div class="folds">${slot ? fold("late", `<span class="amb-t">Chưa kịp trước ngày thi</span>`, ", cần thêm giờ") : ""}${fold("ex", "Đã học, còn câu chưa làm", `, ${left("ex")} câu`)}${fold("out", "Ngoài lịch giảng", `, ${left("out")} câu`)}${fold("done", "Đã xong", "")}${best}</div></section>`;
 }
 /* Các bước của một bài, đúng thứ tự: truyện (hoặc bài soạn) → thẻ → đề cũ của bài → LT → ca. */
 function rtSteps(code, l) {
   const at = `data-code="${code}" data-l="${l.id}"`;
   const steps = l.steps.map((x) => {
     const E = x.k === "exam" ? rtExam(code, l.id) : null, { n, done } = E?.years.length ? E : x, ok = n > 0 && done >= n;
-    const go = x.k === "read" ? (ok ? "Đọc lại" : done ? "Đọc tiếp" : "Đọc") : x.k === "notes" ? "Mở" : ok ? "Ôn lại" : done ? "Làm tiếp" : "Bắt đầu";
+    const go = x.k === "read" ? (ok ? "Đọc lại" : done ? "Đọc tiếp" : "Đọc") : x.k === "slide" ? (ok ? "Xem lại" : done ? "Xem tiếp" : "Xem") : x.k === "notes" ? "Mở" : ok ? "Ôn lại" : done ? "Làm tiếp" : "Bắt đầu";
     return `<button class="li ic3 ${ok ? "ok" : ""}" data-act="rt-go" ${at} data-k="${x.k}" data-step="1" ${E && !n ? "disabled" : ""}><span class="ck ${ok ? "on" : ""}" ${ok ? "" : 'style="border:0;font-size:19px"'}>${ok ? "✓" : x.icon}</span><span><span class="t">${x.label}</span><span class="s">${x.k === "notes" ? (ok ? "đã đọc" : "đọc một lượt") : x.sub ? `${x.sub}, xong ${done}/${n}` : `${done}/${n} ${x.unit}`}</span></span><span class="e">${go}</span></button>${E ? rtYears(code, l.id, E) : ""}`;
   }).join("");
-  const nt = l.steps.find((x) => x.k === "notes"), hasN = S.pack[code]?.notes?.[l.id], sl = S.slides?.[code]?.some((x) => x.l === l.id);
-  return `<div class="list">${steps}</div><div class="row" style="padding:4px 0 10px">${nt ? `<button class="btn small" data-act="rt-readmark" ${at}>${nt.done ? "Bỏ dấu đã đọc" : "Đánh dấu đã đọc"}</button>` : hasN ? `<button class="btn small" data-act="open-reader" data-code="${code}" data-lesson="${l.id}">Bài soạn</button>` : ""}${sl ? `<button class="btn small" data-sl="open" data-l="${l.id}" data-i="0">Slide</button>` : ""}</div>`;
+  const nt = l.steps.find((x) => x.k === "notes"), ss = l.steps.find((x) => x.k === "slide"), hasN = S.pack[code]?.notes?.[l.id], sl = !ss && S.slides?.[code]?.some((x) => x.l === l.id);
+  return `<div class="list">${steps}</div><div class="row" style="padding:4px 0 10px">${nt ? `<button class="btn small" data-act="rt-readmark" ${at}>${nt.done ? "Bỏ dấu đã đọc" : "Đánh dấu đã đọc"}</button>` : ss ? `<button class="btn small" data-act="rt-slmark" ${at}>${ss.done >= ss.n ? "Bỏ dấu đã xem" : "Đánh dấu đã xem"}</button>` : hasN ? `<button class="btn small" data-act="open-reader" data-code="${code}" data-lesson="${l.id}">Bài soạn</button>` : ""}${sl ? `<button class="btn small" data-sl="open" data-l="${l.id}" data-i="0">Slide</button>` : ""}</div>`;
 }
 const gapRows = (code) => gaps(code).map(([t, s, act]) => `<${act ? "button" : "div"} class="li" ${act ? `data-act="imp-mode" data-code="${code}" data-m="${act}"` : ""}><span><span class="t">${t}</span><span class="s">${s}</span></span><span class="e">${act ? "Nạp" : ""}</span></${act ? "button" : "div"}>`).join("");
 function rtGo(code, lid, k, step = false) {   // step: bấm từ chính bước đó; làm hết các năm đã chọn thì ôn lại, còn nút "việc kế tiếp" thì đi tiếp câu của năm khác
@@ -1909,6 +2122,7 @@ function rtGo(code, lid, k, step = false) {   // step: bấm từ chính bước
     const pos = stState(x.go.sc).pos, mine = pos && S.stories[x.go.sc].books.some((b) => b.anki === lid && b.f === pos.b);
     return mine && x.done < x.n ? stOpen(x.go.sc, pos.b) : stOpen(x.go.sc, x.go.f, { i: x.go.i, f: 0 });
   }
+  if (k === "slide") { S.subject = code; go("slides"); return slGo(lid, x.done >= x.n ? 0 : x.done); }   // mở đúng slide kế tiếp chưa xem
   if (k === "notes") { S.reader = { code, lesson: lid, page: 1, q: "" }; return go("reader"); }
   if (k === "anki") {
     const ids = qs(code).filter((q) => isAnki(q) && q.lesson === lid);
@@ -2276,16 +2490,17 @@ function syncYears(focus) {
   $("#p-match").textContent = matchN(code, list, lesson, $("#p-mode").value);
 }
 /* Bảng bộ thẻ kiểu Anki: mỗi bài bao nhiêu thẻ đến hạn ôn, bao nhiêu thẻ mới. Bấm một bài = ôn thẻ đến hạn trước, rồi thẻ mới theo chỉ tiêu hôm nay. */
-/* Thẻ mới còn lại của hôm nay theo chỉ tiêu; đã đủ chỉ tiêu mà vẫn mở bộ thẻ thì cho học trước 20 thẻ, không chặn. */
-function newLeftToday(code) {
-  const x = ankiTracked(code) && !examOver(code) ? dayPlan(code)?.newLeft : 0;
-  return x > 0 ? x : 20;
+/* Phiên thẻ của hôm nay: đúng số trên màn Hôm nay (thẻ đến hạn theo chỉ tiêu, thẻ mới của bài hôm nay đã đọc xong). Hết chỉ tiêu mà vẫn mở bộ thẻ thì đưa thẻ đến hạn còn lại và 20 thẻ mới, không chặn. */
+function dayDeck(code) {
+  const D = ankiTracked(code) && !examOver(code) ? dayPlan(code) : null; if (D && D.deck.due.length + D.deck.nw.length) return D.deck;
+  const order = (S.subjects[code]?.lessons || []).map((l) => l.id), all = qs(code).filter(isAnki);
+  return { due: all.filter((q) => q.seen && isDue(q)).sort((a, b) => a.card.due - b.card.due), nw: all.filter((q) => !q.seen).sort((a, b) => (order.indexOf(a.lesson) - order.indexOf(b.lesson)) || ((a.n || 0) - (b.n || 0))).slice(0, 20) };
 }
 function deckPanel(code, list, lessons) {
-  const cnt = (qq) => ({ due: qq.filter((q) => q.seen && isDue(q)).length, nw: qq.filter((q) => !q.seen).length, n: qq.length }), all = cnt(list);
+  const cnt = (qq) => ({ due: qq.filter((q) => q.seen && isDue(q)).length, nw: qq.filter((q) => !q.seen).length, n: qq.length });
   const row = (id, name, c) => `<button class="li" data-act="deck" data-code="${code}" data-id="${id}" ${c.due || c.nw ? "" : "disabled"}><span><span class="t">${esc(name)}</span><span class="s">${c.n - c.nw}/${c.n} thẻ đã học</span></span><span class="e">${c.due ? `<b class="amb-t">${c.due}</b> đến hạn` : ""}${c.nw ? `<b class="blu-t">${c.nw}</b> mới` : c.due ? "" : "✓"}</span></button>`;
-  const nw = Math.min(all.nw, newLeftToday(code)), n = all.due + nw;
-  return `${n ? `<button class="cta" data-act="deck" data-code="${code}" data-id=""><span>Ôn ${n} thẻ<small>${all.due} đến hạn, ${nw} mới, khoảng ${fmtMin(Math.max(1, n * speeds().card * 1.4 / 60))}</small></span><span class="go" aria-hidden="true">▶</span></button>` : ""}
+  const T = dayDeck(code), v = speeds(), n = T.due.length + T.nw.length, sec = (L) => sumBy(L, (q) => isLong(q) ? v.long : v.card);
+  return `${n ? `<button class="cta" data-act="deck" data-code="${code}" data-id=""><span>Ôn ${n} thẻ<small>${T.due.length} đến hạn, ${T.nw.length} mới, khoảng ${fmtMin(Math.max(1, (sec(T.due) + sec(T.nw) * 1.4) / 60))}</small></span><span class="go" aria-hidden="true">▶</span></button>` : ""}
     <section class="sec"><h2>Theo bài</h2><div class="list">${lessons.map((l) => row(l.id, l.name, cnt(list.filter((q) => q.lesson === l.id)))).join("")}</div></section>`;
 }
 /* Mở một phiên làm bài. kind: exam | lt | anki | quiz; from: màn hình để quay về khi dừng hoặc xong. */
@@ -2298,11 +2513,14 @@ function beginRun(code, list, { kind = "exam", mode = "all", lesson = "", prio =
   S.keep = {}; S.tab = "practice"; render(); window.scrollTo({ top: 0 });
   return true;
 }
-function startDeck(code, lesson, only = null, label = "") {   // only: Set id thẻ (ôn cuối chương truyện) — lấy hết thẻ mới, không theo chỉ tiêu ngày
-  const pool = qs(code).filter((q) => isAnki(q) && (!lesson || q.lesson === lesson) && (!only || only.has(q.id)));
-  const due = pool.filter((q) => q.seen && isDue(q)).sort((a, b) => a.card.due - b.card.due);
-  const order = (S.subjects[code]?.lessons || []).map((l) => l.id);
-  const nw = pool.filter((q) => !q.seen).sort((a, b) => (order.indexOf(a.lesson) - order.indexOf(b.lesson)) || ((a.n || 0) - (b.n || 0))).slice(0, only ? Infinity : newLeftToday(code));
+function startDeck(code, lesson, only = null, label = "") {   // không có lesson, only: phiên thẻ của hôm nay. lesson: cả bài. only: Set id thẻ (ôn cuối chương truyện)
+  let due, nw;
+  if (!lesson && !only) ({ due, nw } = dayDeck(code));
+  else {
+    const pool = qs(code).filter((q) => isAnki(q) && (!lesson || q.lesson === lesson) && (!only || only.has(q.id))), order = (S.subjects[code]?.lessons || []).map((l) => l.id);
+    due = pool.filter((q) => q.seen && isDue(q)).sort((a, b) => a.card.due - b.card.due);
+    nw = pool.filter((q) => !q.seen).sort((a, b) => (order.indexOf(a.lesson) - order.indexOf(b.lesson)) || ((a.n || 0) - (b.n || 0)));
+  }
   // trộn đến hạn với mới cho đỡ chán: mỗi lượt bốc thẻ đến hạn với trọng số gấp đôi, nên thẻ đến hạn ra dày hơn ở đầu phiên
   // (thẻ đến hạn xáo ngẫu nhiên, thẻ mới giữ thứ tự trong bài để học theo mạch)
   const dq = shuffle(due), nq = [...nw], mixed = [];
@@ -2320,6 +2538,7 @@ function redoSource(code, src, f = "all", isLt = false) {
   if (isLt) list = [...list.filter((q) => !isLtX(q)), ...list.filter(isLtX)];
   beginRun(code, list, { kind: isLt ? "lt" : "exam", mode: f, lesson: isLt ? src : "", title: `${isLt ? lessonName(code, src) : src}${f === "new" ? "" : f === "all" ? ", làm lại" : ", câu chưa vững"}` });
 }
+const sheetToday = (code) => { try { return localStorage.getItem("pt.sheet." + code) === ymd(new Date()); } catch { return false; } };
 const backBtn = (P) => `<button class="cta" data-act="st-back"><span>Đọc tiếp truyện<small>${esc(P.back.t || "đúng chỗ đang đọc")}</small></span><span class="go" aria-hidden="true">▶</span></button>`;
 /* Danh sách câu sai cuối phiên: đưa giải thích vào Thắp nhang, làm lại, mở từng câu xem. */
 const missHTML = (code, miss, anki) => {
@@ -2336,7 +2555,7 @@ function practiceSummary() {
   const n = uniq.size, ok = Math.max(0, n - miss.length), pct = n ? Math.round(ok / n * 100) : 0, D = !examOver(code) && dayPlan(code);
   const say = pct === 100 ? "Không sai câu nào. Đáng ngờ." : pct >= 80 ? `${P.patient} sống, di chứng nhẹ.` : pct >= 50 ? "Đủ để không bị đuổi học, chưa đủ để được gọi là bác sĩ." : "Một thảm hoạ y khoa có hệ thống.";
   return `<section class="sum"><p class="sum-n ${pct >= 80 ? "grn-t" : pct >= 50 ? "amb-t" : "red-t"}">${ok}/${n}</p><div><h1>${anki ? "Xong phiên thẻ" : P.killed ? `🪦 Tiễn ${P.killed} người` : "🏥 Xuất viện"}</h1><p class="muted">${anki ? `nhớ ngay lần đầu, ${P.answeredCount} lượt chấm` : `đúng ngay lần đầu. ${esc(say)}`}</p></div></section>
-    ${P.back ? backBtn(P) : D && D.total ? ctaHTML(D) : ""}
+    ${P.back ? backBtn(P) : D && D.total ? nextCTA(D) : ""}
     ${missHTML(code, miss, anki)}
     <div class="row"><button class="btn" data-act="run-back">${{ home: "Về Hôm nay", route: "Về Lộ trình", errs: "Về Sổ lỗi", exams: "Về danh sách đề", lt: "Về Trắc nghiệm LT", anki: "Về bộ thẻ" }[P.from] || "Quay lại"}</button>${slEnd(P)}</div>`;
 }
@@ -2407,7 +2626,7 @@ function answerAnki(rating) {
   // thẻ còn ở bước phút (1/3/5ph) thì quay lại trong phiên: càng hẹn lâu càng chen xa
   const mins = (q.card.due - now) / MIN;
   if (mins < 20 && !P.items.slice(P.i + 1).some((x) => x.id === it.id)) P.items.splice(Math.min(P.items.length, P.i + 1 + Math.max(2, Math.round(mins * 1.5))), 0, { id: it.id, code: it.code });
-  P.answeredCount++; S.stats.total++; paceCard(bumpStreak(it.code), it.id);
+  P.answeredCount++; S.stats.total++; paceCard(bumpStreak(it.code), it.id, isLong(q));
   saveQuestion(it.code, q); saveStats();
   P.revealed = false;
   if (P.i + 1 >= P.items.length) P.done = true; else { P.i++; P.qStart = Date.now(); }
@@ -2426,7 +2645,7 @@ async function answerPractice(choice, self) {
   q.seen = (q.seen || 0) + 1;
   P.answeredCount++;
   S.stats.total++;
-  { const add = bumpStreak(it.code); if (!isCase(q)) pace("exT", now, (v) => [(v?.[0] || 0) + 1, (v?.[1] || 0) + add]); }
+  pace1(isCase(q) ? "csT" : "exT", bumpStreak(it.code));
   let card = q.card;
   let text, penalty = 0, requeued = false;
   const rating = self || ratingFrom(correct, ms, first);
@@ -2923,6 +3142,7 @@ function askTools(code) {
     { name: "xem_tien_do", description: "Trả về tiến độ học của sinh viên trong môn đang hỏi: ngày thi, việc hôm nay, điểm dự kiến, việc đáng làm nhất, và theo từng bài: tỉ trọng ra đề, số câu chưa vững, số câu đề cũ, số câu tình huống, đã làm, số câu từng sai, số câu ra ≥2 đề (hay thi), số câu đến hạn ôn. Dùng khi được hỏi nên học gì, học phần nào trước, có nên học phần này không.",
       execute: () => {
         const qsx = qsAll(code).filter((q) => !q.deleted && !isAnki(q));
+        const R = dayShift(), dayTell = (D) => D?.off ? ["nghỉ môn này hôm nay"] : (D?.items || []).map((x) => `${x.label}: ${x.done}/${x.n} ${x.unit}`);
         const D = dayPlan(code), P = D?.P, F = P && forecast(code, P), pc = Object.fromEntries((P?.lessons || []).map((l) => [l.id, l]));
         const per = (S.subjects[code]?.lessons || []).map((l) => {
           const xs = qsx.filter((q) => q.lesson === l.id), ex = xs.filter((q) => !isCase(q));
@@ -2930,7 +3150,7 @@ function askTools(code) {
             da_lam: xs.filter((q) => q.seen).length, tung_sai: xs.filter((q) => q.wrong > 0).length, den_han_on: xs.filter((q) => isDue(q)).length };
         });
         return { mon: S.subjects[code]?.name, thi_luc: nextExamAt(code) ? new Date(nextExamAt(code)).toISOString() : null,
-          con_ngay: D?.d ?? null, viec_hom_nay: (D?.items || []).map((x) => `${x.label}: ${x.done}/${x.n} ${x.unit}`), can_moi_ngay: D && fmtMin(D.need), dang_hoc_moi_ngay: D && fmtMin(D.cap),
+          con_ngay: D?.d ?? null, viec_hom_nay: dayTell(D), bai_hom_nay: (D?.main || []).map(lesTag), can_moi_ngay: D && fmtMin(D.need), dang_hoc_moi_ngay: fmtMin(capacity()), gio_hoc_hom_nay: fmtMin(R.B), cac_mon_hom_nay: R.subs.map((x) => ({ mon: S.subjects[x.code].name, con_ngay: x.d, bai: x.main.map(lesTag), viec: dayTell(x) })),
           diem_du_kien: F && `${fmtP(F.score)} ± ${fmtP(F.pm)}`, dang_lam_nhat: (F?.best || []).map((m) => `${MOVE[m.k][0]} ${m.l.name}: ${m.n} ${MOVE[m.k][1]}, ${fmtMin(m.min)}, tăng khoảng ${m.gain.toFixed(2)} điểm`), theo_bai: per };
       } },
     { name: "tim_bai_soan", description: "Tìm một từ khoá trong bài soạn (giảng giải slide, có mẹo nhớ) của môn. Trả về tối đa 5 đoạn trích kèm bài và số trang. Dùng trước khi giải thích kiến thức hay đưa mẹo nhớ, để bám sát bài của bộ môn.",
@@ -3218,7 +3438,7 @@ function viewReview() {
   const it = R.queue[0];
   if (!it) {
     const code = R.code, D = code && !examOver(code) ? dayPlan(code) : null;
-    return `<div class="empty"><p style="font-size:34px">🕊️</p><h1>Siêu thoát hết rồi</h1><p class="muted">${R.done} nén đã thắp${R.miss ? `, ${R.miss} lần quên` : ""}.</p></div>${D?.total ? ctaHTML(D) : ""}<div class="row"><button class="btn" data-act="review-done">Xong</button></div>`;
+    return `<div class="empty"><p style="font-size:34px">🕊️</p><h1>Siêu thoát hết rồi</h1><p class="muted">${R.done} nén đã thắp${R.miss ? `, ${R.miss} lần quên` : ""}.</p></div>${D?.total ? nextCTA(D) : ""}<div class="row"><button class="btn" data-act="review-done">Xong</button></div>`;
   }
   const q = S.questions[it.code]?.[it.id];
   if (!q || q.deleted) { R.queue.shift(); return viewReview(); }
@@ -3256,7 +3476,7 @@ function rateCard(r) {
   q.seen = (q.seen || 0) + 1;
   if (r === "again") { if (!R.choice) { q.wrong = (q.wrong || 0) + 1; q.lastWrongAt = now; } }
   else { if (q.thap && !isRel(q)) q.thap = undefined; if (q.guess) q.guess = undefined; }   // thẻ Anki thắp tay: nhớ rồi thì trả về bộ thẻ; thẻ giải thích ở lại, hẹn ngày khác
-  { const a = bumpStreak(it.code); if (isAnki(q)) paceCard(a, it.id); else pace("exT", now, (v) => [(v?.[0] || 0) + 1, (v?.[1] || 0) + a]); }
+  { const a = bumpStreak(it.code); if (isAnki(q)) paceCard(a, it.id, isLong(q)); else pace1("exT", a); }
   saveQuestion(it.code, q);
   saveStats();
   R.queue.shift();
@@ -4216,7 +4436,9 @@ document.addEventListener("click", async (ev) => {
     case "day-lt": dayLT(d.code); break;
     case "fix-lesson": beginRun(d.code, errList(d.code).filter((q) => q.lesson === d.l), { mode: "fix", title: `Sửa lỗi, ${lessonName(d.code, d.l)}` }); break;
     case "rt-lesson": S.subject = d.code; S.rtOpen = d.l; go("route"); requestAnimationFrame(() => $("#rt-" + CSS.escape(d.l))?.scrollIntoView({ block: "start" })); break;
-    case "sheet": S.subject = d.code; go("sheet"); break;
+    case "sheet": try { localStorage.setItem("pt.sheet." + d.code, ymd(new Date())); } catch {} S.subject = d.code; go("sheet"); break;
+    case "hrs": { const R = dayShift(); S.stats.hrs = { d: ymd(new Date()), m: clampN(R.B + +d.k, 30, 840), half: R.pend }; saveStats(); render(); $(`[data-act="hrs"][data-k="${d.k}"]:not(:disabled)`)?.focus({ preventScroll: true }); break; }
+    case "rt-slmark": slMark(d.code, d.l); render(); break;
     case "pause-run": { const P = S.practice, from = P.from; if (!P.answeredCount && !P.answered) S.practice = { code: P.code, kind: P.kind }; else stashRun(); if (P.back && !P.answeredCount) { stOpen(P.back.code, P.back.f, P.back.at); } leaveRun(from, P); break; }
     case "run-back": { const P = S.practice; leaveRun(P.from, P); break; }
     case "st-back": { const b = S.practice?.back; if (!b) break; S.practice = { code: S.practice.code }; S.tab = "home"; stOpen(b.code, b.f, b.at); break; }
@@ -4258,7 +4480,7 @@ document.addEventListener("click", async (ev) => {
     case "mock-new": S.mock = null; mockSave(); render(); window.scrollTo({ top: 0 }); break;
     case "mock-leave": go("route"); toast("Đồng hồ vẫn chạy."); break;
     case "er-leave": S.er = { code: S.er?.case?.code }; render(); break;
-    case "rt-open": S.rtOpen = (S.rtOpen ?? routePlan(S.subject)?.left[0]?.id) === d.id ? "" : d.id; render(); requestAnimationFrame(() => $("#rt-" + d.id)?.scrollIntoView({ block: "nearest" })); break;
+    case "rt-open": S.rtOpen = (S.rtOpen ?? rtFirst(dayPlan(S.subject))) === d.id ? "" : d.id; render(); requestAnimationFrame(() => $("#rt-" + d.id)?.scrollIntoView({ block: "nearest" })); break;
     case "rt-go": rtGo(d.code, d.l, d.k, !!d.step); break;
     case "rt-years": { S.rtYr = !S.rtYr; const top = scrollY; render(); scrollTo(0, top); break; }
     case "rt-readmark": { const all = { ...(S.stats.rtRead || {}) }, m = { ...(all[d.code] || {}) }; if (m[d.l]) delete m[d.l]; else m[d.l] = Date.now(); all[d.code] = m; S.stats.rtRead = all; saveStats(); render(); break; }
@@ -4613,23 +4835,17 @@ function stChAt(code, b, c) {
   let later = 0; for (const k in d) { const [f, j] = k.split(":"); if (f === b.f && +j > c) later = Math.max(later, d[k]); }
   return later || ((st.read || {})[b.f] >= 0.999 ? 1 : 0);
 }
-function stDebtChapters(subj) {
-  const out = [];
-  for (const sc of stCodesOf(subj))
-    for (const b of S.stories[sc].books) b.blocks.filter((x) => x.t === "h2").forEach((x, c) => { if (stIsChapter(b, x)) out.push({ key: b.f + ":" + c, at: stChAt(sc, b, c) }); });
-  return out;
-}
 const stPosKey = () => (stPref.mode === "tb" ? "posT" : "pos");   // Chỉ bảng giữ vị trí riêng
 const stBook = (code, f) => S.stories[code]?.books.find((b) => b.f === f);
 const stShort = (t) => String(t || "").split(" · ")[0];
 function stLoad(code) {          // bản local mở ngay; bản db mới hơn (máy khác) thì thay
   try { const loc = JSON.parse(localStorage.getItem("pt.st." + code) || "null"); if (loc) S.story[code] = loc; } catch {}
-  S.db?.doc("story/" + code).get().then((snap) => {
+  if (S.db) loading(S.db.doc("story/" + code).get().then((snap) => {
     const d = snap.exists && snap.data();
     // shortcut: bản mới hơn thắng cả gói (không trộn từng mục); hai máy cùng sửa lúc mất mạng thì máy ghi sau thắng
     if (d && (d.at || 0) > (stState(code).at || 0)) { S.story[code] = { ...stState(code), ...JSON.parse(JSON.stringify(d)) }; /* dữ liệu kho bị đóng băng (iPhone): chép sâu để sửa được */ if ((S.tab === "read" || S.tab === "sread") && !ST.open) render(); }
     else if ((stState(code).at || 0) > (d?.at || 0)) stSave(code);   // ghi lúc mất mạng: đẩy lên khi có mạng
-  }).catch(() => {});
+  }));
 }
 const stTimers = {};
 function stFlush() { for (const code of Object.keys(stTimers)) { clearTimeout(stTimers[code]); delete stTimers[code]; const st = stState(code); if (S.db) write("story/" + code, () => S.db.doc("story/" + code).set(st)).catch(() => {}); } }
@@ -5307,12 +5523,17 @@ S.slides = {};   // nạp từ pt-data ({slides: {<mã môn>: [{l, n, s:[id ản
 const slGet = () => { if (!S.slp) { let a = null; try { a = JSON.parse(localStorage.getItem("pt.sl") || "null"); } catch {} S.slp = a || { at: 0, m: {} }; }
   const r = S.stats?.sl; if (r && (r.at || 0) > (S.slp.at || 0)) S.slp = JSON.parse(JSON.stringify(r)); return S.slp; };
 const slPos = (code) => (slGet().m[code] ||= { seen: {} });
+/* Chụp lại số slide đã xem lúc đầu ngày, để biết hôm nay xem được bao nhiêu. */
+const slDay = (p) => { const k = ymd(new Date()); if (p.d0?.d !== k) p.d0 = { d: k, seen: { ...p.seen } }; };
+/* Đã đọc bài này ở bản PDF: đánh dấu xem hết (bấm lại thì bỏ dấu). */
+function slMark(code, l, on) { const d = S.slides[code]?.find((x) => x.l === l); if (!d) return; const p = slPos(code), n = d.s.length; slDay(p); p.seen[l] = (on ?? (p.seen[l] || 0) < n) ? n : 0; slSave(); }
 let slTimer = null;
 function slSave() { const p = slGet(); p.at = Date.now(); try { localStorage.setItem("pt.sl", JSON.stringify(p)); } catch {}
   clearTimeout(slTimer); slTimer = setTimeout(() => { S.stats.sl = JSON.parse(JSON.stringify(p)); saveStats(); }, 4000); }
 function slGo(l, i) { const code = S.subject, d = S.slides[code]?.find((x) => x.l === l); if (!d) return;
   const max = S.sl?.l === l && S.sl.i === i ? null : 0; i = Math.max(0, Math.min(d.s.length, i));
-  S.sl = { code, l, i, full: !!S.sl?.full }; const p = slPos(code); p.l = l; p.i = i; p.seen[l] = Math.max(p.seen[l] || 0, Math.min(d.s.length, i + 1));
+  S.sl = { code, l, i, full: !!S.sl?.full }; const p = slPos(code), nw = Math.min(d.s.length, i + 1) > (p.seen[l] || 0), ms = bumpStreak(code); slDay(p); if (nw) pace1("slT", ms);
+  p.l = l; p.i = i; p.seen[l] = Math.max(p.seen[l] || 0, Math.min(d.s.length, i + 1));
   slSave(); render(); if (max === 0 && !S.sl.full) $("#sl")?.scrollIntoView({ block: "start" });
   for (const u of [d.s[i + 1], d.s[i + 2]]) if (u) new Image().src = "/_blob/" + u; }
 function slStep(k) { const L = S.slides[S.sl.code], n = L.findIndex((x) => x.l === S.sl.l), d = L[n], i = S.sl.i + k;
@@ -5329,10 +5550,11 @@ function viewSlides() {
   const code = S.subject, L = S.slides[code]; if (!L) return `<div class="empty"><h2>Môn này chưa có slide</h2></div>`;
   const p = slPos(code);
   if (!S.sl || S.sl.code !== code) {
-    const cur = L.find((x) => x.l === p.l) || L[0], at = cur.l === p.l ? Math.min(p.i || 0, cur.s.length - 1) : 0;
+    const D = examOver(code) ? null : dayPlan(code), now = new Set((D?.les || []).filter((x) => !x.fin).map((x) => x.id)), todo = (x) => (p.seen[x.l] || 0) < x.s.length, last = L.find((x) => x.l === p.l);
+    const cur = (last && todo(last) && last) || L.find((x) => now.has(x.l) && todo(x)) || L.find(todo) || last || L[0], at = cur === last ? Math.min(p.i || 0, cur.s.length - 1) : Math.min(p.seen[cur.l] || 0, cur.s.length - 1);
     return `<button class="cta" data-sl="open" data-l="${cur.l}" data-i="${at}"><span>${p.l ? "Xem tiếp slide" : "Bắt đầu xem slide"}<small>${esc(cur.n)}, slide ${at + 1}/${cur.s.length}</small></span><span class="go" aria-hidden="true">▶</span></button>
       <div class="list">${L.map((x) => { const c = slCards(x.l), done = c.filter((q) => q.seen).length, seen = p.seen[x.l] || 0;
-        return `<div class="two"><button class="li sl-open" data-sl="open" data-l="${x.l}" data-i="0"><img src="/_blob/${x.s[0]}" alt="" loading="lazy"><span><span class="t">${esc(x.n)}</span><span class="s">${seen >= x.s.length ? `✓ ${x.s.length} slide` : seen ? `xem ${seen}/${x.s.length} slide` : `${x.s.length} slide`}${c.length ? `, ${done}/${c.length} thẻ` : ""}</span></span></button>${c.length ? `<button class="btn small" data-sl="anki" data-l="${x.l}" aria-label="Ôn thẻ ${esc(x.n)}">🃏 Thẻ</button>` : ""}</div>`; }).join("")}</div>`;
+        return `<div class="two"><button class="li sl-open" data-sl="open" data-l="${x.l}" data-i="0"><img src="/_blob/${x.s[0]}" alt="" loading="lazy"><span><span class="t">${esc(x.n)}</span><span class="s">${seen >= x.s.length ? `✓ ${x.s.length} slide` : seen ? `xem ${seen}/${x.s.length} slide` : `${x.s.length} slide`}${c.length ? `, ${done}/${c.length} thẻ` : ""}${now.has(x.l) ? ` <b class="amb-t" style="white-space:nowrap">hôm nay</b>` : ""}</span></span></button>${c.length ? `<button class="btn small" data-sl="anki" data-l="${x.l}" aria-label="Ôn thẻ ${esc(x.n)}">🃏 Thẻ</button>` : ""}</div>`; }).join("")}</div>`;
   }
   const n = L.findIndex((x) => x.l === S.sl.l), d = L[n], i = S.sl.i, end = i >= d.s.length, c = slCards(d.l), nx = L[n + 1];
   const body = end ? `<div class="sl-end"><h2>Hết slide</h2><p class="muted">Đọc câu hỏi, viết dàn ý ra giấy rồi mới lật đáp án.</p>
@@ -5348,6 +5570,7 @@ function viewSlides() {
       <span class="mono">${end ? "Ôn thẻ" : `${i + 1}/${d.s.length}`}</span>
       <button class="btn green" data-sl="next" ${!nx && (end || (i + 1 === d.s.length && !c.length)) ? "disabled" : ""}>${end ? "Bài tiếp" : i + 1 === d.s.length && c.length ? "Ôn thẻ" : "Sau"}</button></div>
     <div class="sl-dots">${d.s.map((u, k) => `<button data-sl="open" data-l="${d.l}" data-i="${k}" aria-label="Slide ${k + 1}" aria-current="${k === i}"><img src="/_blob/${u}" alt="" loading="lazy"></button>`).join("")}${c.length ? `<button class="sl-dk" data-sl="open" data-l="${d.l}" data-i="${d.s.length}" aria-current="${end}">Thẻ</button>` : ""}</div>
+    ${!end && (p.seen[d.l] || 0) < d.s.length && !S.sl.full ? `<button class="btn small ghost" data-sl="mark" data-l="${d.l}">Đã đọc bài này ở bản PDF</button>` : ""}
   </section>`;
 }
 document.addEventListener("click", (ev) => { const el = ev.target.closest?.("[data-sl]"); if (!el) return; const a = el.dataset.sl, l = el.dataset.l;
@@ -5355,6 +5578,7 @@ document.addEventListener("click", (ev) => { const el = ev.target.closest?.("[da
   else if (a === "prev") slStep(-1); else if (a === "next") slStep(1);
   else if (a === "list") { S.sl = null; render(); window.scrollTo({ top: 0 }); }
   else if (a === "full") { S.sl.full = !S.sl.full; render(); }
+  else if (a === "mark") { slMark(S.sl.code, l, true); slGo(l, slCards(l).length ? S.slides[S.sl.code].find((x) => x.l === l).s.length : 0); }
   else if (a === "anki") slAnki(l);
   else if (a === "zoom") zoomView(el.src, el.alt); });
 document.addEventListener("change", (ev) => { if (ev.target.id === "sl-les") slGo(ev.target.value, 0); });
@@ -5466,8 +5690,9 @@ async function boot() {
     return;
   }
   S.db = db; pgFlush(); setTimeout(guideSync, 4000);
-  loadPacks(); loadXPacks(); loadXStories();
-  db.doc("deck/index").onSnapshot((s) => { if (s.exists) loadDecks(s.data().m || {}); }, () => {});
+  setTimeout(() => { if (!S.loaded.day) { S.loaded.day = true; onData(); } }, 1e4);
+  loading(loadPacks()); loading(loadXPacks()); loading(loadXStories());
+  db.doc("deck/index").onSnapshot((s) => loading(s.exists && loadDecks(s.data().m || {})).then(() => { S.loaded.decks = true; onData(); }), () => { S.loaded.decks = true; onData(); });
   loadRunRemote();
   db.collection("subjects").onSnapshot((snap) => {
     const m = {};
@@ -5479,7 +5704,7 @@ async function boot() {
       retype(h.txt); }
     onData();
   }, () => { S.loaded.subjects = true; onData(); });
-  db.doc("meta/stats").onSnapshot((snap) => { if (snap.exists) { S.stats = { ...S.stats, ...snap.data() }; onData(); } });
+  db.doc("meta/stats").onSnapshot((snap) => { S.loaded.stats = true; if (snap.exists) S.stats = { ...S.stats, ...snap.data() }; onData(); }, () => { S.loaded.stats = true; onData(); });
   db.collection("graves").limit(500).onSnapshot((snap) => {
     const m = {}; for (const d of snap.docs) m[d.id] = d.data(); S.graves = m; onData();
   });

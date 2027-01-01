@@ -21,14 +21,15 @@ Không dựng app mới, không làm bản rút gọn ở nơi khác, không xu�
 
 ## 1. Cách học để điểm cao
 
-1. Mỗi môn một lộ trình, đi theo thứ tự bài. Trong một bài: 📖 truyện (chưa có truyện thì bài soạn) → 🃏 thẻ Anki → 📝 đề cũ của bài → ✍️ trắc nghiệm LT → 🩺 ca tình huống (tuỳ chọn). Không có chế độ nước rút.
-2. Đọc truyện trọn vẹn, đúng mạch. Không chèn việc khác vào giữa chương.
-3. Làm đề cũ ngay sau khi học bài đó, mỗi ngày một ít, xong hết trước ngày thi ít nhất một ngày. Dồn vào hôm cuối thì không còn lượt ôn lại câu sai.
-4. Câu từng ra ở nhiều đề làm trước, rồi tới câu chưa làm. Không bốc ngẫu nhiên.
-5. Đề năm nay lặp nhiều câu cũ (≥ 60%) thì dồn giờ cho đề cũ. Lặp ít (< 25%) thì dồn giờ cho thẻ, LT và hiểu bài.
-6. Sai thì ghi vì sao sai, đưa giải thích vào Thắp nhang, hôm sau gặp lại. Đoán mò mà đúng vẫn tính là chưa thuộc.
-7. Thi thử đủ câu, đủ giờ ít nhất một lần, 2 đến 3 ngày trước khi thi. Tối cuối chỉ xem tờ ruột và câu sai.
-8. Số giờ còn lại tính theo tốc độ học thật của người học, không tính theo tốc độ mong muốn.
+1. Mỗi môn một lộ trình, đi theo thứ tự bài. Trong một bài: 📖 truyện (chưa có truyện thì slide ôn hoặc bài soạn) → 🃏 thẻ Anki → 📝 đề cũ của bài → ✍️ trắc nghiệm LT → 🩺 ca tình huống (tuỳ chọn). Môn thi tự luận: 🖼️ slide → 🃏 thẻ → 🩺 ca, ca là bắt buộc. Không có chế độ nước rút.
+2. Nhiều môn thi gần nhau thì ngày nào cũng học đủ các môn đó. Giờ trong ngày chia theo khối lượng và số ngày còn lại của từng môn, hôm trước ngày thi dồn cho môn đó. Lập kế hoạch thì nói riêng từng môn: hôm nay học bài nào, bao nhiêu thẻ, bao nhiêu câu, bài nào không kịp. Không chỉ nói môn thi gần nhất.
+3. Đọc truyện trọn vẹn, đúng mạch. Không chèn việc khác vào giữa chương.
+4. Làm đề cũ ngay sau khi học bài đó, mỗi ngày một ít, xong hết trước ngày thi ít nhất một ngày. Dồn vào hôm cuối thì không còn lượt ôn lại câu sai.
+5. Câu từng ra ở nhiều đề làm trước, rồi tới câu chưa làm. Không bốc ngẫu nhiên.
+6. Đề năm nay lặp nhiều câu cũ (≥ 60%) thì dồn giờ cho đề cũ. Lặp ít (< 25%) thì dồn giờ cho thẻ, LT và hiểu bài.
+7. Sai thì ghi vì sao sai, đưa giải thích vào Thắp nhang, hôm sau gặp lại. Đoán mò mà đúng vẫn tính là chưa thuộc.
+8. Thi thử đủ câu, đủ giờ ít nhất một lần, 2 đến 3 ngày trước khi thi. Tối cuối chỉ xem tờ ruột và câu sai.
+9. Số giờ còn lại tính theo tốc độ học thật của người học, không tính theo tốc độ mong muốn.
 
 ## 2. Tính năng phải luôn có
 
@@ -40,8 +41,8 @@ Thêm nội dung hay sửa code xong, các mục này vẫn phải chạy với 
 | Sau khi trả lời | Đáp án, giải thích, thẻ Anki liên quan (chọn được từng thẻ), nút soi lại đáp án, chọn lý do sai, nút "Đoán mò", hỏi thêm Claude |
 | Thẻ Anki | Lật thẻ là thấy "Đề đã hỏi": câu hỏi, đáp án, ra ở đề nào. Có nhãn "đã ra N đề" |
 | Danh sách đề cũ | Theo từng đề và theo bài có % ra thi. Chọn được "chưa làm" hoặc "câu sai". Bài ngoài lịch giảng đứng đầu. Có mục gom mọi câu có hình |
-| Hôm nay | Chỉ tiêu của riêng hôm nay bằng số: còn mấy chương, mấy thẻ, mấy câu đề. Không thay bằng tổng hay % cả môn. Đồng hồ đếm ngược ngày, giờ, phút, giây tới giờ thi, chạy từng giây. Câu phán theo số ngày còn lại, danh hiệu, mèo, "Án tử gần nhất", "Hàng chờ hành quyết": giữ giọng đùa, không đổi thành chữ nghiêm túc |
-| Lộ trình | Việc hôm nay theo giờ thật, đủ 5 bước của từng bài, nhớ chỗ đang làm dở |
+| Hôm nay | "Ca trực hôm nay": mỗi môn sắp thi một khối riêng, không bỏ sót môn nào. Trong khối có số bài hôm nay, tên từng bài, và chỉ tiêu bằng số: chương hoặc slide, thẻ, câu đề, ca. Không thay bằng tổng hay % cả môn. Một nút đỏ cho việc kế tiếp, xen kẽ các môn. Nút cộng trừ giờ học hôm nay, bấm là mọi môn tự chia lại. "Lịch trực tới ngày thi": ngày nào học bài số mấy của từng môn, bài nào chưa kịp. Đồng hồ đếm ngược ngày, giờ, phút, giây tới giờ thi, chạy từng giây. Câu phán theo số ngày còn lại, danh hiệu, mèo, "Án tử gần nhất", "Hàng chờ hành quyết": giữ giọng đùa, không đổi thành chữ nghiêm túc |
+| Lộ trình | Việc hôm nay của môn, khớp số với màn Hôm nay. Các bài còn lại xếp theo từng ngày tới ngày thi. Đủ 5 bước của từng bài (môn tự luận: slide, thẻ, ca), nhớ chỗ đang làm dở |
 | Truyện | Quẹt ngang lật trang, slide bên trái cuộn dọc, kéo đổi độ rộng, chụm phóng to hình, hỏi ngay trong truyện, cuối chương có thẻ và LT của đúng chương đó rồi quay lại đúng trang |
 | LT làm sai | Bảng trắng tự mở: Claude vừa vẽ vừa đọc, giọng cà khịa gắt. Dừng, tua từng đoạn, đổi giọng được |
 | Thi thử | Tính giờ, không lộ đáp án trước khi nộp, chấm điểm, làm lại câu sai |
