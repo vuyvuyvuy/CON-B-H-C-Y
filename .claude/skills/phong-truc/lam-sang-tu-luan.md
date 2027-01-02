@@ -115,7 +115,7 @@ App ở https://claude.ai/artifact/Dcb23dMtWcJ8sTwkMoz4Z8. Cách ghi kho, mục 
 - Mỗi bài một gói `deck/<MÃ MÔN>__tl1` gồm slide, thẻ tự luận và ca. Có thẻ ngắn lượt 2 thì thêm gói `deck/<MÃ MÔN>__ct1`. Gói nào cũng có `"essay": true` để script soi chấp nhận mặt sau dài và câu hỏi liều.
 - Khung trả lời ở mục B thành bài đầu tiên, `lesson` là `tl0`.
 - Slide: xuất mỗi slide một ảnh WebP rộng 1600 px, tải lên artifact bằng công cụ thêm asset, lấy 32 ký tự hex cuối `url` rồi ghi vào `slides` đúng thứ tự. Ảnh slide không ghi vào `pgimg` vì kho có hạn. App hiện slide theo bài, hết slide là tới thẻ của đúng bài đó.
-- Tên môn có chữ "Tự luận" (vd "LS Sản · Tự luận"), ngày giờ thi ghi đúng trong `subjects/<MÃ MÔN>`: app dựa vào đó để chia mỗi ngày mấy bài, mấy slide, mấy thẻ, mấy ca. Slide là bước đọc của bài. Người học đọc ở bản PDF thì bấm "Đã đọc bài này ở bản PDF" để số slide hôm nay tính đúng.
+- Tên môn có chữ "Tự luận" (vd "LS Sản · Tự luận"), ngày giờ thi ghi đúng trong `subjects/<MÃ MÔN>`: app dựa vào đó để chia mỗi ngày mấy bài, mấy slide, mấy thẻ, mấy ca, bài nào cũng học xong trước ngày thi; thiếu giờ thì slide và thẻ trước, ca sau. Slide là bước đọc của bài. Người học đọc ở bản PDF thì bấm "Đã đọc bài này ở bản PDF" để số slide hôm nay tính đúng.
 - Đề tự luận cũ nạp như đề cũ, bỏ `options`, `answer` là đáp án mẫu dạng chữ thường (xuống dòng bằng `\n`), `why` là mẹo nhớ hoặc nguồn. App cho gõ bài làm rồi nhờ Claude đối chiếu từng ý.
 
 ```json tuluan
